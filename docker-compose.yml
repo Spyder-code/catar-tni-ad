@@ -10,7 +10,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: catar-tni
+    image: catar-tni-new:latest
+    container_name: catar-tni-new
     restart: unless-stopped
     networks:
       - server_net
@@ -19,24 +20,35 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      APP_URL: https://ajenram82.my.id
       DB_HOST: mysql
       DB_PORT: 3306
+      DB_DATABASE: catar_new
     volumes:
       - storage_data:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
     entrypoint: >
       /bin/sh -c "
         mkdir -p /var/www/html/storage/framework/views
         mkdir -p /var/www/html/storage/framework/cache/data
         mkdir -p /var/www/html/storage/framework/sessions
         mkdir -p /var/www/html/storage/logs
-        chown -R www-data:www-data /var/www/html/storage
-        chmod -R 775 /var/www/html/storage
+        mkdir -p /var/www/html/storage/app/public
         php artisan config:clear
         php artisan cache:clear
         php artisan view:clear
         php artisan route:clear
+        php artisan migrate --force
+        php artisan storage:link || true
         php artisan config:cache
         php artisan route:cache
         php artisan view:cache
+        chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+        chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
         apache2-foreground
       "

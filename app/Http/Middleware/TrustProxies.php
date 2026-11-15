@@ -10,9 +10,13 @@ class TrustProxies extends Middleware
     /**
      * The trusted proxies for this application.
      *
+     * Aplikasi hanya diakses lewat container nginx (server_net), tidak ada port
+     * yang di-publish, sehingga seluruh trafik datang dari reverse proxy.
+     * Tanpa ini Laravel melihat scheme http + IP Docker (mixed content / redirect salah).
+     *
      * @var array|string|null
      */
-    protected $proxies;
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.
