@@ -15,6 +15,7 @@ Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 - **Pemetaan tenant**: `app/Http/Middleware/SetTenantDatabase.php` memilih database berdasarkan subdomain; host yang tidak ter-map memakai `DB_DATABASE` dari `.env`.
 - **Source di-bake ke image** (tanpa bind mount) → setiap perubahan kode wajib `docker compose build` lalu `docker compose up -d`.
 - **TrustProxies** di-set `*` karena aplikasi hanya dijangkau lewat nginx dan tidak mem-publish port ke host.
+- **Rute publik**: `/` tidak lagi merender landing page; langsung `302` ke `/home` (query string seperti `utm_*` ikut diteruskan). `/home` adalah portal informasi (`layouts.user`) dan tetap toleran terhadap tabel `settings` yang masih kosong.
 - **Domain lama**: `ajenram82.my.id` sebelumnya dipakai vhost `sipendaf.conf` (container-nya sudah tidak ada). File di-disable menjadi `sipendaf.conf.disabled` di direktori conf.d nginx.
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>

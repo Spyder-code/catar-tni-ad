@@ -58,10 +58,10 @@
                 <span>Informasi Resmi Penerimaan Prajurit TNI AD</span>
             </div>
             <h1 class="display-6 fw-bolder gold-gradient-text mb-1">
-                {{ $data->heading_1 }}
+                {{ $data->heading_1 ?? 'Informasi Pendaftaran' }}
             </h1>
             <h2 class="h4 text-light fw-semibold opacity-90">
-                {{ $data->heading_2 }}
+                {{ $data->heading_2 ?? 'Penerimaan Calon Prajurit TNI AD' }}
             </h2>
         </div>
     </div>
@@ -123,7 +123,7 @@
                     </div>
 
                     <div class="announcement-body">
-                        {!! $data->content !!}
+                        {!! $data->content ?? '<p>Belum ada pengumuman.</p>' !!}
                     </div>
                 </div>
 

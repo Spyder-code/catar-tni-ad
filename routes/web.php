@@ -8,6 +8,7 @@ use App\Models\Calon;
 use App\Models\LandingPage;
 use App\Models\Pokok;
 use App\Models\Setting;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -22,9 +23,12 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    $setting = Setting::find(1);
-    return view('home', compact('setting'));
+Route::get('/', function (Request $request) {
+    // Halaman landing lama langsung diarahkan ke portal informasi (/home).
+    // Query string (mis. utm_*) tetap diteruskan agar atribusi kampanye tidak hilang.
+    $query = $request->getQueryString();
+
+    return redirect('/home' . ($query ? '?' . $query : ''));
 });
 Route::get('sync/date', function () {
     $data = Pokok::whereDate('created_at',date('Y-m-d'))->get();
@@ -36,9 +40,11 @@ Route::get('sync/date', function () {
     return response('success');
 })->middleware(['auth', 'superadmin']);
 Route::get('/home', function () {
-    $data = Setting::find(1);
+    // Baris settings bisa belum ada (database baru dimigrasi) — jangan sampai
+    // view menerima null lalu error "Attempt to read property on null".
+    $data = Setting::find(1) ?? new Setting();
     return view('layouts.user', compact('data'));
-})->middleware('visitor');
+})->middleware('visitor')->name('portal.home');
 
 Route::get('coba', function () {
     $data = Calon::find(4);
