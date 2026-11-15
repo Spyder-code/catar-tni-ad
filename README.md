@@ -6,6 +6,17 @@ Untuk deployment Docker, jalankan `docker compose build` lalu `docker compose up
 
 Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 
+## Deployment produksi — ajenram82.my.id
+
+- **Container**: `catar-tni-new` (image `catar-tni-new:latest`), hanya listen port 80 internal, join network eksternal `server_net`.
+- **Vhost nginx**: `/opt/server/infra/nginx/conf.d/catar-new.conf` → `ajenram82.my.id` + `www.ajenram82.my.id`, sertifikat `/etc/nginx/ssl/ajenram82.my.id/`. Upstream memakai `resolver 127.0.0.11` + variabel `$upstream_catar_new` supaya tidak 502 saat IP container berubah.
+- **Database**: `catar_new` di container `mysql` (mariadb 11.4), user `catar_user` — kredensial sama dengan proyek catar lama yang berjalan di `daftar.ajenram82.my.id`.
+- **Migrasi & storage link otomatis** saat container start: `php artisan migrate --force` dan `php artisan storage:link` ada di `entrypoint` (idempoten, aman untuk restart).
+- **Pemetaan tenant**: `app/Http/Middleware/SetTenantDatabase.php` memilih database berdasarkan subdomain; host yang tidak ter-map memakai `DB_DATABASE` dari `.env`.
+- **Source di-bake ke image** (tanpa bind mount) → setiap perubahan kode wajib `docker compose build` lalu `docker compose up -d`.
+- **TrustProxies** di-set `*` karena aplikasi hanya dijangkau lewat nginx dan tidak mem-publish port ke host.
+- **Domain lama**: `ajenram82.my.id` sebelumnya dipakai vhost `sipendaf.conf` (container-nya sudah tidak ada). File di-disable menjadi `sipendaf.conf.disabled` di direktori conf.d nginx.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
 
 <p align="center">
