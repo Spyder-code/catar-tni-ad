@@ -133,6 +133,7 @@ class AdminManagementTest extends TestCase
         $response->assertSee('<span class="hide-menu">Profile</span>', false);
         $response->assertSee('<span class="hide-menu">Data pokok</span>', false);
         $response->assertSee('<span class="hide-menu">Data calon</span>', false);
+        $response->assertSee('<span class="hide-menu">Hasil Validasi</span>', false);
         $response->assertSee('Logout');
 
         // Forbidden menus for admin
@@ -157,6 +158,7 @@ class AdminManagementTest extends TestCase
         $response->assertSee('<span class="hide-menu">Profile</span>', false);
         $response->assertSee('<span class="hide-menu">Data pokok</span>', false);
         $response->assertSee('<span class="hide-menu">Data calon</span>', false);
+        $response->assertSee('<span class="hide-menu">Hasil Validasi</span>', false);
         $response->assertSee('<span class="hide-menu">Riwayat Aktivitas</span>', false);
         $response->assertSee('<span class="hide-menu">Manajemen Admin</span>', false);
         $response->assertSee('<span class="hide-menu">Setting</span>', false);

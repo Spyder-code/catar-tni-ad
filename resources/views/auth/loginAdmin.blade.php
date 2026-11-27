@@ -14,23 +14,23 @@
                     <span>Sistem Administrasi Terpadu</span>
                 </div>
             </div>
-            <h1 class="display-6 fw-bold gold-gradient-text mb-2">
+            <h1 class="display-6 fw-bolder gold-gradient-text mb-2">
                 Portal Panitia Seleksi
             </h1>
-            <p class="text-light opacity-90 mb-4" style="max-width: 520px; font-size: 1.05rem;">
+            <p class="text-white fw-bold mb-4" style="max-width: 540px; font-size: 1.25rem; line-height: 1.6;">
                 Akses terotorisasi untuk Panitia Pusat, Panitia Daerah Ajendam, dan Ajenrem dalam pengelolaan data pokok serta verifikasi administrasi calon prajurit TNI AD.
             </p>
-            <div class="d-none d-lg-flex flex-column gap-2 text-muted small">
+            <div class="d-none d-lg-flex flex-column gap-3 text-white fw-bold" style="font-size: 1.1rem;">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-shield-virus text-warning"></i>
+                    <i class="fas fa-shield-virus text-warning fs-5"></i>
                     <span>Verifikasi Berkas Calon & Validasi Nilai Seleksi</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-history text-warning"></i>
+                    <i class="fas fa-history text-warning fs-5"></i>
                     <span>Pencatatan Audit Trail & Riwayat Aktivitas Administrator</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-lock text-warning"></i>
+                    <i class="fas fa-lock text-warning fs-5"></i>
                     <span>Keamanan Akses Tingkat Militer Terenkripsi</span>
                 </div>
             </div>
@@ -43,8 +43,8 @@
                     <span class="portal-badge mb-2">
                         <i class="fas fa-user-shield"></i> Akses Petugas / Panitia
                     </span>
-                    <h2 class="h3 fw-bold text-white mb-1">Login Admin</h2>
-                    <p class="text-muted small mb-0">Masukkan Username & Kata Sandi Kedinasan</p>
+                    <h2 class="h2 fw-bolder text-white mb-1">Login Admin</h2>
+                    <p class="text-white fw-bold mb-0" style="font-size: 1.1rem;">Masukkan Username & Kata Sandi Kedinasan</p>
                 </div>
 
                 @if ($message = Session::get('danger'))

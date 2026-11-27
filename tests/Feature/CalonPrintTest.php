@@ -30,12 +30,14 @@ class CalonPrintTest extends TestCase
         require_once database_path('migrations/2021_06_04_145948_create_calons_table.php');
         require_once database_path('migrations/2021_06_04_150418_create_pendidikans_table.php');
         require_once database_path('migrations/2021_06_04_150646_create_walis_table.php');
+        require_once database_path('migrations/2026_07_20_120133_wali_add_column.php');
         require_once database_path('migrations/2021_06_10_173837_create_t2020_s_table.php');
         require_once database_path('migrations/2021_06_15_125307_create_t2019_s_table.php');
         require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
         (new \CreateWalisTable)->up();
+        (new \WaliAddColumn)->up();
         (new \CreateT2020STable)->up();
         (new \CreateT2019STable)->up();
         (new \CreateSettingsTable)->up();
@@ -110,12 +112,48 @@ class CalonPrintTest extends TestCase
         ]);
     }
 
-    public function test_candidate_can_view_surat_pendaftaran_print_page(): void
+    public function test_candidate_cannot_view_or_print_surat_pendaftaran(): void
     {
         $pokok = Pokok::find(1);
         $this->be($pokok, 'calon');
 
+        // Candidate cannot access calon.pdf directly
         $response = $this->get(route('calon.pdf'));
+        $response->assertForbidden();
+
+        // Form page should not show 'Cetak Surat Pendaftaran' or 'Data diri PDF'
+        $formResponse = $this->get(route('calon.form'));
+        $formResponse->assertOk();
+        $formResponse->assertDontSee('Cetak Surat Pendaftaran');
+        $formResponse->assertDontSee('Data diri PDF');
+
+        // Candidate cannot access admin print route
+        $this->get(route('calon.print', 1))->assertRedirect(route('login'));
+    }
+
+    public function test_admin_can_review_calon_form(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814/JOMBANG']);
+        $this->actingAs($admin);
+        $this->get(route('calon.verify.show', 1))->assertOk()
+            ->assertSee('Update')
+            ->assertSee('Validasi')
+            ->assertSee('Cetak');
+        $this->get(route('calon.verify.show', 2))->assertOk();
+    }
+
+    public function test_admin_can_print_calon_matching_own_kodim(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0814/JOMBANG',
+            'name' => 'Kapten Budi Santoso',
+            'nrp' => '21980123450987',
+        ]);
+        $this->actingAs($admin);
+
+        // Calon ID 1 is in KODIM 0814/JOMBANG
+        $response = $this->get(route('calon.print', 1));
         $response->assertOk();
 
         // Header
@@ -164,40 +202,15 @@ class CalonPrintTest extends TestCase
         $response->assertSee('Tanda Tangan Calon,');
         $response->assertSee('a.n Ketua Panitia');
         $response->assertSee('Petugas Pendaftaran,');
-        $response->assertSee('Eko Rudy Ardianto');
-        $response->assertSee('Sertu NRP 31081739430988');
+        $response->assertSee('Kapten Budi Santoso');
+        $response->assertSee('21980123450987');
 
         // Footnotes
         $response->assertSee('Tulis dengan huruf cetak');
         $response->assertSee('*) Coret yang tidak perlu');
-    }
 
-    public function test_admin_can_review_own_calon_form(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814/JOMBANG']);
-        $this->actingAs($admin);
-        $this->get(route('calon.verify.show', 1))->assertOk()->assertSee('Validasi dan cetak PDF');
-        $this->get(route('calon.verify.show', 2))->assertForbidden();
-    }
-
-    public function test_admin_can_print_calon_matching_own_kodim(): void
-    {
-        $admin = User::factory()->create([
-            'role' => 'admin',
-            'kodim' => 'KODIM 0814/JOMBANG',
-            'name' => 'Kapten Budi Santoso',
-            'nrp' => '21980123450987',
-        ]);
-        $this->actingAs($admin);
-
-        // Calon ID 1 is in KODIM 0814/JOMBANG
-        $response = $this->get(route('calon.print', 1));
-        $response->assertOk();
-        $response->assertSee('SURAT PENDAFTARAN');
-        $response->assertSee('Rendi Ariel Firdhaus');
-
-        // Calon ID 2 is in KODIM 0813/BOJONEGORO -> Forbidden for Jombang admin
-        $this->get(route('calon.print', 2))->assertForbidden();
+        // Calon ID 2 can also be printed by admin
+        $this->get(route('calon.print', 2))->assertOk();
     }
 
     public function test_superadmin_can_print_any_calon(): void
@@ -207,5 +220,42 @@ class CalonPrintTest extends TestCase
 
         $this->get(route('calon.print', 1))->assertOk()->assertSee('Rendi Ariel Firdhaus');
         $this->get(route('calon.print', 2))->assertOk()->assertSee('Calon Bojonegoro');
+    }
+
+    public function test_admin_can_update_calon_after_validation_and_keep_no_online(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814/JOMBANG']);
+        $this->actingAs($admin);
+
+        $calon = Calon::find(1);
+        $originalNoOnline = $calon->no_online;
+        $this->assertNotNull($originalNoOnline);
+
+        $payload = [
+            'pokok_id' => 1,
+            'calon' => [
+                'nama' => 'RENDI ARIEL UPDATED',
+                'ktp' => $calon->ktp,
+                'tgl_lahir' => $calon->tgl_lahir,
+            ],
+            'pendidikan' => [],
+            'wali' => [],
+        ];
+        foreach ((new \App\Http\Requests\CalonRequest)->rules() as $field => $rule) {
+            if (str_contains($rule, 'required') && !data_get($payload, $field)) {
+                data_set($payload, $field, '-');
+            }
+        }
+        $payload['calon']['ktp'] = $calon->ktp;
+        $payload['calon']['tgl_lahir'] = $calon->tgl_lahir;
+
+        $response = $this->put(route('calon.verify.update', 1), $payload);
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('pokok'));
+
+        $calon->refresh();
+        $this->assertSame('RENDI ARIEL UPDATED', $calon->nama);
+        $this->assertSame($originalNoOnline, $calon->no_online);
+        $this->assertSame('RENDI ARIEL UPDATED', $calon->pokok->nama);
     }
 }

@@ -34,7 +34,7 @@ Route::get('sync/date', function () {
         ]);
     }
     return response('success');
-})->middleware(['auth', 'superadmin']);
+})->middleware(['auth:web', 'superadmin']);
 Route::get('/home', function () {
     $data = Setting::find(1);
     return view('layouts.user', compact('data'));
@@ -44,24 +44,27 @@ Route::get('coba', function () {
     $data = Calon::find(4);
     dd($data->t2019);
     return view('export.calon',compact('data'));
-})->middleware(['auth', 'superadmin']);
+})->middleware(['auth:web', 'superadmin']);
 
 Route::get('/admin', function () {
     return view('auth.loginAdmin');
-})->name('login.admin');
+})->middleware('guest:web,calon')->name('login.admin');
 
 Auth::routes(['register'=>false]);
 
 Route::get('/calon/administrasi', [App\Http\Controllers\CalonController::class, 'index'])->name('calon.form');
 Route::post('/calon/administrasi', [App\Http\Controllers\CalonController::class, 'store'])->name('calon.form.store');
-Route::post('pilih/akun', [LoginController::class, 'takeUser'])->name('login.takeUser');
+Route::post('pilih/akun', [LoginController::class, 'takeUser'])->middleware('guest:web,calon')->name('login.takeUser');
 Route::get('/calon/data-diri', [App\Http\Controllers\CalonController::class, 'pdf'])->name('calon.pdf');
+Route::get('/calon/biodata', [App\Http\Controllers\CalonController::class, 'biodata'])->name('calon.biodata');
 Route::get('/calon/nilai', [App\Http\Controllers\CalonController::class, 'nilai'])->name('calon.nilai');
 Route::get('/main', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 Route::get('/pokok', [App\Http\Controllers\HomeController::class, 'pokok'])->name('pokok');
-Route::middleware(['auth', 'superadmin'])->group(function () {
+Route::middleware(['auth:web', 'superadmin'])->group(function () {
     Route::get('/admin-activity', [AdminActivityLogController::class, 'index'])->name('admin-activity.index');
-    Route::get('/pokok/export', [App\Http\Controllers\HomeController::class, 'exportPokok'])->name('pokok.export');
+    Route::match(['get', 'post'], '/pokok/export', [App\Http\Controllers\HomeController::class, 'exportPokok'])->name('pokok.export');
+    Route::match(['get', 'post'], '/pokok/export-all', [App\Http\Controllers\HomeController::class, 'exportPokokAll'])->name('pokok.exportAll');
+    Route::match(['get', 'post'], '/pokok/export-filter', [App\Http\Controllers\HomeController::class, 'exportPokokFilter'])->name('pokok.exportFilter');
     Route::get('/pokok-create', [App\Http\Controllers\HomeController::class, 'createPokok'])->name('pokok.create');
     Route::get('/pokok-edit/{pokok}', [App\Http\Controllers\HomeController::class, 'editPokok'])->name('pokok.edit');
     Route::put('/pokok-edit/{pokok}', [App\Http\Controllers\HomeController::class, 'updatePokok'])->name('pokok.update');
@@ -73,23 +76,29 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
         ->parameters(['admin-management' => 'admin']);
     Route::resource('landing-page', LandingPageController::class)->only(['edit', 'update']);
 });
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/calon/{calon}/verifikasi', [App\Http\Controllers\CalonVerificationController::class, 'show'])->name('calon.verify.show');
     Route::put('/calon/{calon}/verifikasi', [App\Http\Controllers\CalonVerificationController::class, 'update'])->name('calon.verify.update');
     Route::post('/calon/{calon}/verifikasi', [App\Http\Controllers\CalonVerificationController::class, 'submit'])->name('calon.verify.submit');
     Route::post('/calon/{calon}/batalkan-validasi', [App\Http\Controllers\CalonVerificationController::class, 'cancel'])->name('calon.verify.cancel');
 });
 Route::get('/calon', [App\Http\Controllers\HomeController::class, 'calon'])->name('calon');
+Route::get('/hasil-validasi', [App\Http\Controllers\HomeController::class, 'hasilValidasi'])->name('calon.hasilValidasi');
+Route::post('/hasil-validasi/export', [App\Http\Controllers\HomeController::class, 'exportHasilValidasi'])->name('calon.hasilValidasi.export');
+Route::post('/hasil-validasi/export-all', [App\Http\Controllers\HomeController::class, 'exportHasilValidasiAll'])->name('calon.hasilValidasi.exportAll');
+Route::post('/hasil-validasi/export-filter', [App\Http\Controllers\HomeController::class, 'exportHasilValidasiFilter'])->name('calon.hasilValidasi.exportFilter');
 Route::get('/calon/{calon}/print', [App\Http\Controllers\HomeController::class, 'printCalon'])->name('calon.print');
 Route::post('/calon/destroyAll', [App\Http\Controllers\HomeController::class, 'calonDestroyAll'])->name('calon.deleteAll');
 Route::delete('/calon/destroy', [App\Http\Controllers\HomeController::class, 'calonDestroy'])->name('calon.destroy');
-Route::post('/calon/export', [App\Http\Controllers\HomeController::class, 'export'])->name('calon.export');
-Route::post('/calon/data/exportAll', [App\Http\Controllers\HomeController::class, 'exportAll'])->name('calon.exportAll');
-Route::post('/calon/data/export', [App\Http\Controllers\HomeController::class, 'exportDataSelect'])->name('calon.data.export');
-Route::post('/calon/exportAll', [App\Http\Controllers\HomeController::class, 'exportDataAll'])->name('calon.data.exportAll');
-Route::post('/login-calon', [App\Http\Controllers\Auth\LoginController::class, 'loginCalon'])->name('login.calon');
+Route::match(['get', 'post'], '/calon/export', [App\Http\Controllers\HomeController::class, 'export'])->name('calon.export');
+Route::match(['get', 'post'], '/calon/data/exportAll', [App\Http\Controllers\HomeController::class, 'exportAll'])->name('calon.exportAll');
+Route::match(['get', 'post'], '/calon/data/export', [App\Http\Controllers\HomeController::class, 'exportDataSelect'])->name('calon.data.export');
+Route::match(['get', 'post'], '/calon/exportAll', [App\Http\Controllers\HomeController::class, 'exportDataAll'])->name('calon.data.exportAll');
+Route::match(['get', 'post'], '/calon/export-filter', [App\Http\Controllers\HomeController::class, 'exportCalonFilter'])->name('calon.exportFilter');
+Route::match(['get', 'post'], '/calon/data/exportFilter', [App\Http\Controllers\HomeController::class, 'exportCalonFilter'])->name('calon.data.exportFilter');
+Route::post('/login-calon', [App\Http\Controllers\Auth\LoginController::class, 'loginCalon'])->middleware('guest:web,calon')->name('login.calon');
 Route::post('/calon/logout', [App\Http\Controllers\CalonController::class, 'logout'])->name('logout.calon');
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/profile', [App\Http\Controllers\HomeController::class, 'profile'])->name('profile');
     Route::put('/profile/{id}', [App\Http\Controllers\UserController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profile/password/{id}', [App\Http\Controllers\UserController::class, 'updatePassword'])->name('profile.update.password');

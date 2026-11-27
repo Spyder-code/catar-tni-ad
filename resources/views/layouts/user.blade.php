@@ -6,44 +6,45 @@
 <link rel="stylesheet" href="https://unpkg.com/swiper/swiper-bundle.min.css" />
 <style>
     .announcement-box {
-        background: rgba(14, 36, 23, 0.92);
-        border: 1px solid var(--tni-card-border);
-        border-radius: 20px;
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
-        color: #e2e8f0;
+        background: rgba(14, 36, 23, 0.98);
+        border: 2.5px solid var(--tni-gold-bright);
+        border-radius: 22px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+        color: #ffffff;
     }
     .announcement-body {
-        font-size: 0.95rem;
-        line-height: 1.65;
-        color: #cbd5e1;
+        font-size: 1.15rem;
+        font-weight: 600;
+        line-height: 1.7;
+        color: #ffffff;
         max-height: 380px;
         overflow-y: auto;
         padding-right: 8px;
     }
     .announcement-body::-webkit-scrollbar {
-        width: 6px;
+        width: 8px;
     }
     .announcement-body::-webkit-scrollbar-thumb {
-        background: rgba(197, 155, 39, 0.4);
-        border-radius: 4px;
+        background: var(--tni-gold-bright);
+        border-radius: 6px;
     }
     .announcement-body p {
-        margin-bottom: 0.75rem;
+        margin-bottom: 0.9rem;
     }
     .slider-badge-overlay {
         position: absolute;
         bottom: 15px;
         left: 20px;
         z-index: 10;
-        background: rgba(8, 22, 14, 0.85);
-        border: 1px solid rgba(197, 155, 39, 0.35);
-        padding: 0.35rem 0.85rem;
+        background: #0d2215;
+        border: 2px solid var(--tni-gold-bright);
+        padding: 0.5rem 1.1rem;
         border-radius: 30px;
-        font-size: 0.75rem;
-        font-weight: 700;
+        font-size: 0.95rem;
+        font-weight: 800;
         letter-spacing: 1px;
-        color: var(--tni-gold-light);
-        backdrop-filter: blur(8px);
+        color: var(--tni-gold-bright);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.5);
     }
 </style>
 @endsection
@@ -57,10 +58,10 @@
                 <i class="fas fa-info-circle text-warning"></i>
                 <span>Informasi Resmi Penerimaan Prajurit TNI AD</span>
             </div>
-            <h1 class="display-6 fw-bolder gold-gradient-text mb-1">
+            <h1 class="display-6 fw-bolder gold-gradient-text mb-2">
                 {{ $data->heading_1 }}
             </h1>
-            <h2 class="h4 text-light fw-semibold opacity-90">
+            <h2 class="h3 text-white fw-bold">
                 {{ $data->heading_2 }}
             </h2>
         </div>
@@ -128,10 +129,15 @@
                 </div>
 
                 <div class="pt-4 border-top border-secondary mt-3">
-                    @if (Auth::check())
+                    @if (Auth::guard('web')->check())
                         <a href="{{ route('home') }}" class="btn-portal-secondary mb-2">
                             <i class="fas fa-tachometer-alt"></i>
                             <span>Buka Dashboard Admin</span>
+                        </a>
+                    @elseif (Auth::guard('calon')->check())
+                        <a href="{{ route('calon.form') }}" class="btn-portal-primary mb-2">
+                            <i class="fas fa-user-edit"></i>
+                            <span>Buka Dashboard Calon</span>
                         </a>
                     @else
                         <a href="{{ route('login') }}" class="btn-portal-primary mb-2">
@@ -139,8 +145,8 @@
                             <span>Masuk Portal Calon</span>
                         </a>
                     @endif
-                    <a href="{{ url('/') }}" class="btn btn-outline-light btn-sm w-100 py-2" style="border-radius: 10px;">
-                        <i class="fas fa-th-large me-1"></i> Pilih Jalur Pendaftaran
+                    <a href="{{ url('/') }}" class="btn btn-outline-light w-100 py-3 mt-2" style="border-radius: 12px; font-size: 1.15rem; font-weight: 800;">
+                        <i class="fas fa-th-large me-2"></i> Pilih Jalur Pendaftaran
                     </a>
                 </div>
             </div>

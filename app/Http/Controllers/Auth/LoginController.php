@@ -39,7 +39,8 @@ class LoginController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('guest')->except('logout');
+        $this->middleware('guest:web,calon')->only(['showLoginForm', 'takeUser']);
+        $this->middleware('guest:web')->only(['login']);
     }
 
     public function login(Request $request)
@@ -52,12 +53,20 @@ class LoginController extends Controller
         ]);
 
         $fieldType = filter_var($request->username, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        if(auth()->attempt(array($fieldType => $input['username'], 'password' => $input['password'])))
-        {
+
+        // Clear any existing calon session before authenticating as admin
+        if (Auth::guard('calon')->check()) {
+            Auth::guard('calon')->logout();
+        }
+
+        if (Auth::guard('web')->attempt([$fieldType => $input['username'], 'password' => $input['password']])) {
+            $request->session()->regenerate();
+            Auth::shouldUse('web');
+
             return redirect()->route('home');
-        }else{
+        } else {
             return redirect()->route('login.admin')
-                ->with('danger','Email or Username And Password Are Wrong.');
+                ->with('danger', 'Email or Username And Password Are Wrong.');
         }
     }
 
@@ -76,9 +85,28 @@ class LoginController extends Controller
                 ->with('danger', 'No Animo dan tanggal lahir tidak cocok dengan data kami. Silakan menghubungi admin!');
         }
 
+        // Clear any existing admin session before authenticating as calon
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        $request->session()->regenerate();
+
         Auth::guard('calon')->login($user);
+        Auth::shouldUse('calon');
 
         return redirect()->route('calon.form');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::guard('web')->logout();
+        Auth::guard('calon')->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login.admin');
     }
 
     public function takeUser(Request $request)

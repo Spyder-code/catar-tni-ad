@@ -70,8 +70,9 @@ class CalonAdminKodimTest extends TestCase
         ]);
     }
 
-    public function test_admin_only_sees_calon_matching_their_kodim_and_sees_no_animo(): void
+    public function test_admin_sees_all_calon_and_actions_reflect_validation_status(): void
     {
+        Calon::find(1)->update(['no_online' => '082.00001/BA']);
         $admin = User::factory()->create([
             'role' => 'admin',
             'kodim' => 'KODIM 0814/JOMBANG',
@@ -81,15 +82,21 @@ class CalonAdminKodimTest extends TestCase
         $response = $this->get(route('calon'));
         $response->assertOk();
 
-        // Admin sees own kodim's calon, but not other kodim's calon
+        // Admin sees all calon without kodim restrictions
         $response->assertSee('Calon Jombang');
-        $response->assertDontSee('Calon Bojonegoro');
+        $response->assertSee('Calon Bojonegoro');
 
-        // Column has "No animo" and animo value, no "No online"
+        // Column has "No animo" and animo values
         $response->assertSee('No animo');
         $response->assertSee('ANIMO-0814');
-        $response->assertDontSee('ANIMO-0813');
-        $response->assertDontSee('No online');
+        $response->assertSee('ANIMO-0813');
+
+        // Unvalidated calon has "Cek" button
+        $response->assertSee('>Cek<', false);
+        // Validated calon does not have any buttons
+        $response->assertDontSee('Edit Data');
+        $response->assertDontSee('Batalkan validasi');
+        $response->assertDontSee('Surat Pendaftaran');
 
         // Table style uses pokok table shell and table classes
         $response->assertSee('pokok-table-shell', false);
@@ -104,7 +111,7 @@ class CalonAdminKodimTest extends TestCase
         $response->assertDontSee('Hapus Semua');
     }
 
-    public function test_search_and_validation_filters_keep_admin_kodim_scope(): void
+    public function test_search_and_validation_filters_across_all_calon(): void
     {
         Pokok::find(1)->update(['no_animo' => 'BA-0814']);
         Pokok::find(2)->update(['no_animo' => 'TA-0813']);
@@ -115,9 +122,9 @@ class CalonAdminKodimTest extends TestCase
         $this->get(route('calon', ['q' => '00001', 'jenis' => 'CABA', 'validasi' => 'sudah']))
             ->assertOk()->assertSee('082.00001/BA')->assertSee('Calon Jombang')->assertDontSee('Calon Bojonegoro');
         $this->get(route('calon', ['validasi' => 'belum']))
-            ->assertOk()->assertDontSee('Calon Jombang');
+            ->assertOk()->assertDontSee('Calon Jombang')->assertSee('Calon Bojonegoro');
         $response = $this->get(route('calon', ['q' => 'Calon Bojonegoro']))->assertOk();
-        $this->assertSame(0, $response->viewData('data')->total());
+        $this->assertSame(1, $response->viewData('data')->total());
     }
 
     public function test_superadmin_sees_all_calon_and_delete_all_button(): void
@@ -158,7 +165,7 @@ class CalonAdminKodimTest extends TestCase
         $this->assertDatabaseMissing('calon', ['id' => 1]);
     }
 
-    public function test_admin_export_only_includes_own_kodim(): void
+    public function test_admin_export_includes_all_calon(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -174,17 +181,17 @@ class CalonAdminKodimTest extends TestCase
             $view = $export->view();
             $data = $view->getData()['data'];
             $names = $data->pluck('nama')->all();
-            return $names === ['Calon Jombang'];
+            return $names === ['Calon Jombang', 'Calon Bojonegoro'];
         });
 
-        // Even if admin attempts to pass ID 2 (Bojonegoro) to export selected:
+        // Even when admin passes ID 1 and ID 2 to export selected:
         $this->post(route('calon.data.export'), ['calon' => [1, 2]]);
 
         Excel::assertDownloaded('calon.xlsx', function (\App\Exports\DataExport $export) {
             $view = $export->view();
             $data = $view->getData()['data'];
             $names = $data->pluck('nama')->all();
-            return $names === ['Calon Jombang'];
+            return $names === ['Calon Jombang', 'Calon Bojonegoro'];
         });
     }
 
@@ -248,5 +255,25 @@ class CalonAdminKodimTest extends TestCase
         $responsePerPage->assertOk();
         $this->assertSame(25, $responsePerPage->viewData('data')->perPage());
         $responsePerPage->assertSee('filter-per-page', false);
+
+        // Sort by created_at asc and desc
+        DB::table('pokok')->where('id', 1)->update(['created_at' => '2026-01-01 10:00:00']);
+        DB::table('pokok')->where('id', 2)->update(['created_at' => '2026-02-01 10:00:00']);
+
+        $responseCreatedAsc = $this->get(route('pokok', ['sort' => 'created_at', 'direction' => 'asc']));
+        $responseCreatedAsc->assertOk();
+        $this->assertSame(1, $responseCreatedAsc->viewData('data')->first()->id);
+        $responseCreatedAsc->assertSee('Tgl Dibuat');
+        $responseCreatedAsc->assertSee('01-01-2026 10:00');
+
+        $responseCreatedDesc = $this->get(route('pokok', ['sort' => 'created_at', 'direction' => 'desc']));
+        $responseCreatedDesc->assertOk();
+        $this->assertSame(2, $responseCreatedDesc->viewData('data')->first()->id);
+
+        // Filter by created_at date
+        $responseFilterDate = $this->get(route('pokok', ['created_at' => '2026-01-01']));
+        $responseFilterDate->assertOk();
+        $this->assertCount(1, $responseFilterDate->viewData('data'));
+        $this->assertSame(1, $responseFilterDate->viewData('data')->first()->id);
     }
 }

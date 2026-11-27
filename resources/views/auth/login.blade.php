@@ -14,23 +14,23 @@
                     <span>TNI Angkatan Darat</span>
                 </div>
             </div>
-            <h1 class="display-6 fw-bold gold-gradient-text mb-2">
+            <h1 class="display-6 fw-bolder gold-gradient-text mb-2">
                 Kartika Eka Paksi
             </h1>
-            <p class="text-light opacity-90 mb-4" style="max-width: 520px; font-size: 1.05rem;">
+            <p class="text-white fw-bold mb-4" style="max-width: 540px; font-size: 1.25rem; line-height: 1.6;">
                 Portal resmi akses data calon prajurit TNI Angkatan Darat. Silakan verifikasi nomor animo pendaftaran Anda untuk memantau status administrasi dan nilai.
             </p>
-            <div class="d-none d-lg-flex flex-column gap-2 text-muted small">
+            <div class="d-none d-lg-flex flex-column gap-3 text-white fw-bold" style="font-size: 1.1rem;">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-check-circle text-success"></i>
+                    <i class="fas fa-check-circle text-success fs-5"></i>
                     <span>Sistem Terintegrasi Data Pokok & Kelengkapan Administrasi</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-check-circle text-success"></i>
+                    <i class="fas fa-check-circle text-success fs-5"></i>
                     <span>Transparan, Bebas Biaya, dan Akuntabel</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-check-circle text-success"></i>
+                    <i class="fas fa-check-circle text-success fs-5"></i>
                     <span>Dukungan Panitia Daerah Ajendam & Ajenrem Seluruh Indonesia</span>
                 </div>
             </div>
@@ -43,8 +43,8 @@
                     <span class="portal-badge portal-badge-green mb-2">
                         <i class="fas fa-user-check"></i> Akses Calon Peserta
                     </span>
-                    <h2 class="h3 fw-bold text-white mb-1">Masuk Portal</h2>
-                    <p class="text-muted small mb-0">Masukkan Nomor Animo Pendaftaran Anda</p>
+                    <h2 class="h2 fw-bolder text-white mb-1">Masuk Portal</h2>
+                    <p class="text-white fw-bold mb-0" style="font-size: 1.1rem;">Masukkan Nomor Animo Pendaftaran Anda</p>
                 </div>
 
                 @if ($message = Session::get('danger'))
@@ -76,7 +76,7 @@
                                 <span>{{ $message }}</span>
                             </div>
                         @enderror
-                        <div class="form-text text-muted small mt-1">
+                        <div class="form-text fw-bold mt-2" style="font-size: 1rem; color: #fef08a !important;">
                             Format sesuai tanda bukti pendaftaran dari Ajenrem.
                         </div>
                     </div>

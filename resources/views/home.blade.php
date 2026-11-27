@@ -14,7 +14,7 @@
             <h1 class="display-6 fw-bolder gold-gradient-text mb-3">
                 {{ $setting->lp_heading ?? 'Penerimaan Calon Prajurit TNI AD' }}
             </h1>
-            <p class="lead text-light opacity-90 mx-auto" style="max-width: 680px; font-size: 1.05rem;">
+            <p class="lead text-white fw-bold mx-auto" style="max-width: 760px; font-size: 1.25rem;">
                 Silakan pilih kategori jalur pendaftaran calon prajurit yang sesuai dengan kualifikasi
             </p>
         </div>
@@ -72,34 +72,34 @@
     <!-- Quick Info Cards -->
     <div class="row g-3 justify-content-center">
         <div class="col-md-4">
-            <div class="portal-card p-3 p-lg-4 text-center h-100">
-                <div class="text-warning mb-2" style="font-size: 1.8rem;">
+            <div class="portal-card p-4 text-center h-100">
+                <div class="text-warning mb-3" style="font-size: 2.4rem;">
                     <i class="fas fa-hand-holding-usd"></i>
                 </div>
-                <h5 class="fw-bold text-white mb-2" style="font-size: 1rem;">100% Bebas Biaya</h5>
-                <p class="text-muted small mb-0">
+                <h5 class="fw-bolder text-white mb-2" style="font-size: 1.25rem;">100% Bebas Biaya</h5>
+                <p class="text-white fw-semibold mb-0" style="font-size: 1.05rem; line-height: 1.6;">
                     Seluruh tahapan seleksi calon prajurit tidak dipungut biaya apapun. Jangan percaya pada pihak yang menjanjikan kelulusan.
                 </p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="portal-card p-3 p-lg-4 text-center h-100">
-                <div class="text-success mb-2" style="font-size: 1.8rem;">
+            <div class="portal-card p-4 text-center h-100">
+                <div class="text-success mb-3" style="font-size: 2.4rem;">
                     <i class="fas fa-clipboard-check"></i>
                 </div>
-                <h5 class="fw-bold text-white mb-2" style="font-size: 1rem;">Obyektif & Transparan</h5>
-                <p class="text-muted small mb-0">
+                <h5 class="fw-bolder text-white mb-2" style="font-size: 1.25rem;">Obyektif & Transparan</h5>
+                <p class="text-white fw-semibold mb-0" style="font-size: 1.05rem; line-height: 1.6;">
                     Hasil seleksi ditentukan murni oleh integritas, kesehatan fisik, mental, akademik, dan psikologi calon prajurit.
                 </p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="portal-card p-3 p-lg-4 text-center h-100">
-                <div class="text-info mb-2" style="font-size: 1.8rem;">
+            <div class="portal-card p-4 text-center h-100">
+                <div class="text-info mb-3" style="font-size: 2.4rem;">
                     <i class="fas fa-bullhorn"></i>
                 </div>
-                <h5 class="fw-bold text-white mb-2" style="font-size: 1rem;">Pusat Bantuan & Pengaduan</h5>
-                <p class="text-muted small mb-0">
+                <h5 class="fw-bolder text-white mb-2" style="font-size: 1.25rem;">Pusat Bantuan & Pengaduan</h5>
+                <p class="text-white fw-semibold mb-0" style="font-size: 1.05rem; line-height: 1.6;">
                     Informasi detail tata cara pendaftaran, validasi berkas, dan jadwal kegiatan dapat diakses pada menu Informasi Seleksi.
                 </p>
             </div>

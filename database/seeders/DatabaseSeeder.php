@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SettingSeeder::class,
-            CalonSeeder::class,
+            // CalonSeeder::class,
         ]);
 
         User::create([

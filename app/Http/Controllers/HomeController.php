@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\CalonExport;
 use App\Exports\DataExport;
+use App\Exports\HasilValidasiExport;
 use App\Exports\PokokExport;
 use App\Imports\PokokImport;
 use App\Models\Calon;
@@ -31,7 +32,7 @@ class HomeController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('auth');
+        $this->middleware('auth:web');
     }
 
     /**
@@ -66,40 +67,7 @@ class HomeController extends Controller
         $direction = strtolower($request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $query = $this->calonQuery($request);
-        $search = trim((string) $request->query('q', ''));
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('calon.nama', 'like', '%' . $search . '%')
-                    ->orWhere('calon.no_online', 'like', '%' . $search . '%')
-                    ->orWhere('calon.ktp', 'like', '%' . $search . '%')
-                    ->orWhereHas('pokok', function ($pokok) use ($search) {
-                        $pokok->where('no_animo', 'like', '%' . $search . '%');
-                    });
-            });
-        }
-        if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
-            $prefix = $request->query('jenis') === 'CABA' ? 'BA' : 'TA';
-            $query->whereHas('pokok', function ($pokok) use ($prefix) {
-                $pokok->where('no_animo', 'like', $prefix . '%');
-            });
-        }
-        if ($request->query('validasi') === 'sudah') {
-            $query->where(function ($q) {
-                $q->where('calon.no_online', 'like', '082.%/BA')->orWhere('calon.no_online', 'like', '082.%/TA');
-            });
-        } elseif ($request->query('validasi') === 'belum') {
-            $query->where(function ($q) {
-                $q->whereNull('calon.no_online')->orWhere(function ($notValidated) {
-                    $notValidated->where('calon.no_online', 'not like', '082.%/BA')
-                        ->where('calon.no_online', 'not like', '082.%/TA');
-                });
-            });
-        }
-        if ($request->filled('kodim')) {
-            $query->whereHas('pokok', function ($pokok) use ($request) {
-                $pokok->where('kodim', $request->query('kodim'));
-            });
-        }
+        $this->applyCalonFilters($query, $request);
 
         if (in_array($sort, $allowedSortColumns, true)) {
             if ($sort === 'no_animo') {
@@ -122,18 +90,21 @@ class HomeController extends Controller
 
         $data = $query->paginate($perPage)->withQueryString();
 
-        $kodims = $request->user()->isSuperadmin() ? Pokok::whereNotNull('kodim')->where('kodim', '!=', '')->distinct()->orderBy('kodim')->pluck('kodim') : collect();
+        $kodims = Pokok::whereNotNull('kodim')->where('kodim', '!=', '')->distinct()->orderBy('kodim')->pluck('kodim');
         return view('admin.calon', compact('data', 'sort', 'direction', 'perPage', 'kodims'));
     }
 
     public function printCalon(Request $request, $id)
     {
-        $user = $request->user();
+        $user = Auth::guard('web')->user();
+        if (!$user || !($user instanceof User)) {
+            abort(403);
+        }
         $calon = Calon::with(['pendidikan', 'wali', 't2020', 'pokok'])->findOrFail($id);
 
-        if ($user && !$user->isSuperadmin()) {
+        if (!$user->isSuperadmin()) {
             $isOwnKodim = $this->calonQuery($request)->where('calon.id', $id)->exists();
-            if (!$isOwnKodim) {
+            if (!$isOwnKodim && $calon->validated_by !== $user->id) {
                 abort(403);
             }
         }
@@ -161,8 +132,8 @@ class HomeController extends Controller
         }
 
         if ($user && !$user->isSuperadmin()) {
-            $isOwnKodim = $this->calonQuery($request)->where('calon.id', $request->id)->exists();
-            if (!$isOwnKodim) {
+            $isOwnKodim = $user->kodim && $calon->pokok?->kodim === $user->kodim;
+            if (!$isOwnKodim && $calon->validated_by !== $user->id) {
                 abort(403);
             }
         }
@@ -189,22 +160,268 @@ class HomeController extends Controller
 
     private function calonQuery(Request $request)
     {
-        $user = $request->user();
-        $kodim = ($user && $user->isSuperadmin()) ? null : $user?->kodim;
-        $query = Calon::query()->with('pokok');
+        return Calon::query()->with('pokok');
+    }
 
-        if ($kodim !== null) {
-            $query->where(function ($q) use ($kodim) {
-                $q->whereHas('pokok', function ($sub) use ($kodim) {
-                    $sub->where('kodim', $kodim);
-                })->orWhereIn('no_online', function ($sub) use ($kodim) {
-                    $sub->select('no_online')->from('pokok')->where('kodim', $kodim)->whereNotNull('no_online')->where('no_online', '!=', '');
-                })->orWhereIn('ktp', function ($sub) use ($kodim) {
-                    $sub->select('nik')->from('pokok')->where('kodim', $kodim)->whereNotNull('nik')->where('nik', '!=', '');
+    private function applyCalonFilters($query, Request $request)
+    {
+        $search = trim((string) $request->input('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('calon.nama', 'like', '%' . $search . '%')
+                    ->orWhere('calon.no_online', 'like', '%' . $search . '%')
+                    ->orWhere('calon.ktp', 'like', '%' . $search . '%')
+                    ->orWhereHas('pokok', function ($pokok) use ($search) {
+                        $pokok->where('no_animo', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+        $jenis = $request->input('jenis');
+        if (in_array($jenis, ['CABA', 'CATA'], true)) {
+            $prefix = $jenis === 'CABA' ? 'BA' : 'TA';
+            $query->whereHas('pokok', function ($pokok) use ($prefix) {
+                $pokok->where('no_animo', 'like', $prefix . '%');
+            });
+        }
+        $validasi = $request->input('validasi');
+        if ($validasi === 'sudah') {
+            $query->where(function ($q) {
+                $q->where('calon.no_online', 'like', '082.%/BA')->orWhere('calon.no_online', 'like', '082.%/TA');
+            });
+        } elseif ($validasi === 'belum') {
+            $query->where(function ($q) {
+                $q->whereNull('calon.no_online')->orWhere(function ($notValidated) {
+                    $notValidated->where('calon.no_online', 'not like', '082.%/BA')
+                        ->where('calon.no_online', 'not like', '082.%/TA');
                 });
             });
-        } elseif ($user && !$user->isSuperadmin()) {
-            $query->whereRaw('1 = 0');
+        }
+        $kodim = $request->input('kodim');
+        if (!empty($kodim)) {
+            $query->whereHas('pokok', function ($pokok) use ($kodim) {
+                $pokok->where('kodim', $kodim);
+            });
+        }
+
+        return $query;
+    }
+
+    public function hasilValidasi(Request $request)
+    {
+        $perPage = (int) $request->input('per_page', 50);
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 50;
+        }
+
+        $allowedSortColumns = ['id', 'no_animo', 'no_online', 'nama', 'tgl_lahir', 'tem_lahir', 'validated_at', 'updated_at'];
+        $sort = $request->input('sort');
+        $direction = strtolower($request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        $baseQuery = $this->hasilValidasiQuery($request);
+
+        $tanggalValidasi = $request->query('tanggal_validasi');
+        $applyDateFilter = function ($q) use ($tanggalValidasi) {
+            if (!empty($tanggalValidasi)) {
+                $q->where(function ($sub) use ($tanggalValidasi) {
+                    $sub->whereDate('calon.validated_at', $tanggalValidasi)
+                        ->orWhere(function ($nested) use ($tanggalValidasi) {
+                            $formatted = date('d-m-Y', strtotime($tanggalValidasi));
+                            $nested->whereHas('pokok', function ($p) use ($formatted, $tanggalValidasi) {
+                                $p->where('tanggal_validasi', $formatted)
+                                    ->orWhere('tanggal_validasi', $tanggalValidasi)
+                                    ->orWhereDate('validated_at', $tanggalValidasi);
+                            });
+                        });
+                });
+            }
+        };
+
+        // Compute statistics for the current user scope and date filter
+        $statsQuery = (clone $baseQuery);
+        $applyDateFilter($statsQuery);
+
+        $statistics = [
+            'total' => (clone $statsQuery)->count(),
+            'bintara' => (clone $statsQuery)->where(function ($q) {
+                $q->where('calon.no_online', 'like', '%/BA')
+                    ->orWhereHas('pokok', function ($p) {
+                        $p->where('no_animo', 'like', 'BA%')
+                            ->orWhere('jenis_pendaftaran', 'like', '%BA%');
+                    });
+            })->count(),
+            'tamtama' => (clone $statsQuery)->where(function ($q) {
+                $q->where('calon.no_online', 'like', '%/TA')
+                    ->orWhereHas('pokok', function ($p) {
+                        $p->where('no_animo', 'like', 'TA%')
+                            ->orWhere('jenis_pendaftaran', 'like', '%TA%');
+                    });
+            })->count(),
+        ];
+
+        $query = (clone $baseQuery);
+        $applyDateFilter($query);
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('calon.nama', 'like', '%' . $search . '%')
+                    ->orWhere('calon.no_online', 'like', '%' . $search . '%')
+                    ->orWhere('calon.ktp', 'like', '%' . $search . '%')
+                    ->orWhereHas('pokok', function ($pokok) use ($search) {
+                        $pokok->where('no_animo', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
+            $suffix = $request->query('jenis') === 'CABA' ? '/BA' : '/TA';
+            $prefix = $request->query('jenis') === 'CABA' ? 'BA' : 'TA';
+            $query->where(function ($q) use ($suffix, $prefix) {
+                $q->where('calon.no_online', 'like', '%' . $suffix)
+                    ->orWhereHas('pokok', function ($pokok) use ($prefix) {
+                        $pokok->where('no_animo', 'like', $prefix . '%');
+                    });
+            });
+        }
+
+        if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
+            $query->whereHas('pokok', function ($pokok) use ($request) {
+                $pokok->where('kodim', $request->query('kodim'));
+            });
+        }
+
+        if (in_array($sort, $allowedSortColumns, true)) {
+            if ($sort === 'no_animo') {
+                $query->orderBy(
+                    Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1),
+                    $direction
+                );
+                $query->orderByDesc('calon.id');
+            } else {
+                $query->orderBy('calon.' . $sort, $direction);
+                if ($sort !== 'id') {
+                    $query->orderByDesc('calon.id');
+                }
+            }
+        } else {
+            $sort = 'validated_at';
+            $direction = 'desc';
+            $query->orderByRaw('COALESCE(calon.validated_at, calon.updated_at) DESC')->orderByDesc('calon.id');
+        }
+
+        $data = $query->paginate($perPage)->withQueryString();
+
+        $kodims = $request->user()->isSuperadmin()
+            ? Pokok::whereNotNull('kodim')->where('kodim', '!=', '')->distinct()->orderBy('kodim')->pluck('kodim')
+            : collect();
+
+        $setting = Setting::find(1);
+        $isBatalValidasiExpired = $setting && $setting->isBatalValidasiExpired();
+
+        return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'statistics', 'setting', 'isBatalValidasiExpired'));
+    }
+
+    public function exportHasilValidasi(Request $request)
+    {
+        if (empty($request->calon)) {
+            return back()->with('danger', 'Harap pilih data terlebih dahulu');
+        }
+
+        $calon = $this->hasilValidasiQuery($request)
+            ->whereIn('calon.id', (array) $request->calon)
+            ->pluck('calon.id')
+            ->all();
+
+        if (empty($calon)) {
+            return back()->with('danger', 'Harap pilih data terlebih dahulu');
+        }
+
+        $name = 'hasil_validasi_' . date('Ymd_His') . '.xlsx';
+        return Excel::download(new HasilValidasiExport($calon), $name);
+    }
+
+    public function exportHasilValidasiAll(Request $request)
+    {
+        $calon = $this->hasilValidasiQuery($request)->pluck('calon.id')->all();
+
+        if (empty($calon)) {
+            return back()->with('danger', 'Tidak ada data hasil validasi untuk diexport.');
+        }
+
+        $name = 'hasil_validasi_semua_' . date('Ymd_His') . '.xlsx';
+        return Excel::download(new HasilValidasiExport($calon), $name);
+    }
+
+    public function exportHasilValidasiFilter(Request $request)
+    {
+        $query = $this->hasilValidasiQuery($request);
+
+        if ($request->filled('tanggal_validasi')) {
+            $tanggalValidasi = $request->query('tanggal_validasi');
+            $query->where(function ($sub) use ($tanggalValidasi) {
+                $sub->whereDate('calon.validated_at', $tanggalValidasi)
+                    ->orWhere(function ($nested) use ($tanggalValidasi) {
+                        $formatted = date('d-m-Y', strtotime($tanggalValidasi));
+                        $nested->whereHas('pokok', function ($p) use ($formatted, $tanggalValidasi) {
+                            $p->where('tanggal_validasi', $formatted)
+                                ->orWhere('tanggal_validasi', $tanggalValidasi)
+                                ->orWhereDate('validated_at', $tanggalValidasi);
+                        });
+                    });
+            });
+        }
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('calon.nama', 'like', '%' . $search . '%')
+                    ->orWhere('calon.no_online', 'like', '%' . $search . '%')
+                    ->orWhere('calon.ktp', 'like', '%' . $search . '%')
+                    ->orWhereHas('pokok', function ($pokok) use ($search) {
+                        $pokok->where('no_animo', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
+            $suffix = $request->query('jenis') === 'CABA' ? '/BA' : '/TA';
+            $prefix = $request->query('jenis') === 'CABA' ? 'BA' : 'TA';
+            $query->where(function ($q) use ($suffix, $prefix) {
+                $q->where('calon.no_online', 'like', '%' . $suffix)
+                    ->orWhereHas('pokok', function ($pokok) use ($prefix) {
+                        $pokok->where('no_animo', 'like', $prefix . '%');
+                    });
+            });
+        }
+
+        if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
+            $query->whereHas('pokok', function ($pokok) use ($request) {
+                $pokok->where('kodim', $request->query('kodim'));
+            });
+        }
+
+        $calon = $query->pluck('calon.id')->all();
+
+        if (empty($calon)) {
+            return back()->with('danger', 'Tidak ada data hasil validasi sesuai filter untuk diexport.');
+        }
+
+        $name = 'hasil_validasi_filter_' . date('Ymd_His') . '.xlsx';
+        return Excel::download(new HasilValidasiExport($calon), $name);
+    }
+
+    private function hasilValidasiQuery(Request $request)
+    {
+        $user = $request->user();
+        $query = Calon::query()
+            ->with(['pokok', 'validator'])
+            ->where(function ($q) {
+                $q->where('calon.no_online', 'like', '082.%/BA')
+                    ->orWhere('calon.no_online', 'like', '082.%/TA');
+            });
+
+        if ($user && !$user->isSuperadmin()) {
+            $query->where('calon.validated_by', $user->id);
         }
 
         return $query;
@@ -225,7 +442,7 @@ class HomeController extends Controller
             $perPage = 50;
         }
 
-        $allowedSortColumns = array_merge(['id'], array_keys(Pokok::EXCEL_COLUMNS));
+        $allowedSortColumns = array_merge(['id', 'created_at'], array_keys(Pokok::EXCEL_COLUMNS));
         $sort = $request->input('sort');
         $direction = strtolower($request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
 
@@ -255,11 +472,49 @@ class HomeController extends Controller
         return view('admin.pokok', compact('data', 'filters', 'options', 'sort', 'direction', 'perPage'));
     }
 
-    public function exportPokok(Request $request)
+    public function exportPokokAll(Request $request)
+    {
+        $kodim = $request->user()->isSuperadmin() ? null : $request->user()->kodim;
+        $query = Pokok::query();
+        if ($kodim !== null) {
+            $query->where('kodim', $kodim);
+        } elseif (!$request->user()->isSuperadmin()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        if ($query->count() === 0) {
+            return back()->with('danger', 'Tidak ada data pokok untuk diexport.');
+        }
+
+        $filters = $kodim !== null ? ['kodim' => $kodim] : [];
+        return Excel::download(new PokokExport($filters), 'data-pokok-semua.xlsx');
+    }
+
+    public function exportPokokFilter(Request $request)
     {
         $filters = $this->pokokFilters($request);
+        $kodim = $request->user()->isSuperadmin() ? null : $request->user()->kodim;
+        if ($kodim !== null) {
+            $filters['kodim'] = $kodim;
+        }
+
+        $query = Pokok::query();
+        if ($kodim !== null) {
+            $query->where('kodim', $kodim);
+        } elseif (!$request->user()->isSuperadmin()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        if ($query->filtered($filters)->count() === 0) {
+            return back()->with('danger', 'Tidak ada data pokok sesuai filter untuk diexport.');
+        }
 
         return Excel::download(new PokokExport($filters), 'data-pokok.xlsx');
+    }
+
+    public function exportPokok(Request $request)
+    {
+        return $this->exportPokokFilter($request);
     }
 
     private function pokokFilters(Request $request): array
@@ -267,9 +522,11 @@ class HomeController extends Controller
         return $request->validate([
             'q' => 'nullable|string|max:100',
             'jenis' => 'nullable|in:CABA,CATA',
+            'validasi' => 'nullable|in:sudah,belum',
             'jalur_pendaftaran' => 'nullable|string|max:255',
             'kdpanda' => 'nullable|string|max:255',
             'kodim' => 'nullable|string|max:255',
+            'created_at' => 'nullable|date',
         ]);
     }
 
@@ -338,7 +595,26 @@ class HomeController extends Controller
     {
         $calon = $this->calonQuery($request)->pluck('id')->all();
 
+        if (empty($calon)) {
+            return back()->with('danger', 'Tidak ada data calon untuk diexport.');
+        }
+
         $name = env('PONPES') ? 'santri.xlsx' : 'calon.xlsx';
+        return Excel::download(new DataExport($calon), $name);
+    }
+
+    public function exportCalonFilter(Request $request)
+    {
+        $query = $this->calonQuery($request);
+        $this->applyCalonFilters($query, $request);
+
+        $calon = $query->pluck('calon.id')->all();
+
+        if (empty($calon)) {
+            return back()->with('danger', 'Tidak ada data calon sesuai filter untuk diexport.');
+        }
+
+        $name = env('PONPES') ? 'santri_filter.xlsx' : 'calon_filter.xlsx';
         return Excel::download(new DataExport($calon), $name);
     }
 

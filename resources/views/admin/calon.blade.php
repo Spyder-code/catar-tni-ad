@@ -2,27 +2,42 @@
 @section('page', 'Data Calon')
 @section('style')
 <style>
-    .calon-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-    .calon-actions-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .calon-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; padding-bottom: .6rem; border-bottom: 2px solid #e2e8f0; }
+    .calon-actions-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
     .calon-actions-group .btn { margin: 0 !important; }
-    .pokok-table-shell { max-height: 68vh; overflow: auto; border: 1px solid #dce4ec; border-radius: .65rem; scrollbar-color: #a5b8cc #edf2f7; }
-    .pokok-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; }
-    .pokok-table th, .pokok-table td { white-space: nowrap; padding: .7rem .85rem; border-bottom: 1px solid #e8edf2; vertical-align: middle; }
-    .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #edf3f8; color: #33465a; font-size: .8rem; box-shadow: 0 1px 0 #dce4ec; }
-    .pokok-table tbody td { background: #fff; }
+    .pokok-filter-card {
+        background: #f8fafc;
+        border: 2px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+    }
+    .pokok-filter-label {
+        display: block;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        margin-bottom: 2px !important;
+        white-space: nowrap;
+    }
+    .pokok-table-shell { max-height: 68vh; overflow: auto; border: 2px solid #94a3b8; border-radius: .75rem; scrollbar-color: #a5b8cc #edf2f7; }
+    .pokok-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; font-size: 15px; }
+    .pokok-table th, .pokok-table td { white-space: nowrap; padding: .75rem .95rem; border-bottom: 1.5px solid #cbd5e1; vertical-align: middle; }
+    .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #1e293b; color: #ffffff; font-size: 15px; font-weight: 800; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+    .pokok-table tbody td { background: #fff; color: #0f172a; font-weight: 600; }
     .pokok-table .calon-check { width: 45px; min-width: 45px; text-align: center; }
     .pokok-table .pokok-id { width: 65px; min-width: 65px; max-width: 65px; }
     .pokok-table .pokok-no-animo { width: 190px; min-width: 190px; max-width: 190px; }
     .pokok-table .pokok-nama { width: 250px; min-width: 250px; max-width: 250px; }
-    .pokok-table-note { color: #66788a; font-size: .8rem; margin: .45rem 0 0; }
+    .pokok-table-note { color: #0f172a; font-size: 13.5px; font-weight: 700; margin: .45rem 0 0; }
     .pokok-table tbody .pokok-no-animo,
     .pokok-table tbody .pokok-nama { overflow: hidden; text-overflow: ellipsis; }
-    .pokok-table .pokok-aksi { position: sticky; right: 0; z-index: 1; width: 145px; min-width: 145px; background: #fff; box-shadow: -3px 0 5px #dce4ec; text-align: center; }
-    .pokok-table thead .pokok-aksi { z-index: 3; background: #edf3f8; }
+    .pokok-table .pokok-aksi { position: sticky; right: 0; z-index: 1; width: 145px; min-width: 145px; background: #fff; box-shadow: -3px 0 6px rgba(0,0,0,0.12); text-align: center; }
+    .pokok-table thead .pokok-aksi { z-index: 3; background: #1e293b; color: #ffffff; }
     .pokok-table .pokok-row-actions { display: flex; gap: .4rem; justify-content: center; }
-    .pokok-table thead th a { color: inherit; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
-    .pokok-table thead th a:hover { color: #0284c7; }
-    .pokok-table thead th a .sort-icon { font-size: .75rem; }
+    .pokok-table thead th a { color: #ffffff; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: .35rem; font-weight: 800; }
+    .pokok-table thead th a:hover { color: #facc15; }
+    .pokok-table thead th a .sort-icon { font-size: .85rem; }
 </style>
 @endsection
 @section('breadcrumb')
@@ -43,66 +58,79 @@
         <div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>
     @endif
 
-    <div class="white-box mt-3">
-        <div class="calon-actions mb-3">
-            <h3 class="box-title mb-0">Data Calon</h3>
+    <div class="white-box mt-3 p-3">
+        <div class="calon-actions">
+            <h3 class="box-title mb-0" style="font-size: 1.35rem; font-weight: 800;">Data Calon</h3>
             <div class="calon-actions-group">
                 <form action="{{ route('calon.data.exportAll') }}" method="post" class="d-inline">
                     @csrf
-                    <button type="submit" class="btn btn-outline-success"><i class="fas fa-file-excel"></i> Export Excel</button>
+                    <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-file-excel me-1"></i> Export Excel Semua</button>
+                </form>
+                <form action="{{ route('calon.data.exportFilter', request()->query()) }}" method="post" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-filter me-1"></i> Export Excel by Filter</button>
                 </form>
                 @if (Auth::user()->isSuperadmin())
                 <form action="{{ route('calon.deleteAll') }}" method="post" class="d-inline">
                     @csrf
-                    <button type="submit" onclick="return confirm('Hapus semua data calon?')" class="btn btn-outline-danger"><i class="fas fa-trash-alt"></i> Hapus Semua</button>
+                    <button type="submit" onclick="return confirm('Hapus semua data calon?')" class="btn btn-sm btn-danger text-white"><i class="fas fa-trash-alt me-1"></i> Hapus Semua</button>
                 </form>
                 @endif
             </div>
         </div>
 
-        <form method="get" action="{{ route('calon') }}" class="row g-2 align-items-end mb-3" aria-label="Filter data calon">
-            <div class="col-12 col-md-4">
-                <label for="calon-search" class="form-label mb-1">Cari calon</label>
-                <input id="calon-search" name="q" type="search" class="form-control" value="{{ request('q') }}" placeholder="Nama, NIK, no animo, no validasi">
+        <form method="get" action="{{ route('calon') }}" class="pokok-filter-card" aria-label="Filter data calon">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label for="calon-search" class="pokok-filter-label">Cari Calon</label>
+                    <input id="calon-search" name="q" type="search" class="form-control form-control-sm" value="{{ request('q') }}" placeholder="Nama, NIK, no animo, no validasi">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="calon-jenis" class="pokok-filter-label">Jenis</label>
+                    <select id="calon-jenis" name="jenis" class="form-control form-control-sm">
+                        <option value="">Semua jenis</option>
+                        <option value="CABA" @selected(request('jenis') === 'CABA')>CABA</option>
+                        <option value="CATA" @selected(request('jenis') === 'CATA')>CATA</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="calon-validasi" class="pokok-filter-label">Validasi</label>
+                    <select id="calon-validasi" name="validasi" class="form-control form-control-sm">
+                        <option value="">Semua status</option>
+                        <option value="sudah" @selected(request('validasi') === 'sudah')>Sudah validasi</option>
+                        <option value="belum" @selected(request('validasi') === 'belum')>Belum validasi</option>
+                    </select>
+                </div>
+                @if ($kodims->isNotEmpty())
+                <div class="col-12 col-md-2">
+                    <label for="calon-kodim" class="pokok-filter-label">Kodim</label>
+                    <select id="calon-kodim" name="kodim" class="form-control form-control-sm">
+                        <option value="">Semua Kodim</option>
+                        @foreach ($kodims as $kodim)
+                            <option value="{{ $kodim }}" @selected(request('kodim') === $kodim)>{{ $kodim }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
+                <div class="col-12 col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter me-1"></i> Cari / Filter</button>
+                    <a href="{{ route('calon') }}" class="btn btn-secondary btn-sm"><i class="fas fa-undo me-1"></i> Reset</a>
+                </div>
             </div>
-            <div class="col-6 col-md-2">
-                <label for="calon-jenis" class="form-label mb-1">Jenis</label>
-                <select id="calon-jenis" name="jenis" class="form-control">
-                    <option value="">Semua jenis</option>
-                    <option value="CABA" @selected(request('jenis') === 'CABA')>CABA</option>
-                    <option value="CATA" @selected(request('jenis') === 'CATA')>CATA</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <label for="calon-validasi" class="form-label mb-1">Validasi</label>
-                <select id="calon-validasi" name="validasi" class="form-control">
-                    <option value="">Semua status</option>
-                    <option value="sudah" @selected(request('validasi') === 'sudah')>Sudah validasi</option>
-                    <option value="belum" @selected(request('validasi') === 'belum')>Belum validasi</option>
-                </select>
-            </div>
-            @if (Auth::user()->isSuperadmin())
-            <div class="col-12 col-md-2">
-                <label for="calon-kodim" class="form-label mb-1">Kodim</label>
-                <select id="calon-kodim" name="kodim" class="form-control">
-                    <option value="">Semua Kodim</option>
-                    @foreach ($kodims as $kodim)
-                        <option value="{{ $kodim }}" @selected(request('kodim') === $kodim)>{{ $kodim }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (!empty($sort))
+                <input type="hidden" name="sort" value="{{ $sort }}">
+                <input type="hidden" name="direction" value="{{ $direction }}">
             @endif
-            <div class="col-12 col-md-auto d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Cari / Filter</button>
-                <a href="{{ route('calon') }}" class="btn btn-outline-secondary">Reset</a>
-            </div>
+            @if (!empty($perPage))
+                <input type="hidden" name="per_page" value="{{ $perPage }}">
+            @endif
         </form>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-            <p class="mb-0 text-muted">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} data calon.@if (!Auth::user()->isSuperadmin() && Auth::user()->kodim) Kodim: {{ Auth::user()->kodim }}.@endif</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2" style="font-size: 13.5px; font-weight: 700; color: #1e293b;">
+            <p class="mb-0 text-dark fw-bold">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} data calon.</p>
             <div class="d-flex align-items-center gap-2">
-                <label for="calon-per-page" class="mb-0 text-muted" style="font-size: .82rem; font-weight: 600; white-space: nowrap;">Tampilkan:</label>
-                <select id="calon-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px;" onchange="window.location.href=this.value">
+                <label for="calon-per-page" class="mb-0 text-dark fw-bold" style="white-space: nowrap;">Tampilkan:</label>
+                <select id="calon-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px; height: 34px !important; min-height: 34px !important; padding: 2px 8px !important;" onchange="window.location.href=this.value">
                     @foreach ([10, 25, 50, 100] as $limit)
                         <option value="{{ request()->fullUrlWithQuery(['per_page' => $limit, 'page' => 1]) }}" @selected($perPage == $limit)>{{ $limit }} baris</option>
                     @endforeach
@@ -177,15 +205,9 @@
                             <td>{{ $item->updated_at ? date('d F Y', strtotime($item->updated_at)) : '-' }}</td>
                             <td class="pokok-aksi">
                                 <div class="pokok-row-actions">
-                                    @if (preg_match('~^082\.\d{5}/(?:BA|TA)$~', (string) $item->no_online))
-                                        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#cancel-validation-modal" data-action="{{ route('calon.verify.cancel', $item->id) }}" data-name="{{ $item->nama }}" data-number="{{ $item->no_online }}">Batalkan validasi</button>
-                                    @else
-                                        <a href="{{ route('calon.verify.show', $item->id) }}" class="btn btn-sm btn-primary">Verifikasi</a>
+                                    @if (!preg_match('~^082\.\d{5}/(?:BA|TA)$~', (string) $item->no_online))
+                                        <a href="{{ route('calon.verify.show', $item->id) }}" class="btn btn-sm btn-primary">Cek</a>
                                     @endif
-                                    @if (preg_match('~^082\.\d{5}/(?:BA|TA)$~', (string) $item->no_online))
-                                        <a href="{{ route('calon.print', $item->id) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Print Surat Pendaftaran"><i class="fas fa-print"></i> Print</a>
-                                    @endif
-                                    <button type="button" onclick="deleteCalon({{ $item->id }})" class="btn btn-sm btn-outline-danger">Hapus</button>
                                 </div>
                             </td>
                         </tr>
@@ -206,46 +228,10 @@
         </form>
     </div>
 </div>
-<div class="modal fade" id="cancel-validation-modal" tabindex="-1" aria-labelledby="cancel-validation-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form id="cancel-validation-form" method="post">
-                @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title" id="cancel-validation-title">Batalkan validasi calon</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <p>Nomor validasi <strong id="cancel-validation-number"></strong> milik <strong id="cancel-validation-name"></strong> akan dikosongkan. Calon perlu diverifikasi kembali.</p>
-                    <label class="d-flex align-items-start gap-2" for="cancel-validation-consent">
-                        <input type="checkbox" id="cancel-validation-consent" name="persetujuan" value="1" required>
-                        <span>Saya menyetujui pembatalan validasi ini.</span>
-                    </label>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
-                    <button type="submit" id="cancel-validation-submit" class="btn btn-danger" disabled>Batalkan validasi</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('script')
 <script>
-    const cancelModal = document.getElementById('cancel-validation-modal');
-    cancelModal.addEventListener('show.bs.modal', function (event) {
-        const button = event.relatedTarget;
-        document.getElementById('cancel-validation-form').action = button.dataset.action;
-        document.getElementById('cancel-validation-name').textContent = button.dataset.name;
-        document.getElementById('cancel-validation-number').textContent = button.dataset.number;
-        document.getElementById('cancel-validation-consent').checked = false;
-        document.getElementById('cancel-validation-submit').disabled = true;
-    });
-    document.getElementById('cancel-validation-consent').addEventListener('change', function () {
-        document.getElementById('cancel-validation-submit').disabled = !this.checked;
-    });
     $('#check-all').on('change', function () {
         $('.calon-item').prop('checked', this.checked);
     });

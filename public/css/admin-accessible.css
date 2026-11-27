@@ -1,0 +1,540 @@
+/* ==========================================================================
+   ADMIN ACCESSIBLE & HIGH-CONTRAST STYLESHEET
+   Purpose: Eye-catching high contrast, large bold text, solid button backgrounds
+   ========================================================================== */
+
+:root {
+    --adm-text-main: #0f172a;
+    --adm-text-secondary: #1e293b;
+    --adm-text-light: #ffffff;
+    --adm-border: #94a3b8;
+    --adm-primary: #1d4ed8;
+    --adm-success: #15803d;
+    --adm-danger: #dc2626;
+    --adm-warning: #f59e0b;
+    --adm-info: #0284c7;
+    --adm-dark: #0f172a;
+    --adm-gold: #facc15;
+}
+
+body, html {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--adm-text-main) !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+.page-wrapper, .container-fluid {
+    color: var(--adm-text-main) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+/* Headings & Titles */
+h1, h2, h3, h4, h5, h6,
+.page-title, .box-title {
+    color: var(--adm-text-main) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.3px;
+}
+
+.box-title {
+    font-size: 1.45rem !important;
+    margin-bottom: 0.85rem !important;
+}
+
+/* Breadcrumbs */
+.breadcrumb-item, .breadcrumb-item a, .breadcrumb-item.active {
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+}
+
+.breadcrumb-item a:hover {
+    color: var(--adm-primary) !important;
+    text-decoration: underline !important;
+}
+
+/* Top Navbar */
+.topbar {
+    background: #0d2215 !important;
+    border-bottom: 3px solid var(--adm-gold) !important;
+}
+
+.topbar .logo-text {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    color: #ffffff !important;
+}
+
+.topbar .profile-pic span {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+}
+
+.topbar .app-search input {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    border-radius: 20px !important;
+    padding: 6px 16px !important;
+}
+
+/* Left Sidebar */
+.left-sidebar {
+    background: #ffffff !important;
+    border-right: 2px solid #cbd5e1 !important;
+}
+
+.sidebar-nav ul .sidebar-item .sidebar-link {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 14px 20px !important;
+    border-radius: 8px;
+    margin: 4px 8px;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.sidebar-nav ul .sidebar-item .sidebar-link i {
+    font-size: 18px !important;
+    margin-right: 12px !important;
+    color: #1b4332 !important;
+    font-weight: 800 !important;
+}
+
+.sidebar-nav ul .sidebar-item .sidebar-link:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+}
+
+.sidebar-nav ul .sidebar-item.selected .sidebar-link,
+.sidebar-nav ul .sidebar-item.active .sidebar-link {
+    background: #1b4332 !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    border-left: 6px solid var(--adm-gold) !important;
+}
+
+.sidebar-nav ul .sidebar-item.selected .sidebar-link i,
+.sidebar-nav ul .sidebar-item.active .sidebar-link i {
+    color: var(--adm-gold) !important;
+}
+
+/* White Boxes & Panels */
+.white-box {
+    background: #ffffff !important;
+    border: 2px solid #cbd5e1 !important;
+    border-radius: 14px !important;
+    padding: 24px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06) !important;
+    margin-bottom: 24px !important;
+}
+
+/* Forms, Labels, and Inputs */
+label, .form-label {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin-bottom: 6px !important;
+    display: inline-block;
+}
+
+.form-control, .form-select, select.form-control {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    background-color: #ffffff !important;
+    border: 2px solid #64748b !important;
+    border-radius: 10px !important;
+    padding: 10px 14px !important;
+    min-height: 48px !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control-sm, select.form-control-sm, input.form-control-sm, .form-select-sm {
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 5px 10px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    border-radius: 7px !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--adm-primary) !important;
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.25) !important;
+    color: #0f172a !important;
+}
+
+.form-control::placeholder {
+    color: #64748b !important;
+    font-weight: 600 !important;
+}
+
+.form-text, .text-muted {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+}
+
+/* ==========================================================================
+   BUTTONS: SOLID BACKGROUNDS, BOLD, EYE-CATCHING, HIGH CONTRAST
+   Ensures EVERY button has a visible opaque background
+   ========================================================================== */
+.btn {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    padding: 9px 20px !important;
+    border-radius: 10px !important;
+    border-width: 2px !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    transition: all 0.2s ease !important;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25) !important;
+}
+
+.btn-sm {
+    font-size: 13.5px !important;
+    padding: 6px 14px !important;
+    min-height: 38px !important;
+    border-radius: 8px !important;
+    font-weight: 800 !important;
+}
+
+.btn-lg {
+    font-size: 17px !important;
+    padding: 12px 28px !important;
+}
+
+/* Primary (Solid Blue) */
+.btn-primary, .btn-outline-primary {
+    background-color: #1d4ed8 !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+}
+.btn-primary:hover, .btn-outline-primary:hover,
+.btn-primary:focus, .btn-outline-primary:focus {
+    background-color: #1e40af !important;
+    border-color: #172554 !important;
+    color: #ffffff !important;
+}
+
+/* Success (Solid Green) */
+.btn-success, .btn-outline-success {
+    background-color: #15803d !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+}
+.btn-success:hover, .btn-outline-success:hover,
+.btn-success:focus, .btn-outline-success:focus {
+    background-color: #166534 !important;
+    border-color: #14532d !important;
+    color: #ffffff !important;
+}
+
+/* Danger (Solid Red) */
+.btn-danger, .btn-outline-danger {
+    background-color: #dc2626 !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+}
+.btn-danger:hover, .btn-outline-danger:hover,
+.btn-danger:focus, .btn-outline-danger:focus {
+    background-color: #b91c1c !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+}
+
+/* Warning (Solid Bright Gold/Yellow with bold Black text for extreme contrast) */
+.btn-warning, .btn-outline-warning {
+    background-color: #f59e0b !important;
+    border-color: #d97706 !important;
+    color: #000000 !important;
+    font-weight: 900 !important;
+}
+.btn-warning:hover, .btn-outline-warning:hover,
+.btn-warning:focus, .btn-outline-warning:focus {
+    background-color: #d97706 !important;
+    border-color: #b45309 !important;
+    color: #ffffff !important;
+}
+
+/* Secondary (Solid Slate with White text) */
+.btn-secondary, .btn-outline-secondary {
+    background-color: #334155 !important;
+    border-color: #1e293b !important;
+    color: #ffffff !important;
+}
+.btn-secondary:hover, .btn-outline-secondary:hover,
+.btn-secondary:focus, .btn-outline-secondary:focus {
+    background-color: #1e293b !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+}
+
+/* Info (Solid Cyan/Blue with White text) */
+.btn-info, .btn-outline-info {
+    background-color: #0284c7 !important;
+    border-color: #0369a1 !important;
+    color: #ffffff !important;
+}
+.btn-info:hover, .btn-outline-info:hover,
+.btn-info:focus, .btn-outline-info:focus {
+    background-color: #0369a1 !important;
+    border-color: #075985 !important;
+    color: #ffffff !important;
+}
+
+/* Dark & Light */
+.btn-dark, .btn-outline-dark {
+    background-color: #0f172a !important;
+    border-color: #020617 !important;
+    color: #ffffff !important;
+}
+
+.btn-light, .btn-outline-light {
+    background-color: #f1f5f9 !important;
+    border-color: #64748b !important;
+    color: #0f172a !important;
+}
+
+/* ==========================================================================
+   TABLES: HIGH CONTRAST HEADERS & LARGE CLEAR DATA CELLS
+   ========================================================================== */
+.table {
+    color: #0f172a !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+.table thead th,
+.table th,
+.pokok-table thead th {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    padding: 12px 14px !important;
+    border-bottom: 2px solid #0f172a !important;
+    letter-spacing: 0.3px;
+}
+
+.table thead th a,
+.pokok-table thead th a {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+.table thead th a:hover,
+.pokok-table thead th a:hover {
+    color: var(--adm-gold) !important;
+}
+
+.table tbody td,
+.pokok-table tbody td {
+    color: #0f172a !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    padding: 12px 14px !important;
+    border-bottom: 1.5px solid #e2e8f0 !important;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover td,
+.pokok-table tbody tr:hover td {
+    background-color: #f1f5f9 !important;
+}
+
+/* Data Pokok / Data Calon Filter Inputs */
+.pokok-filters label, .pokok-search label {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+
+.pokok-filters select, .pokok-search input {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    border: 2px solid #64748b !important;
+}
+
+.pokok-table .pokok-aksi {
+    background: #ffffff !important;
+    box-shadow: -3px 0 6px rgba(0,0,0,0.12) !important;
+}
+
+.pokok-table thead .pokok-aksi {
+    background: #1e293b !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   ALERTS, ACCORDION & BADGES
+   ========================================================================== */
+.alert {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    border-width: 2.5px !important;
+    border-radius: 12px !important;
+    padding: 14px 20px !important;
+}
+
+.alert-success {
+    background-color: #dcfce7 !important;
+    border-color: #15803d !important;
+    color: #14532d !important;
+}
+
+.alert-danger {
+    background-color: #fee2e2 !important;
+    border-color: #dc2626 !important;
+    color: #7f1d1d !important;
+}
+
+.alert-warning {
+    background-color: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+}
+
+.alert-info {
+    background-color: #e0f2fe !important;
+    border-color: #0284c7 !important;
+    color: #0c4a6e !important;
+}
+
+.badge {
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    padding: 6px 14px !important;
+    border-radius: 6px !important;
+    letter-spacing: 0.3px;
+}
+
+/* Accordion in Calon Form */
+.accordion-button {
+    font-size: 1.25rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    background-color: #f1f5f9 !important;
+    border: 2px solid #cbd5e1 !important;
+    padding: 16px 22px !important;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: #1b4332 !important;
+    color: #ffffff !important;
+    border-color: #1b4332 !important;
+}
+
+.accordion-button:not(.collapsed)::after {
+    filter: brightness(0) invert(1);
+}
+
+.accordion-body {
+    padding: 22px !important;
+    background-color: #ffffff !important;
+    border: 2px solid #cbd5e1 !important;
+    border-top: none !important;
+}
+
+/* Dropdowns */
+.dropdown-menu {
+    background-color: #ffffff !important;
+    border: 2px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+    padding: 6px !important;
+    min-width: 175px !important;
+    z-index: 1060 !important;
+}
+
+.dropdown-item {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 8px 14px !important;
+    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    transition: all 0.15s ease !important;
+    background: transparent !important;
+    border: none !important;
+    width: 100% !important;
+    text-align: left !important;
+}
+
+.dropdown-item:hover, .dropdown-item:focus {
+    background-color: #f1f5f9 !important;
+    color: #1d4ed8 !important;
+}
+
+.dropdown-item.text-danger {
+    color: #dc2626 !important;
+}
+
+.dropdown-item.text-danger:hover, .dropdown-item.text-danger:focus {
+    background-color: #fee2e2 !important;
+    color: #b91c1c !important;
+}
+
+/* Compact Filter Card Component */
+.pokok-filter-card {
+    background: #f8fafc !important;
+    border: 2px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    padding: 10px 14px !important;
+    margin-bottom: 12px !important;
+}
+
+.pokok-filter-label {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin-bottom: 2px !important;
+    display: block !important;
+}
+
+/* Stat Cards */
+.analytics-info .box-title {
+    font-size: 1.15rem !important;
+    font-weight: 800 !important;
+    color: #1e293b !important;
+}
+
+.analytics-info .counter {
+    font-size: 2.2rem !important;
+    font-weight: 900 !important;
+}
+
+.stat-card .stat-title {
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+    color: #1e293b !important;
+}
+
+.stat-card .stat-value {
+    font-size: 2rem !important;
+    font-weight: 900 !important;
+    color: #0f172a !important;
+}
+
+.stat-card .stat-desc {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+}
