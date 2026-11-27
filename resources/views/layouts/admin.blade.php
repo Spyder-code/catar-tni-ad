@@ -10,6 +10,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/logo-icon.png') }}">
     <link href="{{ asset('dashboard') }}/css/style.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.10.25/css/jquery.dataTables.min.css">
+    <link href="{{ asset('css/admin-accessible.css') }}" rel="stylesheet">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @yield('style')
 </head>
@@ -28,7 +29,7 @@
             <header class="topbar" data-navbarbg="skin5">
                 <nav class="navbar top-navbar navbar-expand-md navbar-dark">
                     <div class="navbar-header" data-logobg="skin6">
-                        <a class="navbar-brand d-flex align-items-center" style="margin-left:10px" href="{{ (Auth::guard('calon')->check()) ? route('calon.form') : (Auth::user() && !Auth::user()->isSuperadmin() ? route('pokok') : route('home')) }}">
+                        <a class="navbar-brand d-flex align-items-center" style="margin-left:10px" href="{{ (Auth::guard('web')->check()) ? (Auth::guard('web')->user()->isSuperadmin() ? route('home') : route('pokok')) : (Auth::guard('calon')->check() ? route('calon.form') : route('login')) }}">
                             <b class="logo-icon">
                                 <img src="{{ asset('images/tni-logo.png') }}" alt="Pendaftaran TNI" style="height: 38px; width: auto;" />
                             </b>
@@ -57,15 +58,15 @@
                             </li>
                             <li>
                                 <a class="profile-pic" href="#">
-                                    @if (Auth::guard('calon')->check())
+                                    @if (Auth::guard('web')->check())
+                                    <img src="{{ Auth::guard('web')->user()->avatar }}" alt="user-img" width="36" class="img-circle">
+                                    <span class="text-white font-medium">
+                                        {{ Auth::guard('web')->user()->name }}
+                                    </span>
+                                    @elseif (Auth::guard('calon')->check())
                                     <img src="{{ asset('images/logo-icon.png') }}" alt="user-img" width="36" class="img-circle">
                                     <span class="text-white font-medium">
                                         {{ Auth::guard('calon')->user()->nama }}
-                                    </span>
-                                    @else
-                                    <img src="{{ Auth::user()->avatar }}" alt="user-img" width="36" class="img-circle">
-                                    <span class="text-white font-medium">
-                                        {{ Auth::user()->name }}
                                     </span>
                                     @endif
                                 </a>
@@ -81,45 +82,8 @@
                 <div class="scroll-sidebar">
                     <nav class="sidebar-nav">
                         <ul id="sidebarnav">
-                            @if (Auth::guard('calon')->check())
-                            <li class="sidebar-item">
-                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('calon.form') }}"
-                                    aria-expanded="false">
-                                    <i class="fa fa-pencil-alt" aria-hidden="true"></i>
-                                    <span class="hide-menu">Administrasi</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-item">
-                                <a class="sidebar-link waves-effect waves-dark sidebar-link" target="d_blank" href="{{ route('calon.pdf') }}"
-                                    aria-expanded="false">
-                                    <i class="fa fa-user" aria-hidden="true"></i>
-                                    <span class="hide-menu">Data diri PDF</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-item">
-                                <a class="sidebar-link waves-effect waves-dark sidebar-link" target="d_blank" href="{{ route('calon.nilai') }}"
-                                    aria-expanded="false">
-                                    <i class="fa fa-hourglass-end" aria-hidden="true"></i>
-                                    <span class="hide-menu">Nilai PDF</span>
-                                </a>
-                            </li>
-                            {{-- <li class="sidebar-item">
-                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('calon.form') }}"
-                                    aria-expanded="false">
-                                    <i class="fa fa-info" aria-hidden="true"></i>
-                                    <span class="hide-menu">Info</span>
-                                </a>
-                            </li> --}}
-                            <li class="text-center p-20 upgrade-btn">
-                                <form action="{{ route('logout.calon') }}" method="post">
-                                    @csrf
-                                    <button class="btn w-100 btn-danger text-white" type="submit" onclick="return confirm('Are you sure?')">
-                                        <i class="fa fa-toggle-off"></i>
-                                        Logout</button>
-                                </form>
-                            </li>
-                            @else
-                            @if (Auth::user()->isSuperadmin())
+                            @if (Auth::guard('web')->check())
+                            @if (Auth::guard('web')->user()->isSuperadmin())
                             <li class="sidebar-item pt-2">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('home') }}"
                                     aria-expanded="false">
@@ -128,7 +92,7 @@
                                 </a>
                             </li>
                             @endif
-                            <li class="sidebar-item{{ !Auth::user()->isSuperadmin() ? ' pt-2' : '' }}">
+                            <li class="sidebar-item{{ !Auth::guard('web')->user()->isSuperadmin() ? ' pt-2' : '' }}">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('profile') }}"
                                     aria-expanded="false">
                                     <i class="fa fa-user" aria-hidden="true"></i>
@@ -149,7 +113,14 @@
                                     <span class="hide-menu">Data calon</span>
                                 </a>
                             </li>
-                            @if (Auth::user()->isSuperadmin())
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('calon.hasilValidasi') }}"
+                                    aria-expanded="false">
+                                    <i class="fa fa-check-square" aria-hidden="true"></i>
+                                    <span class="hide-menu">Hasil Validasi</span>
+                                </a>
+                            </li>
+                            @if (Auth::guard('web')->user()->isSuperadmin())
                             <li class="sidebar-item">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('admin-activity.index') }}" aria-expanded="false">
                                     <i class="fa fa-history" aria-hidden="true"></i>
@@ -178,6 +149,36 @@
                                         Logout</button>
                                 </form>
                             </li>
+                            @elseif (Auth::guard('calon')->check())
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('calon.form') }}"
+                                    aria-expanded="false">
+                                    <i class="fa fa-pencil-alt" aria-hidden="true"></i>
+                                    <span class="hide-menu">Administrasi</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" target="d_blank" href="{{ route('calon.biodata') }}"
+                                    aria-expanded="false">
+                                    <i class="fa fa-user" aria-hidden="true"></i>
+                                    <span class="hide-menu">Riwayat Hidup PDF</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" target="d_blank" href="{{ route('calon.nilai') }}"
+                                    aria-expanded="false">
+                                    <i class="fa fa-hourglass-end" aria-hidden="true"></i>
+                                    <span class="hide-menu">Nilai PDF</span>
+                                </a>
+                            </li>
+                            <li class="text-center p-20 upgrade-btn">
+                                <form action="{{ route('logout.calon') }}" method="post">
+                                    @csrf
+                                    <button class="btn w-100 btn-danger text-white" type="submit" onclick="return confirm('Are you sure?')">
+                                        <i class="fa fa-toggle-off"></i>
+                                        Logout</button>
+                                </form>
+                            </li>
                             @endif
                         </ul>
                     </nav>
@@ -185,22 +186,7 @@
             </aside>
         </div>
 
-        <div class="page-wrapper" style="min-height: 250px;">
-            <div class="page-breadcrumb bg-white" style="margin-top: 60px">
-                <div class="row align-items-center">
-                    <div class="col-lg-3 col-md-4 col-sm-4 col-xs-12">
-                        <h4 class="page-title">@yield('page')</h4>
-                    </div>
-                    <div class="col-lg-9 col-sm-8 col-md-8 col-xs-12">
-                        <div class="d-md-flex">
-                            <ol class="breadcrumb ms-auto">
-                                @yield('breadcrumb')
-                            </ol>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+        <div class="page-wrapper" style="min-height: 250px; padding-top: 64px;">
             <div class="container-fluid">
 
                 @yield('content')
@@ -218,6 +204,47 @@
     <script src="{{ asset('dashboard') }}/js/custom.js"></script>
     <script src="https://cdn.datatables.net/1.10.25/js/jquery.dataTables.min.js"></script>
     @yield('script')
+
+    @if ($popup = session('validated_popup'))
+        <div class="modal fade" id="validation-success-modal" tabindex="-1" aria-labelledby="validationSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3 text-success">
+                            <i class="fas fa-check-circle fa-4x"></i>
+                        </div>
+                        <h4 class="fw-bold text-success mb-3">Selamat data sudah tervalidasi</h4>
+                        <div class="card bg-light border p-3 text-start mx-auto" style="max-width: 380px;">
+                            <div class="row mb-2">
+                                <div class="col-5 fw-bold text-secondary">no validasi</div>
+                                <div class="col-7 fw-bold text-primary">: {{ $popup['no_validasi'] }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-5 fw-bold text-secondary">nama</div>
+                                <div class="col-7 fw-bold text-dark text-uppercase">: {{ $popup['nama'] }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-5 fw-bold text-secondary">sumber</div>
+                                <div class="col-7 fw-bold text-dark">: {{ $popup['sumber'] }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                        <button type="button" class="btn btn-primary px-5 fw-bold" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var modalEl = document.getElementById('validation-success-modal');
+                if (modalEl && typeof bootstrap !== 'undefined') {
+                    var validationSuccessModal = new bootstrap.Modal(modalEl);
+                    validationSuccessModal.show();
+                }
+            });
+        </script>
+    @endif
 </body>
 
 </html>

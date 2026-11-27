@@ -45,10 +45,38 @@ class Pokok extends Model
             $query->where('no_animo', 'like', $prefix . '%');
         }
 
+        if (($filters['validasi'] ?? null) === 'sudah') {
+            $query->where(function ($q) {
+                $q->where('no_online', 'like', '082.%/BA')
+                    ->orWhere('no_online', 'like', '082.%/TA')
+                    ->orWhereNotNull('validated_at')
+                    ->orWhere('status', 'like', '%tervalidasi%');
+            });
+        } elseif (($filters['validasi'] ?? null) === 'belum') {
+            $query->where(function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereNull('no_online')
+                        ->orWhere(function ($notLike) {
+                            $notLike->where('no_online', 'not like', '082.%/BA')
+                                ->where('no_online', 'not like', '082.%/TA');
+                        });
+                })
+                ->whereNull('validated_at')
+                ->where(function ($sub) {
+                    $sub->whereNull('status')
+                        ->orWhere('status', 'not like', '%tervalidasi%');
+                });
+            });
+        }
+
         foreach (['jalur_pendaftaran', 'kdpanda', 'kodim'] as $column) {
             if (!empty($filters[$column])) {
                 $query->where($column, $filters[$column]);
             }
+        }
+
+        if (!empty($filters['created_at'])) {
+            $query->whereDate('created_at', $filters['created_at']);
         }
 
         return $query;
@@ -57,6 +85,11 @@ class Pokok extends Model
     public function calon()
     {
         return $this->hasOne(Calon::class, 'id', 'id');
+    }
+
+    public function validator()
+    {
+        return $this->belongsTo(User::class, 'validated_by');
     }
 
     protected $fillable = [
@@ -91,5 +124,7 @@ class Pokok extends Model
         'babinsa',
         'status',
         'tanggal_validasi',
+        'validated_by',
+        'validated_at',
     ];
 }

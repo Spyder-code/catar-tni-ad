@@ -9,7 +9,8 @@ class EnsureSuperadmin
 {
     public function handle(Request $request, Closure $next)
     {
-        abort_unless($request->user() && $request->user()->isSuperadmin(), 403);
+        $user = $request->user();
+        abort_unless($user instanceof \App\Models\User && $user->isSuperadmin(), 403);
 
         return $next($request);
     }

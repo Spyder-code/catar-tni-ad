@@ -2,37 +2,45 @@
 @section('page', 'Data Pokok')
 @section('style')
 <style>
-    .pokok-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-    .pokok-actions-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pokok-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; padding-bottom: .6rem; border-bottom: 2px solid #e2e8f0; }
+    .pokok-actions-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
     .pokok-actions-group .btn { margin: 0 !important; }
-    .pokok-filters { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: .75rem; }
-    .pokok-filters label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .3rem; }
-    .pokok-search { margin-bottom: .85rem; }
-    .pokok-search label { display: block; font-size: .82rem; font-weight: 600; margin-bottom: .3rem; }
-    .pokok-search input { max-width: 620px; }
-    .pokok-filter-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .75rem; }
-    .pokok-table-shell { max-height: 68vh; overflow: auto; border: 1px solid #dce4ec; border-radius: .65rem; scrollbar-color: #a5b8cc #edf2f7; }
-    .pokok-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; }
-    .pokok-table th, .pokok-table td { white-space: nowrap; padding: .7rem .85rem; border-bottom: 1px solid #e8edf2; vertical-align: middle; }
-    .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #edf3f8; color: #33465a; font-size: .8rem; box-shadow: 0 1px 0 #dce4ec; }
-    .pokok-table tbody td { background: #fff; }
+    .pokok-filter-card {
+        background: #f8fafc;
+        border: 2px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+    }
+    .pokok-filter-label {
+        display: block;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        margin-bottom: 2px !important;
+        white-space: nowrap;
+    }
+    .pokok-table-shell { max-height: 68vh; overflow: auto; border: 2px solid #94a3b8; border-radius: .75rem; scrollbar-color: #a5b8cc #edf2f7; }
+    .pokok-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; font-size: 15px; }
+    .pokok-table th, .pokok-table td { white-space: nowrap; padding: .75rem .95rem; border-bottom: 1.5px solid #cbd5e1; vertical-align: middle; }
+    .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #1e293b; color: #ffffff; font-size: 15px; font-weight: 800; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+    .pokok-table tbody td { background: #fff; color: #0f172a; font-weight: 600; }
+    .pokok-table .pokok-created-at { width: 140px; min-width: 140px; max-width: 140px; }
     .pokok-table .pokok-id { width: 65px; min-width: 65px; max-width: 65px; }
     .pokok-table .pokok-no-animo { width: 190px; min-width: 190px; max-width: 190px; }
     .pokok-table .pokok-no-online { width: 170px; min-width: 170px; max-width: 170px; }
     .pokok-table .pokok-nama { width: 250px; min-width: 250px; max-width: 250px; }
     .pokok-table .pokok-row-actions { display: flex; gap: .4rem; }
     .pokok-table .pokok-row-actions form { margin: 0; }
-    .pokok-table-note { color: #66788a; font-size: .8rem; margin: .45rem 0 0; }
+    .pokok-table-note { color: #0f172a; font-size: 13.5px; font-weight: 700; margin: .45rem 0 0; }
     .pokok-table tbody .pokok-no-animo,
     .pokok-table tbody .pokok-no-online,
     .pokok-table tbody .pokok-nama { overflow: hidden; text-overflow: ellipsis; }
-    .pokok-table .pokok-aksi { position: sticky; right: 0; z-index: 1; width: 155px; min-width: 155px; background: #fff; box-shadow: -3px 0 5px #dce4ec; }
-    .pokok-table thead .pokok-aksi { z-index: 3; background: #edf3f8; }
-    .pokok-table thead th a { color: inherit; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
-    .pokok-table thead th a:hover { color: #0284c7; }
-    .pokok-table thead th a .sort-icon { font-size: .75rem; }
-    @media (max-width: 900px) { .pokok-filters { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
-    @media (max-width: 500px) { .pokok-filters { grid-template-columns: 1fr; } }
+    .pokok-table .pokok-aksi { position: sticky; right: 0; z-index: 1; width: 155px; min-width: 155px; background: #fff; box-shadow: -3px 0 6px rgba(0,0,0,0.12); }
+    .pokok-table thead .pokok-aksi { z-index: 3; background: #1e293b; color: #ffffff; }
+    .pokok-table thead th a { color: #ffffff; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: .35rem; font-weight: 800; }
+    .pokok-table thead th a:hover { color: #facc15; }
+    .pokok-table thead th a .sort-icon { font-size: .85rem; }
 </style>
 @endsection
 @section('breadcrumb')
@@ -50,58 +58,103 @@
         <div class="alert alert-danger mt-3" role="alert">{{ $message }}</div>
     @endif
 
-    <div class="white-box mt-3">
-        <div class="pokok-actions mb-3">
-            <h3 class="box-title mb-0">Data Pokok</h3>
+    <div class="white-box mt-3 p-3">
+        <div class="pokok-actions">
+            <h3 class="box-title mb-0" style="font-size: 1.35rem; font-weight: 800;">Data Pokok</h3>
             @if (Auth::user()->isSuperadmin())
             <div class="pokok-actions-group">
                 <form action="{{ route('pokok.import') }}" method="post" enctype="multipart/form-data">
                     @csrf
                     <input type="file" name="file" accept=".xlsx,.xls,.csv" onchange="this.form.submit()" id="file" hidden>
-                    <label for="file" class="btn btn-primary text-white mb-0"><i class="fas fa-upload"></i> Import Excel</label>
+                    <label for="file" class="btn btn-sm btn-primary text-white mb-0" style="cursor: pointer;"><i class="fas fa-upload me-1"></i> Import Excel</label>
                 </form>
-                <a href="{{ route('pokok.export', array_filter($filters)) }}" class="btn btn-outline-success"><i class="fas fa-file-excel"></i> Export Excel</a>
-                <a href="{{ route('pokok.create') }}" class="btn btn-success text-white"><i class="fas fa-plus"></i> Tambah Data</a>
+                <form action="{{ route('pokok.exportAll') }}" method="post" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-file-excel me-1"></i> Export Semua</button>
+                </form>
+                <form action="{{ route('pokok.exportFilter', array_filter($filters)) }}" method="post" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-filter me-1"></i> Export Filter</button>
+                </form>
+                <a href="{{ route('pokok.create') }}" class="btn btn-sm btn-success text-white"><i class="fas fa-plus me-1"></i> Tambah Data</a>
                 <form action="{{ route('pokok.destroy') }}" method="post">
                     @csrf
-                    <button type="submit" onclick="return confirm('Hapus semua data pokok?')" class="btn btn-outline-danger"><i class="fas fa-trash-alt"></i> Hapus Semua</button>
+                    <button type="submit" onclick="return confirm('Hapus semua data pokok?')" class="btn btn-sm btn-danger text-white"><i class="fas fa-trash-alt me-1"></i> Hapus Semua</button>
                 </form>
             </div>
             @endif
         </div>
 
-        <form method="get" action="{{ route('pokok') }}" class="mb-3">
-            <div class="pokok-search">
-                <label for="filter-q">Cari data pokok</label>
-                <input type="search" name="q" id="filter-q" class="form-control"
-                    value="{{ $filters['q'] ?? '' }}" maxlength="100"
-                    placeholder="No Animo, nama, No Validasi, NIK, email, nomor telepon, sekolah…">
+        <form method="get" action="{{ route('pokok') }}" class="pokok-filter-card">
+            <!-- Baris 1: Pencarian + Tanggal + Tombol Filter/Reset -->
+            <div class="row g-2 align-items-end mb-2">
+                <div class="col-md-5 col-lg-5">
+                    <label for="filter-q" class="pokok-filter-label">Cari Data Pokok</label>
+                    <input type="search" name="q" id="filter-q" class="form-control form-control-sm"
+                        value="{{ $filters['q'] ?? '' }}" maxlength="100"
+                        placeholder="No Animo, nama, No Validasi, NIK, telp, sekolah…">
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <label for="filter-created-at" class="pokok-filter-label">Tgl Dibuat</label>
+                    <input type="date" name="created_at" id="filter-created-at" class="form-control form-control-sm" value="{{ $filters['created_at'] ?? '' }}">
+                </div>
+                <div class="col-6 col-md-4 col-lg-4 d-flex gap-2 align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                        <i class="fas fa-filter me-1"></i> Terapkan Filter
+                    </button>
+                    <a href="{{ route('pokok') }}" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-undo me-1"></i> Reset
+                    </a>
+                </div>
             </div>
-            <div class="pokok-filters">
-                <div>
-                    <label for="filter-jenis">Jenis</label>
-                    <select name="jenis" id="filter-jenis" class="form-control">
+
+            <!-- Baris 2: 5 Dropdown Filter Sejajar -->
+            <div class="row g-2">
+                <div class="col-6 col-md-2">
+                    <label for="filter-jenis" class="pokok-filter-label">Jenis</label>
+                    <select name="jenis" id="filter-jenis" class="form-control form-control-sm">
                         <option value="">Semua jenis</option>
                         <option value="CABA" @selected(($filters['jenis'] ?? '') === 'CABA')>CABA (No Animo BA)</option>
                         <option value="CATA" @selected(($filters['jenis'] ?? '') === 'CATA')>CATA (No Animo TA)</option>
                     </select>
                 </div>
-                @foreach (['jalur_pendaftaran' => 'Jalur Masuk', 'kdpanda' => 'Panda', 'kodim' => 'Kodim'] as $column => $label)
-                    <div>
-                        <label for="filter-{{ $column }}">{{ $label }}</label>
-                        <select name="{{ $column }}" id="filter-{{ $column }}" class="form-control">
-                            <option value="">Semua {{ $label }}</option>
-                            @foreach ($options[$column] as $option)
-                                <option value="{{ $option }}" @selected(($filters[$column] ?? '') === $option)>{{ $option }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endforeach
+                <div class="col-6 col-md-2">
+                    <label for="filter-validasi" class="pokok-filter-label">Status Validasi</label>
+                    <select name="validasi" id="filter-validasi" class="form-control form-control-sm">
+                        <option value="">Semua status</option>
+                        <option value="sudah" @selected(($filters['validasi'] ?? '') === 'sudah')>Sudah validasi</option>
+                        <option value="belum" @selected(($filters['validasi'] ?? '') === 'belum')>Belum validasi</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="filter-jalur_pendaftaran" class="pokok-filter-label">Jalur Masuk</label>
+                    <select name="jalur_pendaftaran" id="filter-jalur_pendaftaran" class="form-control form-control-sm">
+                        <option value="">Semua Jalur Masuk</option>
+                        @foreach ($options['jalur_pendaftaran'] as $option)
+                            <option value="{{ $option }}" @selected(($filters['jalur_pendaftaran'] ?? '') === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="filter-kdpanda" class="pokok-filter-label">Panda</label>
+                    <select name="kdpanda" id="filter-kdpanda" class="form-control form-control-sm">
+                        <option value="">Semua Panda</option>
+                        @foreach ($options['kdpanda'] as $option)
+                            <option value="{{ $option }}" @selected(($filters['kdpanda'] ?? '') === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="filter-kodim" class="pokok-filter-label">Kodim</label>
+                    <select name="kodim" id="filter-kodim" class="form-control form-control-sm">
+                        <option value="">Semua Kodim</option>
+                        @foreach ($options['kodim'] as $option)
+                            <option value="{{ $option }}" @selected(($filters['kodim'] ?? '') === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
-            <div class="pokok-filter-actions">
-                <button type="submit" class="btn btn-primary">Terapkan Filter</button>
-                <a href="{{ route('pokok') }}" class="btn btn-outline-secondary">Reset</a>
-            </div>
+
             @if (!empty($sort))
                 <input type="hidden" name="sort" value="{{ $sort }}">
                 <input type="hidden" name="direction" value="{{ $direction }}">
@@ -111,11 +164,11 @@
             @endif
         </form>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-            <p class="mb-0 text-muted">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} data.@if (Auth::user()->isSuperadmin()) Export mengikuti pencarian dan filter aktif.@endif</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2" style="font-size: 13.5px; font-weight: 700; color: #1e293b;">
+            <p class="mb-0 text-dark fw-bold">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} data.</p>
             <div class="d-flex align-items-center gap-2">
-                <label for="filter-per-page" class="mb-0 text-muted" style="font-size: .82rem; font-weight: 600; white-space: nowrap;">Tampilkan:</label>
-                <select id="filter-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px;" onchange="window.location.href=this.value">
+                <label for="filter-per-page" class="mb-0 text-dark fw-bold" style="white-space: nowrap;">Tampilkan:</label>
+                <select id="filter-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px; height: 34px !important; min-height: 34px !important; padding: 2px 8px !important;" onchange="window.location.href=this.value">
                     @foreach ([10, 25, 50, 100] as $limit)
                         <option value="{{ request()->fullUrlWithQuery(['per_page' => $limit, 'page' => 1]) }}" @selected($perPage == $limit)>{{ $limit }} baris</option>
                     @endforeach
@@ -126,10 +179,10 @@
             <table class="pokok-table">
                 <thead>
                     <tr>
-                        <th class="pokok-id">
-                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'id', 'direction' => ($sort === 'id' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan ID">
-                                <span>ID</span>
-                                <span class="sort-icon text-muted">@if ($sort === 'id'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
+                        <th class="pokok-created-at">
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'direction' => ($sort === 'created_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tgl Dibuat">
+                                <span>Tgl Dibuat</span>
+                                <span class="sort-icon text-muted">@if ($sort === 'created_at'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
                             </a>
                         </th>
                         @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
@@ -146,7 +199,7 @@
                 <tbody>
                     @forelse ($data as $item)
                         <tr>
-                            <td class="pokok-id">{{ $item->id }}</td>
+                            <td class="pokok-created-at">{{ $item->created_at ? date('d-m-Y H:i', strtotime($item->created_at)) : '-' }}</td>
                             @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
                                 <td class="{{ in_array($column, ['no_animo', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column) : '' }}"
                                     @if (in_array($column, ['no_animo', 'no_online', 'nama'])) title="{{ $item->{$column} ?? '' }}" @endif>{{ $item->{$column} ?? '-' }}</td>

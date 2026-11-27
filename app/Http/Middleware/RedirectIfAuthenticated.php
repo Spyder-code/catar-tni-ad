@@ -19,10 +19,19 @@ class RedirectIfAuthenticated
      */
     public function handle(Request $request, Closure $next, ...$guards)
     {
-        $guards = empty($guards) ? [null] : $guards;
+        $guards = empty($guards) ? ['web', 'calon'] : $guards;
 
         foreach ($guards as $guard) {
-            if (Auth::guard($guard)->check()) {
+            if ($guard === 'calon' && Auth::guard('calon')->check()) {
+                return redirect()->route('calon.form');
+            }
+
+            if (($guard === 'web' || $guard === null) && Auth::guard('web')->check()) {
+                $user = Auth::guard('web')->user();
+                if ($user && method_exists($user, 'isSuperadmin') && !$user->isSuperadmin()) {
+                    return redirect()->route('pokok');
+                }
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }

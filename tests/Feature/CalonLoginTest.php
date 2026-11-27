@@ -47,4 +47,152 @@ class CalonLoginTest extends TestCase
         $this->assertTrue(Auth::guard('calon')->check());
         $this->assertSame('BA/00001/MOJOKERTO', Auth::guard('calon')->user()->no_animo);
     }
+
+    public function test_calon_belum_logout_tidak_bisa_membuka_halaman_login_dan_dialihkan_ke_calon_form(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        (new \CreatePokoksTable)->up();
+        (new \CreateSettingsTable)->up();
+
+        $pokok = Pokok::create([
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'nama' => 'Calon Uji',
+            'tgl_lahir' => '13-08-2007',
+        ]);
+
+        $this->be($pokok, 'calon');
+
+        // Calon cannot open /login
+        $this->get(route('login'))->assertRedirect(route('calon.form'));
+
+        // Calon cannot open /admin
+        $this->get(route('login.admin'))->assertRedirect(route('calon.form'));
+
+        // Calon cannot post to login.takeUser
+        $this->post(route('login.takeUser'), ['no_animo' => 'BA/00001/MOJOKERTO'])
+            ->assertRedirect(route('calon.form'));
+
+        // Calon cannot post to login.calon
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '2007-08-13',
+        ])->assertRedirect(route('calon.form'));
+    }
+
+    public function test_calon_login_membuat_auth_check_return_true_dan_auth_user_mengembalikan_pokok(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        require_once database_path('migrations/2021_06_05_022920_create_visitors_table.php');
+        (new \CreatePokoksTable)->up();
+        (new \CreateSettingsTable)->up();
+        (new \CreateVisitorsTable)->up();
+
+        \App\Models\Setting::create([
+            'heading_1' => 'Info',
+            'heading_2' => 'Seleksi',
+            'content' => 'Pengumuman seleksi',
+        ]);
+
+        $pokok = Pokok::create([
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'nama' => 'Calon Uji',
+            'tgl_lahir' => '13-08-2007',
+        ]);
+
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '2007-08-13',
+        ])->assertRedirect(route('calon.form'));
+
+        // Auth::check() must return true when candidate is logged in
+        $this->assertTrue(Auth::check());
+        $this->assertTrue(auth()->check());
+        $this->assertInstanceOf(Pokok::class, Auth::user());
+        $this->assertSame('BA/00001/MOJOKERTO', Auth::user()->no_animo);
+
+        // Visiting public /home should recognise calon
+        $homeResponse = $this->get('/home');
+        $homeResponse->assertOk();
+        $homeResponse->assertSee('Buka Dashboard Calon');
+        $homeResponse->assertDontSee('Masuk Portal Calon');
+    }
+
+    public function test_login_admin_ketika_calon_belum_logout_membersihkan_session_calon_dan_menampilkan_dashboard_admin(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2014_10_12_000000_create_users_table.php');
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        require_once database_path('migrations/2021_06_05_022920_create_visitors_table.php');
+        (new \CreateUsersTable)->up();
+        (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
+        (require database_path('migrations/2026_11_14_000002_add_nrp_to_users.php'))->up();
+        (require database_path('migrations/2026_11_15_000001_create_admin_activity_logs_table.php'))->up();
+        (new \CreatePokoksTable)->up();
+        (new \CreateSettingsTable)->up();
+        (new \CreateVisitorsTable)->up();
+
+        \App\Models\Setting::create([
+            'heading_1' => 'Info',
+            'heading_2' => 'Seleksi',
+            'content' => 'Pengumuman seleksi',
+        ]);
+
+        $admin = \App\Models\User::factory()->create([
+            'role' => 'superadmin',
+            'username' => 'admin_pusat',
+            'password' => bcrypt('secret123'),
+        ]);
+
+        $pokok = Pokok::create([
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'nama' => 'Calon Uji',
+            'tgl_lahir' => '13-08-2007',
+        ]);
+
+        // 1. Calon login
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '2007-08-13',
+        ])->assertRedirect(route('calon.form'));
+        $this->assertTrue(Auth::guard('calon')->check());
+
+        // 2. User logs in with admin account
+        $loginAdminResponse = $this->post(route('login'), [
+            'username' => 'admin_pusat',
+            'password' => 'secret123',
+        ]);
+        $loginAdminResponse->assertRedirect(route('home'));
+
+        // Calon must be logged out, admin must be logged in
+        $this->assertFalse(Auth::guard('calon')->check());
+        $this->assertTrue(Auth::guard('web')->check());
+        $this->assertSame($admin->id, Auth::guard('web')->id());
+
+        // 3. Admin visits /main -> displays Admin Dashboard, NOT Calon menu
+        $dashboardResponse = $this->get(route('home'));
+        $dashboardResponse->assertOk();
+        $dashboardResponse->assertSee('<span class="hide-menu">Dashboard</span>', false);
+        $dashboardResponse->assertSee('<span class="hide-menu">Data pokok</span>', false);
+        $dashboardResponse->assertDontSee('<span class="hide-menu">Administrasi</span>', false);
+
+        // 4. Admin logs out -> redirected to login.admin, both guards logged out
+        $logoutResponse = $this->post(route('logout'));
+        $logoutResponse->assertRedirect(route('login.admin'));
+        $this->assertFalse(Auth::guard('web')->check());
+        $this->assertFalse(Auth::guard('calon')->check());
+    }
 }

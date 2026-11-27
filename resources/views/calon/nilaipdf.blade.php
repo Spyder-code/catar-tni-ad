@@ -350,6 +350,9 @@ pdf2htmlEX.defaultViewer = new pdf2htmlEX.Viewer({});
         #btn-print{
             display: none;
         }
+        #btn-back{
+            display: none;
+        }
         @page {
             size: landscape
         }
@@ -358,7 +361,8 @@ pdf2htmlEX.defaultViewer = new pdf2htmlEX.Viewer({});
 <title></title>
 </head>
 <body>
-    <button id="btn-print" style="position: fixed; z-index:99; bottom:20px; left:50px; padding:30px; font-size:15pt" onclick="window.print()">Print</button>
+    <a id="btn-back" href="{{ route('calon.form') }}" style="position: fixed; z-index:99; bottom:20px; left:40px; padding:16px 28px; font-size:15pt; font-weight:800; color:#ffffff; background-color:#1e293b; border: 2px solid #0f172a; border-radius:12px; text-decoration:none; box-shadow:0 4px 15px rgba(0,0,0,0.4);">Kembali</a>
+    <button id="btn-print" style="position: fixed; z-index:99; bottom:20px; left:200px; padding:16px 32px; font-size:15pt; font-weight:800; color:#ffffff; background-color:#15803d; border: 2px solid #14532d; border-radius:12px; cursor:pointer; box-shadow:0 4px 15px rgba(0,0,0,0.4);" onclick="window.print()">Print Dokumen</button>
 <div id="sidebar">
 <div id="outline">
 </div>
@@ -402,8 +406,8 @@ pdf2htmlEX.defaultViewer = new pdf2htmlEX.Viewer({});
                 @endif --}}
                 @include('calon.nilai2020')
             </div>
-            <div style="text-align: center; position: relative;top:260px; float:right">
-                <p>Mojokerto, {{ date('d F Y', strtotime($calon->updated_at)) }}</p>
+            <div style="text-align: center; position: relative;top:230px; float:right">
+                <p>{{ $calon->kab }}, {{ date('d F Y', strtotime($calon->updated_at)) }}</p>
                 <p>Calon Peserta</p>
                 <br><br>
                 <p>{{ $calon->nama }}</p>

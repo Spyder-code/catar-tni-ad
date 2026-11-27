@@ -59,6 +59,8 @@ class Calon extends Model
         'face',
         'tiktok',
         'twiter',
+        'validated_by',
+        'validated_at',
     ];
 
     public function pendidikan()
@@ -84,6 +86,11 @@ class Calon extends Model
     public function pokok()
     {
         return $this->belongsTo(Pokok::class, 'id', 'id');
+    }
+
+    public function validator()
+    {
+        return $this->belongsTo(User::class, 'validated_by');
     }
 
     public function getNoAnimoAttribute(): ?string

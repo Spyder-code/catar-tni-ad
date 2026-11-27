@@ -70,7 +70,27 @@ class LandingPageController extends Controller
      */
     public function update(Request $request, Setting $landingPage)
     {
-        $landingPage->update($request->all());
+        $data = $request->all();
+
+        // Validasi range tahun jika keduanya diisi
+        if ($request->filled('tahun_lulus_min') && $request->filled('tahun_lulus_max')) {
+            $min = (int)$request->tahun_lulus_min;
+            $max = (int)$request->tahun_lulus_max;
+            if ($min > $max) {
+                return back()->with('error', 'Batas bawah tahun lulus SMA tidak boleh lebih besar dari batas atas!')->withInput();
+            }
+        }
+
+        // Pastikan tahun_nilai_lama menjadi array (kosong jika tidak ada yang dicentang)
+        $data['tahun_nilai_lama'] = $request->input('tahun_nilai_lama', []);
+
+        if ($request->filled('batas_waktu_batal_validasi')) {
+            $data['batas_waktu_batal_validasi'] = date('Y-m-d H:i:s', strtotime($request->batas_waktu_batal_validasi));
+        } else {
+            $data['batas_waktu_batal_validasi'] = null;
+        }
+
+        $landingPage->update($data);
         return back()->with('success', 'Data berhasil diperbarui!');
     }
 

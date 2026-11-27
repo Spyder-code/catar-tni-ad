@@ -56,15 +56,15 @@
                     <span>Verifikasi Identitas</span>
                 </div>
             </div>
-            <h1 class="display-6 fw-bold gold-gradient-text mb-2">
+            <h1 class="display-6 fw-bolder gold-gradient-text mb-2">
                 Pilih Akun Calon
             </h1>
-            <p class="text-light opacity-90 mb-3 mb-lg-4" style="max-width: 480px; font-size: 0.98rem;">
+            <p class="text-white fw-bold mb-3 mb-lg-4" style="max-width: 520px; font-size: 1.25rem; line-height: 1.6;">
                 Ditemukan data calon prajurit yang cocok dengan Nomor Animo Anda. Silakan pilih akun dan verifikasi tanggal lahir Anda untuk masuk.
             </p>
             <div class="d-none d-lg-block">
-                <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm py-2 px-3" style="border-radius: 10px;">
-                    <i class="fas fa-arrow-left me-1"></i> Ganti Nomor Animo
+                <a href="{{ route('login') }}" class="btn btn-outline-light py-2 px-4" style="border-radius: 12px; font-size: 1.05rem; font-weight: 800;">
+                    <i class="fas fa-arrow-left me-2"></i> Ganti Nomor Animo
                 </a>
             </div>
         </div>
@@ -106,22 +106,23 @@
                         <tbody>
                             @foreach ($data as $item)
                                 <tr>
-                                    <td class="text-muted fw-bold">{{ $loop->iteration }}</td>
+                                    <td class="text-white fw-bolder" style="font-size: 1.15rem;">{{ $loop->iteration }}</td>
                                     <td>
-                                        <span class="badge bg-dark border border-secondary px-2 py-1 font-monospace" style="letter-spacing: 0.5px;">
+                                        <span class="badge bg-dark border border-warning px-3 py-2 font-monospace" style="letter-spacing: 0.5px; font-size: 1.05rem; color: #fde047;">
                                             {{ $item->no_animo }}
                                         </span>
                                     </td>
                                     <td>
-                                        <div class="fw-bold text-white">{{ $item->nama }}</div>
-                                        <div class="small text-muted">Calon Prajurit TNI AD</div>
+                                        <div class="fw-bolder text-white" style="font-size: 1.15rem;">{{ $item->nama }}</div>
+                                        <div class="text-white fw-bold" style="font-size: 0.95rem; color: #fef08a !important;">Calon Prajurit TNI AD</div>
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-portal-primary btn-sm py-2 px-3"
+                                        <button type="button" class="btn btn-portal-primary py-2 px-4"
+                                            style="font-size: 1.05rem; font-weight: 900;"
                                             data-bs-toggle="modal"
                                             data-bs-target="#exampleModal-{{ $item->id }}">
                                             <span>Verifikasi & Masuk</span>
-                                            <i class="fas fa-arrow-right ms-1"></i>
+                                            <i class="fas fa-arrow-right ms-2"></i>
                                         </button>
                                     </td>
                                 </tr>
@@ -140,20 +141,21 @@
                                         <i class="fas fa-user"></i>
                                     </div>
                                     <div>
-                                        <div class="fw-bold text-white" style="font-size: 1.05rem;">{{ $item->nama }}</div>
-                                        <div class="small text-muted">Pendaftar #{{ $loop->iteration }}</div>
+                                        <div class="fw-bolder text-white" style="font-size: 1.2rem;">{{ $item->nama }}</div>
+                                        <div class="fw-bold" style="font-size: 1rem; color: #fef08a;">Pendaftar #{{ $loop->iteration }}</div>
                                     </div>
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <span class="badge bg-dark border border-secondary px-2 py-1 font-monospace text-warning">
-                                    <i class="fas fa-id-card me-1"></i> {{ $item->no_animo }}
+                                <span class="badge bg-dark border border-warning px-3 py-2 font-monospace text-warning" style="font-size: 1.05rem;">
+                                    <i class="fas fa-id-card me-2"></i> {{ $item->no_animo }}
                                 </span>
                             </div>
-                            <button type="button" class="btn btn-portal-primary w-100 py-2"
+                            <button type="button" class="btn btn-portal-primary w-100 py-3"
+                                style="font-size: 1.15rem; font-weight: 900;"
                                 data-bs-toggle="modal"
                                 data-bs-target="#exampleModal-{{ $item->id }}">
-                                <i class="fas fa-calendar-check me-1"></i>
+                                <i class="fas fa-calendar-check me-2"></i>
                                 <span>Verifikasi Tanggal Lahir</span>
                             </button>
                         </div>
@@ -161,8 +163,8 @@
                 </div>
 
                 <div class="d-block d-lg-none text-center mt-3 pt-2">
-                    <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm w-100 py-2">
-                        <i class="fas fa-arrow-left me-1"></i> Ganti Nomor Animo
+                    <a href="{{ route('login') }}" class="btn btn-outline-light w-100 py-3" style="font-size: 1.1rem; font-weight: 800;">
+                        <i class="fas fa-arrow-left me-2"></i> Ganti Nomor Animo
                     </a>
                 </div>
             </div>
@@ -218,11 +220,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-light btn-sm px-3" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-outline-light px-4 py-2" style="font-size: 1.05rem; font-weight: 800;" data-bs-dismiss="modal">
                         Batal
                     </button>
-                    <button type="submit" class="btn btn-portal-primary btn-sm px-4">
-                        <i class="fas fa-check-circle me-1"></i> Buka Portal Peserta
+                    <button type="submit" class="btn btn-portal-primary px-4 py-2" style="font-size: 1.1rem; font-weight: 900;">
+                        <i class="fas fa-check-circle me-2"></i> Buka Portal Peserta
                     </button>
                 </div>
             </div>

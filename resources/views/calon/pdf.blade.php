@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,9 +10,11 @@
             size: A4 portrait;
             margin: 18mm 22mm 15mm 22mm;
         }
+
         * {
             box-sizing: border-box;
         }
+
         body {
             font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
             font-size: 11pt;
@@ -23,6 +26,7 @@
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
+
         .page {
             width: 210mm;
             min-height: 297mm;
@@ -32,6 +36,7 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             position: relative;
         }
+
         .no-print-bar {
             width: 210mm;
             margin: 0 auto 15px auto;
@@ -39,28 +44,36 @@
             justify-content: space-between;
             align-items: center;
         }
+
         .btn-print {
-            background-color: #0d6efd;
-            color: #fff;
-            border: none;
-            padding: 8px 18px;
-            font-size: 14px;
-            font-weight: 600;
-            border-radius: 4px;
+            background-color: #15803d;
+            color: #ffffff;
+            border: 2px solid #166534;
+            padding: 10px 24px;
+            font-size: 16px;
+            font-weight: 800;
+            border-radius: 8px;
             cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
         }
+
         .btn-print:hover {
-            background-color: #0b5ed7;
+            background-color: #166534;
+            color: #ffffff;
+            transform: translateY(-2px);
         }
+
         .header {
             line-height: 1.25;
             margin-bottom: 25px;
         }
+
         .header .org-name {
             font-size: 11pt;
             letter-spacing: 0.3px;
         }
+
         .header .sub-org {
             font-size: 11pt;
             letter-spacing: 0.3px;
@@ -68,86 +81,108 @@
             display: inline-block;
             padding-bottom: 1px;
         }
+
         .title-section {
             text-align: center;
             margin-bottom: 22px;
         }
+
         .title-section .title {
             font-size: 13pt;
             font-weight: bold;
             letter-spacing: 0.5px;
         }
+
         .title-section .nomor {
             font-size: 11pt;
             font-weight: bold;
             margin-top: 3px;
         }
+
         .data-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 11pt;
         }
+
         .data-table td {
             padding: 2.2px 0;
             vertical-align: top;
         }
+
         .col-no {
             width: 24px;
             text-align: left;
         }
+
         .col-label {
             width: 255px;
         }
+
         .col-sub {
             padding-left: 20px !important;
         }
+
         .col-colon {
             width: 16px;
             text-align: left;
         }
+
         .col-val {
             text-align: left;
         }
+
         .col-history {
             padding-left: 20px !important;
             padding-top: 4px !important;
             line-height: 1.5;
         }
+
         .date-row {
             text-align: right;
             margin-top: 25px;
             margin-bottom: 15px;
             font-size: 11pt;
         }
+
         .signature-row {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             margin-top: 8px;
         }
+
         .sig-col {
             flex: 1;
         }
+
         .sig-left {
             text-align: left;
         }
+
         .sig-center {
             display: flex;
             justify-content: center;
         }
+
         .sig-right {
             text-align: center;
             line-height: 1.3;
         }
+
         .sig-space {
             height: 65px;
         }
+
         .sig-name {
             font-weight: normal;
+            text-align: center;
         }
+
         .sig-nrp {
             font-weight: normal;
         }
+
         .photo-box {
             width: 2.8cm;
             height: 3.8cm;
@@ -161,6 +196,7 @@
             line-height: 1.4;
             margin: 0 auto;
         }
+
         .footer-notes {
             margin-top: 28px;
             font-size: 9.5pt;
@@ -172,6 +208,7 @@
                 background: #fff;
                 padding: 0;
             }
+
             .page {
                 width: 100%;
                 min-height: auto;
@@ -179,24 +216,27 @@
                 padding: 0;
                 box-shadow: none;
             }
+
             .no-print {
                 display: none !important;
             }
         }
     </style>
 </head>
+
 <body>
     @php
-        $pokok = $pokok ?? $calon->pokok ?? \App\Models\Pokok::find($calon->id);
-        $pendidikan = $pendidikan ?? $calon->pendidikan ?? \App\Models\Pendidikan::where('calon_id', $calon->id)->first();
-        $wali = $wali ?? $calon->wali ?? \App\Models\Wali::where('calon_id', $calon->id)->first();
-        $nilai = $nilai ?? $calon->t2020 ?? \App\Models\T2020::where('calon_id', $calon->id)->first();
+        $pokok = $pokok ?? ($calon->pokok ?? \App\Models\Pokok::find($calon->id));
+        $pendidikan =
+            $pendidikan ?? ($calon->pendidikan ?? \App\Models\Pendidikan::where('calon_id', $calon->id)->first());
+        $wali = $wali ?? ($calon->wali ?? \App\Models\Wali::where('calon_id', $calon->id)->first());
+        $nilai = $nilai ?? ($calon->t2020 ?? \App\Models\T2020::where('calon_id', $calon->id)->first());
 
         // 1. Nomor
-        $nomor = $calon->no_online ?: ($pokok->no_online ?? ($pokok->no_animo ?? '-'));
+        $nomor = $calon->no_online ?: $pokok->no_online ?? '-';
 
         // 2. Tanggal Lahir Formatted (d/m/Y)
-        $tglLahirFormatted = $calon->tgl_lahir ? date('d/m/Y', strtotime($calon->tgl_lahir)) : ($pokok->tgl_lahir ?? '-');
+        $tglLahirFormatted = $calon->tgl_lahir ? date('d/m/Y', strtotime($calon->tgl_lahir)) : $pokok->tgl_lahir ?? '-';
 
         // 3. Dik Umum, Jurusan, Tahun Lulus
         $dikUmum = $pokok->jenis_sekolah ?? null;
@@ -218,15 +258,25 @@
         $nilaiAkhir = $pendidikan->rata ?? ($nilai->rata_akhir ?? '-');
 
         // 5. Pekerjaan
-        $pekerjaan = $calon->tempat_kerja ?: ($calon->pernah_kerja && $calon->pernah_kerja !== 'Belum' ? $calon->pernah_kerja : '-');
+        $pekerjaan =
+            $calon->tempat_kerja ?:
+            ($calon->pernah_kerja && $calon->pernah_kerja !== 'Belum'
+                ? $calon->pernah_kerja
+                : '-');
 
         // 6. Alamat
         $alamat = $calon->alamat;
         if (!$alamat) {
             $parts = [];
-            if ($calon->ds) $parts[] = 'Ds ' . $calon->ds;
-            if ($calon->kec) $parts[] = 'Kec ' . $calon->kec;
-            if ($calon->kab) $parts[] = 'Kab/kota ' . $calon->kab;
+            if ($calon->ds) {
+                $parts[] = 'Ds ' . $calon->ds;
+            }
+            if ($calon->kec) {
+                $parts[] = 'Kec ' . $calon->kec;
+            }
+            if ($calon->kab) {
+                $parts[] = 'Kab/kota ' . $calon->kab;
+            }
             $alamat = implode(' ', $parts);
         }
         if (!$alamat && $pokok) {
@@ -242,14 +292,24 @@
         }
 
         // 8. Kota & Tanggal Cetak
-        $kota = $calon->tem_lahir ?: ($pokok->tem_lahir ?? 'Mojokerto');
+        $kota = $calon->kab ?? '-';
         $indonesianMonths = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+            1 => 'Januari',
+            2 => 'Februari',
+            3 => 'Maret',
+            4 => 'April',
+            5 => 'Mei',
+            6 => 'Juni',
+            7 => 'Juli',
+            8 => 'Agustus',
+            9 => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
         ];
         $dateObj = $calon->updated_at ? \Carbon\Carbon::parse($calon->updated_at) : \Carbon\Carbon::now();
-        $tanggalCetak = $dateObj->format('j') . ' ' . $indonesianMonths[(int)$dateObj->format('n')] . ' ' . $dateObj->format('Y');
+        $tanggalCetak =
+            $dateObj->format('j') . ' ' . $indonesianMonths[(int) $dateObj->format('n')] . ' ' . $dateObj->format('Y');
 
         // 9. Petugas Pendaftaran
         $petugasNama = $petugas->name ?? 'Eko Rudy Ardianto';
@@ -261,7 +321,8 @@
     @endphp
 
     <div class="no-print-bar no-print">
-        <a href="{{ Auth::check() ? route('calon') : route('calon.form') }}" style="color: #64748b; text-decoration: none; font-size: 14px;">&larr; Kembali</a>
+        <a href="{{ Auth::guard('web')->check() ? route('calon') : route('calon.form') }}"
+            style="color: #64748b; text-decoration: none; font-size: 14px;">&larr; Kembali</a>
         <button onclick="window.print()" class="btn-print">&#128438; Cetak Dokumen / Simpan PDF</button>
     </div>
 
@@ -308,22 +369,22 @@
                 <td class="col-no">5.</td>
                 <td class="col-label">Suku</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->suku ?: ($pokok->suku ?? '-') }}</td>
+                <td class="col-val">{{ $calon->suku ?: $pokok->suku ?? '-' }}</td>
             </tr>
             <tr>
                 <td class="col-no">6.</td>
                 <td class="col-label">Agama</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->agama ?: ($pokok->agama ?? '-') }}</td>
+                <td class="col-val">{{ $calon->agama ?: $pokok->agama ?? '-' }}</td>
             </tr>
             <tr>
                 <td class="col-no">7.</td>
                 <td class="col-label">Tinggi & Berat Badan</td>
                 <td class="col-colon">:</td>
                 <td class="col-val">
-                    <span>{{ $calon->tb ?: ($pokok->tb ?? '-') }} Cm</span>
+                    <span>{{ $calon->tb ?: $pokok->tb ?? '-' }} Cm</span>
                     <span style="display: inline-block; width: 45px;"></span>
-                    <span>{{ $calon->bb ?: ($pokok->bb ?? '-') }} Kg</span>
+                    <span>{{ $calon->bb ?: $pokok->bb ?? '-' }} Kg</span>
                 </td>
             </tr>
             <tr>
@@ -393,8 +454,8 @@
                 <td class="col-val"></td>
             </tr>
             <tr>
-                <td></td>
-                <td colspan="3" class="col-history">
+                <td colspan="2"></td>
+                <td colspan="2" class="col-history">
                     <div>Tahun &nbsp;&nbsp;&nbsp;&nbsp;.... &nbsp;&nbsp;&nbsp;&nbsp;sampai tingkat &nbsp;&nbsp;&nbsp;&nbsp;....</div>
                     <div>Tahun &nbsp;&nbsp;&nbsp;&nbsp;.... &nbsp;&nbsp;&nbsp;&nbsp;sampai tingkat &nbsp;&nbsp;&nbsp;&nbsp;....</div>
                     <div>Tahun &nbsp;&nbsp;&nbsp;&nbsp;.... &nbsp;&nbsp;&nbsp;&nbsp;sampai tingkat &nbsp;&nbsp;&nbsp;&nbsp;....</div>
@@ -410,7 +471,8 @@
         <!-- Signatures & Photo Box -->
         <div class="signature-row">
             <div class="sig-col sig-left">
-                <div>Tanda Tangan Calon,</div>
+                <div style="text-align: center">Tanda Tangan Calon,</div>
+                <br>
                 <div class="sig-space"></div>
                 <div class="sig-name">{{ $calon->nama }}</div>
             </div>
@@ -435,6 +497,13 @@
             <div>*) Coret yang tidak perlu</div>
         </div>
     </div>
-@if (session('auto_print'))<script>window.addEventListener('load', function () { window.print(); });</script>@endif
+    @if (session('auto_print'))
+        <script>
+            window.addEventListener('load', function() {
+                window.print();
+            });
+        </script>
+    @endif
 </body>
+
 </html>

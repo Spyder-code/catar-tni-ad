@@ -87,7 +87,12 @@ class CalonController extends Controller
         }
 
         $thnLulus = (int)$pen->l_sma;
-        if ($thnLulus <= 2019) {
+        $setting = Setting::first();
+        $tahunNilaiLama = $setting && is_array($setting->tahun_nilai_lama)
+            ? array_map('intval', $setting->tahun_nilai_lama)
+            : [2017, 2018, 2019];
+
+        if (in_array($thnLulus, $tahunNilaiLama)) {
 
             // Handle T2019
             $data_nilai19 = T2019::where('calon_id', $calon->id)->first();
@@ -135,23 +140,23 @@ class CalonController extends Controller
 
     public function pdf()
     {
-        $pokok = Auth::guard('calon')->user();
-        $calon = Calon::find($pokok->id) ?? ($pokok->no_online ? Calon::where('no_online', $pokok->no_online)->first() : null);
+        abort(403, 'Fitur cetak surat pendaftaran khusus untuk Admin dan Superadmin.');
+    }
+
+    public function biodata()
+    {
+        $no = Auth::guard('calon')->user()->no_online;
+        $calon = Calon::where('no_online', $no)->first();
         if ($calon == null) {
             return redirect()->route('calon.form')->with('danger', 'Harap Lengkapi data terlebih dahulu!');
+        } else {
+            $pendidikan = Pendidikan::where('calon_id', $calon->id)->first();
+            $wali = Wali::where('calon_id', $calon->id)->first();
+            $nilai = T2020::where('calon_id', $calon->id)->first();
+            $data = ['Wali', 'Tiri', 'Perwalian', 'Numpang alamat'];
+            $setting = Setting::find(1);
+            return view('calon.riwayathidup', compact('pendidikan', 'setting', 'wali', 'nilai', 'calon', 'data'));
         }
-
-        $pendidikan = Pendidikan::where('calon_id', $calon->id)->first();
-        $wali = Wali::where('calon_id', $calon->id)->first();
-        $nilai = T2020::where('calon_id', $calon->id)->first();
-        $setting = Setting::find(1);
-
-        $kodim = $pokok->kodim ?? $calon->pokok?->kodim;
-        $petugas = User::where('penanggung_jawab_kodim', $kodim)->first()
-            ?? User::where('kodim', $kodim)->whereNotNull('nrp')->first()
-            ?? User::whereNotNull('nrp')->first();
-
-        return view('calon.pdf', compact('pendidikan', 'setting', 'wali', 'nilai', 'calon', 'pokok', 'petugas'));
     }
 
     public function nilai()
@@ -171,9 +176,14 @@ class CalonController extends Controller
         }
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         Auth::guard('calon')->logout();
+        Auth::guard('web')->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login');
     }
 }

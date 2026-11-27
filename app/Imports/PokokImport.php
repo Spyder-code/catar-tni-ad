@@ -9,11 +9,91 @@ use Maatwebsite\Excel\Concerns\WithStartRow;
 
 class PokokImport implements ToModel, WithStartRow
 {
+    /**
+     * Cache existing / seen no_animo keys.
+     *
+     * @var array<string, bool>|null
+     */
+    protected ?array $existingAnimo = null;
+
+    /**
+     * Cache existing / seen no_online keys.
+     *
+     * @var array<string, bool>|null
+     */
+    protected ?array $existingOnline = null;
+
+    /**
+     * Inisialisasi daftar kunci no_animo dan no_online yang sudah ada di database.
+     */
+    protected function initExistingKeys(): void
+    {
+        if ($this->existingAnimo !== null) {
+            return;
+        }
+
+        $this->existingAnimo = [];
+        $this->existingOnline = [];
+
+        try {
+            $animoList = Pokok::whereNotNull('no_animo')
+                ->where('no_animo', '!=', '')
+                ->pluck('no_animo')
+                ->all();
+
+            foreach ($animoList as $animo) {
+                $clean = strtoupper(trim((string) $animo));
+                if ($clean !== '') {
+                    $this->existingAnimo[$clean] = true;
+                }
+            }
+
+            $onlineList = Pokok::whereNotNull('no_online')
+                ->where('no_online', '!=', '')
+                ->pluck('no_online')
+                ->all();
+
+            foreach ($onlineList as $online) {
+                $clean = strtoupper(trim((string) $online));
+                if ($clean !== '') {
+                    $this->existingOnline[$clean] = true;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika DB tidak tersedia (misal di unit test tanpa DB)
+        }
+    }
+
     public function model(array $row): Model|array|null
     {
-        // Kolom A (NO) hanya nomor urut Excel, bukan primary key pokok.
-        if (empty(trim((string) ($row[1] ?? ''))) && empty(trim((string) ($row[3] ?? '')))) {
+        $noAnimo = trim((string) ($row[1] ?? ''));
+        $noOnline = trim((string) ($row[2] ?? ''));
+
+        // Jika kunci no_animo dan no_online sama-sama kosong, skip baris.
+        if ($noAnimo === '' && $noOnline === '') {
             return null;
+        }
+
+        $this->initExistingKeys();
+
+        $animoKey = strtoupper($noAnimo);
+        $onlineKey = strtoupper($noOnline);
+
+        // Jika no_animo atau no_online sudah ada di database atau sudah diproses sebelumnya, skip.
+        if ($animoKey !== '' && isset($this->existingAnimo[$animoKey])) {
+            return null;
+        }
+
+        if ($onlineKey !== '' && isset($this->existingOnline[$onlineKey])) {
+            return null;
+        }
+
+        // Tandai kunci sebagai sudah diproses agar baris duplikat di file yang sama juga diskip.
+        if ($animoKey !== '') {
+            $this->existingAnimo[$animoKey] = true;
+        }
+        if ($onlineKey !== '') {
+            $this->existingOnline[$onlineKey] = true;
         }
 
         $columns = [

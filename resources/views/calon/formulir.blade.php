@@ -8,6 +8,8 @@
 @section('style')
     {{-- cdn flatpickr --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.5.0/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css">
 @endsection
 @section('content')
     <style>
@@ -38,18 +40,45 @@
         @endif
         <div class="row">
             <div class="col-md-12">
-                <div class="alert alert-info" role="alert">
-                    <strong>Penting!</strong>
-                    <ol>
-                        <li>Harap lengkapi semua data</li>
-                        <li>Jika data terkait tidak ada maka isi kolom dengan tanda (-)</li>
-                        <li>Setelah mengisi kolom, jangan lupa klik tombol simpan data pada bagian bawah form</li>
-                        <li>Anda dapat mengubah data berkali-kali dengan klik tombol simpan</li>
-                        <li>Harap simpan pdf setelah mengisi formulir</li>
-                    </ol>
+                <div class="alert alert-info py-2 px-3 mb-2" role="alert">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="fas fa-info-circle fa-lg text-primary"></i>
+                        <strong style="font-size: 15px;">Petunjuk Pengisian Formulir:</strong>
+                    </div>
+                    <div class="row g-1 small text-dark" style="font-weight: 700; font-size: 13.5px;">
+                        <div class="col-12 col-md-6">&bull; Lengkapi semua data (isi tanda <kbd>-</kbd> jika tidak ada).</div>
+                        <div class="col-12 col-md-6">&bull; Klik tombol <strong>Simpan Data</strong> di bagian paling bawah form.</div>
+                        <div class="col-12 col-md-6">&bull; Data dapat diubah berkali-kali sebelum divalidasi.</div>
+                        <div class="col-12 col-md-6">&bull; Harap simpan / unduh PDF setelah selesai mengisi formulir.</div>
+                    </div>
                 </div>
-                <div class="white-box">
-                    @if ($status == 1)
+                <div class="white-box p-3">
+                    @if ($calon && $calon->no_online)
+                        <div class="alert alert-success d-flex justify-content-between align-items-center" role="alert">
+                            <div>
+                                <i class="fas fa-check-circle me-1"></i>
+                                <strong>Status: Tervalidasi</strong> &mdash; Nomor Validasi: <strong>{{ $calon->no_online }}</strong>
+                                @if (!empty($pokok->tanggal_validasi))
+                                    ({{ $pokok->tanggal_validasi }})
+                                @endif
+                                @if ($calon->updated_at)
+                                    &bull; Terakhir diedit: {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
+                                @endif
+                            </div>
+                            <span class="badge bg-success">TERVALIDASI</span>
+                        </div>
+                    @elseif ($adminReview ?? false)
+                        <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
+                            <div>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <strong>Status: Belum Validasi</strong> &mdash; Silakan cek data, perbaiki jika perlu, lalu klik <strong>Validasi</strong>.
+                                @if ($status == 1 && $calon->updated_at)
+                                    &bull; Terakhir diedit: {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
+                                @endif
+                            </div>
+                            <span class="badge bg-warning text-dark">BELUM VALIDASI</span>
+                        </div>
+                    @elseif ($status == 1)
                         <div class="alert alert-success" role="alert">
                             Terakhir di edit {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
                         </div>
@@ -140,14 +169,21 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="d-flex">
-                            <button type="submit" class="mx-2 btn btn-success my-3"><i class="fas fa-save"></i>
-                                {{ $status == 0 ? 'Simpan' : 'Update' }} data</button>
-                            @if ($status == 1 && !($adminReview ?? false))
-                                <a href="{{ route('calon.pdf') }}" target="_blank" class="mx-2 btn btn-primary my-3"><i class="fas fa-print"></i> Cetak Surat Pendaftaran</a>
-                            @endif
+                        <div class="d-flex flex-wrap gap-2 my-3">
                             @if ($adminReview ?? false)
-                                <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="mx-2 btn btn-primary my-3">Validasi dan cetak PDF</button>
+                                <button type="submit" class="btn btn-success me-2">
+                                    <i class="fas fa-save me-1"></i> Update
+                                </button>
+                                <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="btn btn-primary me-2" onclick="return confirm('Apakah Anda yakin ingin memvalidasi calon ini?')">
+                                    <i class="fas fa-check-circle me-1"></i> Validasi
+                                </button>
+                                <a href="{{ route('calon.print', $calon->id) }}" target="_blank" class="btn btn-info text-white">
+                                    <i class="fas fa-print me-1"></i> Cetak
+                                </a>
+                            @else
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save me-1"></i> {{ $status == 0 ? 'Simpan' : 'Update' }} data
+                                </button>
                             @endif
                         </div>
                     </form>
@@ -160,8 +196,26 @@
 @section('script')
     {{-- cdn flatpickr --}}
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="{{ asset('js/umur1.js') }}"></script>
     <script>
+        $(document).ready(function() {
+            if ($('#select-kab').length && typeof $.fn.select2 !== 'undefined') {
+                $('#select-kab').select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Pilih Kabupaten/Kota',
+                    allowClear: true,
+                    width: '100%'
+                });
+                $(document).on('select2:open', function() {
+                    const searchField = document.querySelector('.select2-search__field');
+                    if (searchField) {
+                        searchField.focus();
+                    }
+                });
+            }
+        });
+
         // flatpickr init
         flatpickr('#lhr', {
             dateFormat: 'Y-m-d',
@@ -204,10 +258,18 @@
             // Uppercase-ize contents
             this.value = this.value.toLocaleUpperCase();
         });
+        @php
+            $tahunNilaiLama = $setting && is_array($setting->tahun_nilai_lama)
+                ? array_map('intval', $setting->tahun_nilai_lama)
+                : [2017, 2018, 2019];
+        @endphp
+        const tahunNilaiLama = {!! json_encode($tahunNilaiLama) !!};
+
         function syncNilaiSections() {
-            const year = parseInt($('#lulus').val(), 10);
-            const show2019 = year > 0 && year <= 2019;
-            const show2020 = year >= 2020;
+            const rawYear = $('#lulus').val();
+            const year = parseInt(rawYear, 10);
+            const show2019 = year > 0 && tahunNilaiLama.includes(year);
+            const show2020 = year > 0 && !tahunNilaiLama.includes(year);
             $('#2019').toggle(show2019);
             $('#tg-HMKiy').toggle(show2020);
             $('#2019 input[name^="nilai2019["]').prop('required', false);
@@ -219,6 +281,13 @@
 
         const calonForm = document.querySelector('form[action*="/calon/"]');
         if (calonForm) {
+            let lastSubmitter = null;
+            calonForm.querySelectorAll('button[type="submit"]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    lastSubmitter = this;
+                });
+            });
+
             calonForm.addEventListener('submit', function(event) {
                 event.preventDefault();
                 syncNilaiSections();
@@ -234,11 +303,14 @@
                     }, panel ? 250 : 0);
                     return;
                 }
-                const submitter = event.submitter;
+                const submitter = event.submitter || lastSubmitter;
+                const methodOverride = calonForm.querySelector('input[name="_method"]');
                 if (submitter && submitter.hasAttribute('formaction')) {
-                    calonForm.action = submitter.formAction;
-                    const methodOverride = calonForm.querySelector('input[name="_method"]');
-                    if (methodOverride) methodOverride.value = 'POST';
+                    calonForm.action = submitter.formAction || submitter.getAttribute('formaction');
+                    if (methodOverride) methodOverride.value = (submitter.getAttribute('formmethod') || 'POST').toUpperCase();
+                } else {
+                    calonForm.action = "{{ ($adminReview ?? false) ? route('calon.verify.update', $calon->id) : route('calon.form.store') }}";
+                    if (methodOverride) methodOverride.value = "{{ ($adminReview ?? false) ? 'PUT' : 'POST' }}";
                 }
                 calonForm.submit();
             });

@@ -10,7 +10,8 @@
             name="pendidikan[nisnsd]" class="form-control validate-symbol"
             value="{{ $pendidikan != null ? $pendidikan->nisnsd : old('pendidikan.nisnsd') }}"
             onkeypress="return this.value.length < 10;"
-            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }">
+            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }"
+            placeholder="0051234567">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>SD</label>
@@ -21,7 +22,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.sd') autofocus @enderror
             name="pendidikan[sd]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->sd : old('pendidikan.sd') }}">
+            value="{{ $pendidikan != null ? $pendidikan->sd : old('pendidikan.sd') }}"
+            placeholder="SDN 1 MOJOKERTO">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Tahun lulus SD</label>
@@ -33,7 +35,8 @@
         <input @error('pendidikan.l_sd') autofocus @enderror onkeypress="return this.value.length < 4;"
             oninput="if(this.value.length>=4) { this.value = this.value.slice(0,4); }" type="number"
             name="pendidikan[l_sd]" class="form-control"
-            value="{{ $pendidikan != null ? $pendidikan->l_sd : old('pendidikan.l_sd') }}">
+            value="{{ $pendidikan != null ? $pendidikan->l_sd : old('pendidikan.l_sd') }}"
+            placeholder="2017">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Kab/Kota Lulus SD</label>
@@ -44,7 +47,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.kab_sd') autofocus @enderror
             name="pendidikan[kab_sd]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->kab_sd : old('pendidikan.kab_sd') }}">
+            value="{{ $pendidikan != null ? $pendidikan->kab_sd : old('pendidikan.kab_sd') }}"
+            placeholder="MOJOKERTO">
     </div>
 </div>
 <div class="form-group row">
@@ -59,7 +63,8 @@
             name="pendidikan[nisnsmp]" class="form-control validate-symbol"
             value="{{ $pendidikan != null ? $pendidikan->nisnsmp : old('pendidikan.nisnsmp') }}"
             onkeypress="return this.value.length < 10;"
-            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }">
+            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }"
+            placeholder="0052345678">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>SMP</label>
@@ -70,7 +75,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.smp') autofocus @enderror
             name="pendidikan[smp]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->smp : old('pendidikan.smp') }}">
+            value="{{ $pendidikan != null ? $pendidikan->smp : old('pendidikan.smp') }}"
+            placeholder="SMPN 1 MOJOKERTO">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Tahun lulus SMP</label>
@@ -82,7 +88,8 @@
         <input @error('pendidikan.l_smp') autofocus @enderror onkeypress="return this.value.length < 4;"
             oninput="if(this.value.length>=4) { this.value = this.value.slice(0,4); }" type="number"
             name="pendidikan[l_smp]" class="form-control"
-            value="{{ $pendidikan != null ? $pendidikan->l_smp : old('pendidikan.l_smp') }}">
+            value="{{ $pendidikan != null ? $pendidikan->l_smp : old('pendidikan.l_smp') }}"
+            placeholder="2020">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Kab/Kota Lulus SMP</label>
@@ -93,7 +100,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.kab_smp') autofocus @enderror
             name="pendidikan[kab_smp]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->kab_smp : old('pendidikan.kab_smp') }}">
+            value="{{ $pendidikan != null ? $pendidikan->kab_smp : old('pendidikan.kab_smp') }}"
+            placeholder="MOJOKERTO">
     </div>
 </div>
 <div class="form-group row">
@@ -108,7 +116,8 @@
             name="pendidikan[nisnsma]" class="form-control validate-symbol"
             value="{{ $pendidikan != null ? $pendidikan->nisnsma : old('pendidikan.nisnsma') }}"
             onkeypress="return this.value.length < 10;"
-            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }">
+            oninput="if(this.value.length>=10) { this.value = this.value.slice(0,10); }"
+            placeholder="0053456789">
     </div>
     <div class="col-sm-12 col-12 mt-2 col-md-6">
         <label>SMA</label>
@@ -119,7 +128,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.sma') autofocus @enderror
             name="pendidikan[sma]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->sma : $pokok->nama_sekolah }}">
+            value="{{ $pendidikan != null ? $pendidikan->sma : $pokok->nama_sekolah }}"
+            placeholder="SMAN 1 MOJOKERTO">
     </div>
     <div class="col-sm-12 col-12 mt-2 col-md-6">
         <label>Jurusan</label>
@@ -130,7 +140,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="pendidikan[jur]"
             class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->jur : $pokok->jur }}">
+            value="{{ $pendidikan != null ? $pendidikan->jur : $pokok->jur }}"
+            placeholder="IPA">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Kab/Kota Lulus SMA</label>
@@ -141,7 +152,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.kab_sma') autofocus @enderror
             name="pendidikan[kab_sma]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->kab_sma : old('pendidikan.kab_sma') }}">
+            value="{{ $pendidikan != null ? $pendidikan->kab_sma : old('pendidikan.kab_sma') }}"
+            placeholder="MOJOKERTO">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Alamat Sekolah SMA</label>
@@ -152,7 +164,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" @error('pendidikan.almt_sma') autofocus @enderror
             name="pendidikan[almt_sma]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->almt_sma : old('pendidikan.almt_sma') }}">
+            value="{{ $pendidikan != null ? $pendidikan->almt_sma : old('pendidikan.almt_sma') }}"
+            placeholder="JL. PAHLAWAN NO. 10, MOJOKERTO">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
         <label>Tahun lulus SMA</label>
@@ -162,38 +175,20 @@
             </div>
         @enderror
         <select name="pendidikan[l_sma]" class="form-select" id="lulus">
-            @if ($pendidikan == null)
-                <option {{ old('pendidikan.l_sma') == '0' ? 'selected' : '' }} value="0"></option>
-                <option {{ old('pendidikan.l_sma') == '2017' ? 'selected' : '' }} value="2017">2017</option>
-                <option {{ old('pendidikan.l_sma') == '2018' ? 'selected' : '' }} value="2018">2018</option>
-                <option {{ old('pendidikan.l_sma') == '2019' ? 'selected' : '' }} value="2019">2019</option>
-                <option {{ old('pendidikan.l_sma') == '2020' ? 'selected' : '' }} value="2020">2020</option>
-                <option {{ old('pendidikan.l_sma') == '2021' ? 'selected' : '' }} value="2021"> 2021</option>
-                <option {{ old('pendidikan.l_sma') == '2022' ? 'selected' : '' }} value="2022"> 2022</option>
-                <option {{ old('pendidikan.l_sma') == '2023' ? 'selected' : '' }} value="2023"> 2023</option>
-                <option {{ old('pendidikan.l_sma') == '2024' ? 'selected' : '' }} value="2024"> 2024</option>
-                <option {{ old('pendidikan.l_sma') == '2025' ? 'selected' : '' }} value="2025"> 2025</option>
-                <option {{ old('pendidikan.l_sma') == '2026' ? 'selected' : '' }} value="2026"> 2026</option>
-                <option {{ old('pendidikan.l_sma') == '2027' ? 'selected' : '' }} value="2027"> 2027</option>
-                <option {{ old('pendidikan.l_sma') == '2028' ? 'selected' : '' }} value="2028"> 2028</option>
-                <option {{ old('pendidikan.l_sma') == '2029' ? 'selected' : '' }} value="2029"> 2029</option>
-                <option {{ old('pendidikan.l_sma') == '2030' ? 'selected' : '' }} value="2030"> 2030</option>
-            @else
-                <option {{ $pendidikan->l_sma == 2017 ? 'selected' : '' }} value="2017">2017</option>
-                <option {{ $pendidikan->l_sma == 2018 ? 'selected' : '' }} value="2018">2018</option>
-                <option {{ $pendidikan->l_sma == 2019 ? 'selected' : '' }} value="2019">2019</option>
-                <option {{ $pendidikan->l_sma == 2020 ? 'selected' : '' }} value="2020">2020</option>
-                <option {{ $pendidikan->l_sma == 2021 ? 'selected' : '' }} value="2021"> 2021</option>
-                <option {{ $pendidikan->l_sma == 2022 ? 'selected' : '' }} value="2022"> 2022</option>
-                <option {{ $pendidikan->l_sma == 2023 ? 'selected' : '' }} value="2023"> 2023</option>
-                <option {{ $pendidikan->l_sma == 2024 ? 'selected' : '' }} value="2024"> 2024</option>
-                <option {{ $pendidikan->l_sma == 2025 ? 'selected' : '' }} value="2025"> 2025</option>
-                <option {{ $pendidikan->l_sma == 2026 ? 'selected' : '' }} value="2026"> 2026</option>
-                <option {{ $pendidikan->l_sma == 2027 ? 'selected' : '' }} value="2027"> 2027</option>
-                <option {{ $pendidikan->l_sma == 2028 ? 'selected' : '' }} value="2028"> 2028</option>
-                <option {{ $pendidikan->l_sma == 2029 ? 'selected' : '' }} value="2029"> 2029</option>
-                <option {{ $pendidikan->l_sma == 2030 ? 'selected' : '' }} value="2030"> 2030</option>
-            @endif
+            @php
+                $minTahun = (int)($setting->tahun_lulus_min ?? 2017);
+                $maxTahun = (int)($setting->tahun_lulus_max ?? 2030);
+                if ($minTahun > $maxTahun) {
+                    $tmp = $minTahun;
+                    $minTahun = $maxTahun;
+                    $maxTahun = $tmp;
+                }
+                $currentSelected = old('pendidikan.l_sma', $pendidikan ? $pendidikan->l_sma : 0);
+            @endphp
+            <option value="0" {{ (string)$currentSelected === '0' ? 'selected' : '' }}>Pilih Tahun Lulus SMA</option>
+            @for ($th = $minTahun; $th <= $maxTahun; $th++)
+                <option value="{{ $th }}" {{ (string)$currentSelected === (string)$th ? 'selected' : '' }}>{{ $th }}</option>
+            @endfor
         </select>
     </div>
     @if (env('PONPES'))
@@ -206,7 +201,8 @@
             @enderror
             <input type="text" style="text-transform: uppercase" @error('pendidikan.ponpes') autofocus @enderror
                 name="pendidikan[ponpes]" class="form-control validate-symbol"
-                value="{{ $pendidikan != null ? $pendidikan->ponpes : $pokok->ponpes }}">
+                value="{{ $pendidikan != null ? $pendidikan->ponpes : $pokok->ponpes }}"
+                placeholder="PP. TEBUIRENG">
         </div>
         <div class="col-lg-6 col-12 mt-2 col-md-6">
             <label>{{ $setting->label_kabupaten_ponpes }}</label>
@@ -218,7 +214,8 @@
             <input type="text" style="text-transform: uppercase"
                 @error('pendidikan.kabupaten_ponpes') autofocus @enderror name="pendidikan[kabupaten_ponpes]"
                 class="form-control validate-symbol"
-                value="{{ $pendidikan != null ? $pendidikan->kabupaten_ponpes : '' }}">
+                value="{{ $pendidikan != null ? $pendidikan->kabupaten_ponpes : '' }}"
+                placeholder="JOMBANG">
         </div>
         <div class="col-lg-12 col-12 mt-2 col-md-12">
             <label>{{ $setting->label_alamat_ponpes }}</label>
@@ -230,7 +227,8 @@
             <input type="text" style="text-transform: uppercase"
                 @error('pendidikan.alamat_ponpes') autofocus @enderror name="pendidikan[alamat_ponpes]"
                 class="form-control validate-symbol"
-                value="{{ $pendidikan != null ? $pendidikan->alamat_ponpes : '' }}">
+                value="{{ $pendidikan != null ? $pendidikan->alamat_ponpes : '' }}"
+                placeholder="JL. RAYA TEBUIRENG NO. 26">
         </div>
     @endif
 </div>

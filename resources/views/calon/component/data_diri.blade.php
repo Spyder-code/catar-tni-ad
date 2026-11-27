@@ -7,7 +7,8 @@
             </div>
         @enderror
         <input @error('calon.no_online') autofocus @enderror type="text" style="text-transform: uppercase"
-            name="calon[no_online]" class="form-control" readonly value="{{ $calon?->no_online ?: $pokok->no_online }}">
+            name="calon[no_online]" class="form-control" readonly value="{{ $calon?->no_online ?: $pokok->no_online }}"
+            placeholder="082.00001/BA">
     </div>
 </div>
 <div class="form-group row">
@@ -20,7 +21,7 @@
         @enderror
         <input @error('calon.nama') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[nama]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->nama }}">
+            value="{{ $pokok->nama }}" placeholder="AHMAD YANI">
     </div>
     <div class="col-sm">
         <label>No. Kartu Keluarga</label>
@@ -32,7 +33,8 @@
         <input @error('calon.no_kk') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[no_kk]" class="form-control" onkeypress="return this.value.length < 18;"
             oninput="if(this.value.length>=18) { this.value = this.value.slice(0,18); }"
-            value="{{ $calon != null ? $calon->no_kk : old('calon.no_kk') }}">
+            value="{{ $calon != null ? $calon->no_kk : old('calon.no_kk') }}"
+            placeholder="3516012304950001">
     </div>
     <div class="col-sm">
         <label>No KTP</label>
@@ -44,7 +46,8 @@
         <input @error('calon.ktp') autofocus @enderror type="number" name="calon[ktp]" class="form-control ktp"
             onkeypress="return this.value.length < 16;"
             oninput="if(this.value.length>=16) { this.value = this.value.slice(0,16); }"
-            value="{{ $calon != null ? $calon->ktp : old('calon.ktp') }}">
+            value="{{ $calon != null ? $calon->ktp : old('calon.ktp') }}"
+            placeholder="3516010101010001">
     </div>
 </div>
 <div class="form-group row">
@@ -57,7 +60,7 @@
         @enderror
         <input @error('calon.tem_lahir') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[tem_lahir]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->tem_lahir }}">
+            value="{{ $pokok->tem_lahir }}" placeholder="MOJOKERTO">
     </div>
     <div class="col-sm">
         <label>Tanggal lahir <small>(YYYY-MM-DD)</small></label>
@@ -68,7 +71,8 @@
         @enderror
         <input @error('calon.tgl_lahir') autofocus @enderror type="date" id="lhr" name="calon[tgl_lahir]"
             min="{{ $setting->tertua }}" max="{{ $setting->termuda }}" class="form-control"
-            value="{{ $calon != null ? $calon->tgl_lahir : old('calon.tgl_lahir') }}">
+            value="{{ $calon != null ? $calon->tgl_lahir : old('calon.tgl_lahir') }}"
+            placeholder="2005-08-17">
         @if ($setting->tertua && $setting->termuda)
             <small class="text-muted">
                 Tanggal lahir yang diterima:
@@ -80,7 +84,7 @@
     <div class="col-sm">
         <label>DIK</label>
         <input type="date" id="dik" name="calon[dik]" readonly class="form-control"
-            value="{{ $dik }}">
+            value="{{ $dik }}" placeholder="2024-01-15">
     </div>
 </div>
 @if ($setting->lihat_umur == 1)
@@ -89,31 +93,31 @@
             <label>Umur</label>
             <input type="text" style="text-transform: uppercase"
                 value="{{ $calon != null ? $calon->umr : old('calon.umr') }}" id="umr" name="calon[umr]" readonly
-                class="form-control">
+                class="form-control" placeholder="19 TAHUN">
         </div>
         <div class="col-4">
             <label>Hari</label>
             <input type="text" style="text-transform: uppercase" readonly
                 value="{{ $calon != null ? $calon->u_hri : old('calon.u_hri') }}" id="u_hri" name="calon[u_hri]"
-                class="form-control">
+                class="form-control" placeholder="15">
         </div>
         <div class="col-4">
             <label>Bulan</label>
             <input type="text" style="text-transform: uppercase" readonly
                 value="{{ $calon != null ? $calon->u_bln : old('calon.u_bln') }}" id="u_bln" name="calon[u_bln]"
-                class="form-control">
+                class="form-control" placeholder="6">
         </div>
         <div class="col-4">
             <label>Tahun</label>
             <input type="text" style="text-transform: uppercase" readonly
                 value="{{ $calon != null ? $calon->u_thn : old('calon.u_thn') }}" id="u_thn" name="calon[u_thn]"
-                class="form-control">
+                class="form-control" placeholder="19">
         </div>
         <div class="col-sm">
             <label>Keterangan Umur</label>
             <input type="text" style="text-transform: uppercase"
                 value="{{ $calon != null ? $calon->ket_umr : old('calon.ket_umr') }}" id="ket-umr" name="calon[ket_umr]"
-                readonly class="form-control">
+                readonly class="form-control" placeholder="Umur memenuhi persyaratan">
         </div>
     </div>
 @else
@@ -145,7 +149,7 @@
         @enderror
         <input @error('calon.suku') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[suku]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->suku }}">
+            value="{{ $pokok->suku }}" placeholder="JAWA">
     </div>
     <div class="col-sm">
         <label>Agama</label>
@@ -156,7 +160,7 @@
         @enderror
         <input @error('calon.agama') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[agama]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->agama }}">
+            value="{{ $pokok->agama }}" placeholder="ISLAM">
     </div>
 </div>
 <div class="form-group row">
@@ -169,7 +173,8 @@
         @enderror
         <input @error('calon.alamat') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[alamat]" class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->alamat : old('calon.alamat') }}">
+            value="{{ $calon != null ? $calon->alamat : old('calon.alamat') }}"
+            placeholder="JL. GAJAH MADA NO. 45">
     </div>
     <div class="col">
         <label>RT</label>
@@ -180,7 +185,8 @@
         @enderror
         <input type="number" onkeypress="return this.value.length < 3;"
             oninput="if(this.value.length>=3) { this.value = this.value.slice(0,3); }" name="calon[rt]"
-            class="form-control" value="{{ $calon != null ? $calon->rt : old('calon.rt') }}">
+            class="form-control" value="{{ $calon != null ? $calon->rt : old('calon.rt') }}"
+            placeholder="001">
     </div>
     <div class="col">
         <label>RW</label>
@@ -191,7 +197,8 @@
         @enderror
         <input type="number" onkeypress="return this.value.length < 3;"
             oninput="if(this.value.length>=3) { this.value = this.value.slice(0,3); }" name="calon[rw]"
-            class="form-control" value="{{ $calon != null ? $calon->rw : old('calon.rw') }}">
+            class="form-control" value="{{ $calon != null ? $calon->rw : old('calon.rw') }}"
+            placeholder="002">
     </div>
     <div class="col">
         <label>No rumah</label>
@@ -201,7 +208,8 @@
             </div>
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[no]" class="form-control"
-            value="{{ $calon != null ? $calon->no : old('calon.no') }}">
+            value="{{ $calon != null ? $calon->no : old('calon.no') }}"
+            placeholder="12A">
     </div>
 </div>
 <div class="form-group row">
@@ -214,7 +222,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[dsn]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->dsn : old('calon.dsn') }}">
+            value="{{ $calon != null ? $calon->dsn : old('calon.dsn') }}"
+            placeholder="DSN. KEDUNGKLINTER">
     </div>
     <div class="col-sm">
         <label>Desa</label>
@@ -225,7 +234,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[ds]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->ds : old('calon.ds') }}">
+            value="{{ $calon != null ? $calon->ds : old('calon.ds') }}"
+            placeholder="DS. KEDUNGMANGU">
     </div>
     <div class="col">
         <label>Kecamatan</label>
@@ -236,7 +246,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[kec]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->kec : old('calon.kec') }}">
+            value="{{ $calon != null ? $calon->kec : old('calon.kec') }}"
+            placeholder="KEC. PUNGGING">
     </div>
     <div class="col">
         <label>Kabupaten/Kota</label>
@@ -245,29 +256,33 @@
                 <strong class="text-danger small">Kabupaten/Kota tidak boleh kosong</strong>
             </div>
         @enderror
-        @if ($calon == null)
-            <select name="calon[kab]" class="form-select">
-                <option {{ old('calon.kab') == '' ? 'selected' : '' }} value=""></option>
-                <option {{ old('calon.kab') == 'Mojokerto' ? 'selected' : '' }} value="Mojokerto">Mojokerto</option>
-                <option {{ old('calon.kab') == 'Jombang' ? 'selected' : '' }} value="Jombang">Jombang</option>
-                <option {{ old('calon.kab') == 'Kediri' ? 'selected' : '' }} value="Kediri">Kediri</option>
-                <option {{ old('calon.kab') == 'Lamongan' ? 'selected' : '' }} value="Lamongan">Lamongan</option>
-                <option {{ old('calon.kab') == 'Tuban' ? 'selected' : '' }} value="Tuban">Tuban</option>
-                <option {{ old('calon.kab') == 'Bojonegoro' ? 'selected' : '' }} value="Bojonegoro">Bojonegoro</option>
-                <option {{ old('calon.kab') == 'Lainya' ? 'selected' : '' }} value="Lainya">Lainya</option>
-            </select>
-        @else
-            <select name="calon[kab]" class="form-select">
-                <option value=""></option>
-                <option {{ $calon->kab == 'Mojokerto' ? 'selected' : '' }} value="Mojokerto">Mojokerto</option>
-                <option {{ $calon->kab == 'Jombang' ? 'selected' : '' }} value="Jombang">Jombang</option>
-                <option {{ $calon->kab == 'Kediri' ? 'selected' : '' }} value="Kediri">Kediri</option>
-                <option {{ $calon->kab == 'Lamongan' ? 'selected' : '' }} value="Lamongan">Lamongan</option>
-                <option {{ $calon->kab == 'Tuban' ? 'selected' : '' }} value="Tuban">Tuban</option>
-                <option {{ $calon->kab == 'Bojonegoro' ? 'selected' : '' }} value="Bojonegoro">Bojonegoro</option>
-                <option {{ $calon->kab == 'Lainya' ? 'selected' : '' }} value="Lainya">Lainya</option>
-            </select>
-        @endif
+        @php
+            $daftarKab = [
+                'Kota Batu', 'Kota Blitar', 'Kota Kediri', 'Kota Madiun', 'Kota Malang',
+                'Kota Mojokerto', 'Kota Pasuruan', 'Kota Probolinggo', 'Kota Surabaya',
+                'Kabupaten Bangkalan', 'Kabupaten Banyuwangi', 'Kabupaten Blitar',
+                'Kabupaten Bojonegoro', 'Kabupaten Bondowoso', 'Kabupaten Gresik',
+                'Kabupaten Jember', 'Kabupaten Jombang', 'Kabupaten Kediri',
+                'Kabupaten Lamongan', 'Kabupaten Lumajang', 'Kabupaten Madiun',
+                'Kabupaten Magetan', 'Kabupaten Malang', 'Kabupaten Mojokerto',
+                'Kabupaten Nganjuk', 'Kabupaten Ngawi', 'Kabupaten Pacitan',
+                'Kabupaten Pamekasan', 'Kabupaten Pasuruan', 'Kabupaten Ponorogo',
+                'Kabupaten Probolinggo', 'Kabupaten Sampang', 'Kabupaten Sidoarjo',
+                'Kabupaten Situbondo', 'Kabupaten Sumenep', 'Kabupaten Trenggalek',
+                'Kabupaten Tuban', 'Kabupaten Tulungagung',
+            ];
+            $selectedKab = old('calon.kab', $calon?->kab);
+        @endphp
+        <select name="calon[kab]" id="select-kab" class="form-select select2">
+            <option value="">Pilih Kabupaten/Kota</option>
+            @foreach ($daftarKab as $item)
+                <option value="{{ $item }}" {{ $selectedKab == $item ? 'selected' : '' }}>{{ $item }}</option>
+            @endforeach
+            @if ($selectedKab && !in_array($selectedKab, $daftarKab))
+                <option value="{{ $selectedKab }}" selected>{{ $selectedKab }}</option>
+            @endif
+            <option value="Lainya" {{ $selectedKab == 'Lainya' || $selectedKab == 'Lainnya' ? 'selected' : '' }}>Lainya</option>
+        </select>
     </div>
 </div>
 <div class="form-group row">
@@ -280,7 +295,8 @@
         @enderror
         <input type="number" onkeypress="return this.value.length < 15;"
             oninput="if(this.value.length>=15) { this.value = this.value.slice(0,15); }" name="calon[telp]"
-            class="form-control" value="{{ $calon != null ? $calon->telp : old('calon.telp') }}">
+            class="form-control" value="{{ $calon != null ? $calon->telp : old('calon.telp') }}"
+            placeholder="081234567890">
     </div>
     <div class="col-sm">
         <label>Daftar ke</label>
@@ -290,7 +306,8 @@
             </div>
         @enderror
         <input type="number" name="calon[daftar_ke]" class="form-control"
-            value="{{ $calon != null ? $calon->daftar_ke : old('calon.daftar_ke') }}">
+            value="{{ $calon != null ? $calon->daftar_ke : old('calon.daftar_ke') }}"
+            placeholder="1">
     </div>
     <div class="col-sm">
         <label>Aspek tidak lulus</label>
@@ -301,7 +318,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[aspek_tl]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->aspek_tl : old('calon.aspek_tl') }}">
+            value="{{ $calon != null ? $calon->aspek_tl : old('calon.aspek_tl') }}"
+            placeholder="KESEHATAN (ATAU -)">
     </div>
     <div class="col-sm">
         <label>Keahlian</label>
@@ -312,7 +330,8 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="calon[keahlian]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->keahlian : old('calon.keahlian') }}">
+            value="{{ $calon != null ? $calon->keahlian : old('calon.keahlian') }}"
+            placeholder="KOMPUTER, BELADIRI">
     </div>
 </div>
 <div class="form-group row">
@@ -320,30 +339,35 @@
         <label>Prestasi Propinsi</label>
         <input type="text" style="text-transform: uppercase" name="calon[prestasi_provinsi]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->prestasi_provinsi : old('calon.prestasi_provinsi') }}">
+            value="{{ $calon != null ? $calon->prestasi_provinsi : old('calon.prestasi_provinsi') }}"
+            placeholder="JUARA 1 PENCAK SILAT">
     </div>
     <div class="col">
         <label>Prestasi Nasional</label>
         <input type="text" style="text-transform: uppercase" name="calon[prestasi_nasional]"
             class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->prestasi_nasional : old('calon.prestasi_nasional') }}">
+            value="{{ $calon != null ? $calon->prestasi_nasional : old('calon.prestasi_nasional') }}"
+            placeholder="JUARA 2 RENANG">
     </div>
 </div>
 <div class="form-group row">
     <div class="col-12 col-md-3">
         <label>Email</label>
         <input type="text" name="calon[email]" class="form-control"
-            value="{{ $calon != null ? $calon->email : old('calon.email') }}">
+            value="{{ $calon != null ? $calon->email : old('calon.email') }}"
+            placeholder="ahmadyani@gmail.com">
     </div>
     <div class="col-12 col-md-3">
         <label>Hobi</label>
         <input type="text" style="text-transform: uppercase" name="calon[hobi]"
-            class="form-control validate-symbol" value="{{ $calon != null ? $calon->hobi : old('calon.hobi') }}">
+            class="form-control validate-symbol" value="{{ $calon != null ? $calon->hobi : old('calon.hobi') }}"
+            placeholder="SEPAK BOLA">
     </div>
     <div class="col-12 col-md-6">
         <label>Motivasi Daftar</label>
         <input type="text" style="text-transform: uppercase" name="calon[motifasi]"
-            class="form-control validate-symbol" value="{{ $calon != null ? $calon->motifasi : old('calon.motifasi') }}">
+            class="form-control validate-symbol" value="{{ $calon != null ? $calon->motifasi : old('calon.motifasi') }}"
+            placeholder="MENGABDI KEPADA NEGARA DAN MENJADI PRAJURIT TNI AD">
     </div>
 </div>
 <div class="form-group row">
@@ -368,13 +392,15 @@
                 <label>Pernah kerja dimana</label>
                 <input type="text" style="text-transform: uppercase" name="calon[tempat_kerja]"
                     class="form-control validate-symbol"
-                    value="{{ $calon != null ? $calon->tempat_kerja : old('calon.tempat_kerja') }}">
+                    value="{{ $calon != null ? $calon->tempat_kerja : old('calon.tempat_kerja') }}"
+                    placeholder="PT. MAJU BERSAMA">
             </div>
             <div class="col-12 mb-2">
                 <label>Berapa lama kerja</label>
                 <input type="text" style="text-transform: uppercase" name="calon[lama_kerja]"
                     class="form-control validate-symbol"
-                    value="{{ $calon != null ? $calon->lama_kerja : old('calon.lama_kerja') }}">
+                    value="{{ $calon != null ? $calon->lama_kerja : old('calon.lama_kerja') }}"
+                    placeholder="1 TAHUN">
             </div>
         </div>
     </div>
