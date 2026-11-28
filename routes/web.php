@@ -46,6 +46,13 @@ Route::get('/home', function () {
     return view('layouts.user', compact('data'));
 })->middleware('visitor')->name('portal.home');
 
+Route::get('/pilih', function () {
+    // Halaman pilihan jalur pendaftaran (kartu jalur reguler & santri).
+    // Dipisah dari /home supaya / dan /home tetap halaman informasi.
+    $setting = Setting::find(1) ?? new Setting();
+    return view('home', compact('setting'));
+})->name('portal.pilih');
+
 Route::get('coba', function () {
     $data = Calon::find(4);
     dd($data->t2019);

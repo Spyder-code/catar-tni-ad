@@ -6,16 +6,17 @@ Untuk deployment Docker, jalankan `docker compose build` lalu `docker compose up
 
 Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 
-## Deployment produksi — ajenram82.my.id
+## Deployment produksi — ajenram82.my.id & ajenrem082.my.id
 
 - **Container**: `catar-tni-new` (image `catar-tni-new:latest`), hanya listen port 80 internal, join network eksternal `server_net`.
-- **Vhost nginx**: `/opt/server/infra/nginx/conf.d/catar-new.conf` → `ajenram82.my.id` + `www.ajenram82.my.id`, sertifikat `/etc/nginx/ssl/ajenram82.my.id/`. Upstream memakai `resolver 127.0.0.11` + variabel `$upstream_catar_new` supaya tidak 502 saat IP container berubah.
-- **Database**: `catar_new` di container `mysql` (mariadb 11.4), user `catar_user` — kredensial sama dengan proyek catar lama yang berjalan di `daftar.ajenram82.my.id`.
+- **Vhost nginx**: `/opt/server/infra/nginx/conf.d/catar-new.conf` → `ajenram82.my.id` + `www`, sertifikat `/etc/nginx/ssl/ajenram82.my.id/`; `/opt/server/infra/nginx/conf.d/catar-new-ajenrem.conf` → `ajenrem082.my.id` + `www`, sertifikat `/etc/nginx/ssl/ajenrem082.my.id/` (Let's Encrypt, SAN apex + www). Upstream memakai `resolver 127.0.0.11` + variabel `$upstream_*` supaya tidak 502 saat IP container berubah.
+- **Database**: `catar_new` di container `mysql` (mariadb 11.4), user `catar_user` — kredensial sama dengan proyek catar lama yang berjalan di `daftar.ajenram82.my.id`. `ajenrem082` tidak ter-map di `SetTenantDatabase` sehingga otomatis memakai `DB_DATABASE` (`catar_new`).
 - **Migrasi & storage link otomatis** saat container start: `php artisan migrate --force` dan `php artisan storage:link` ada di `entrypoint` (idempoten, aman untuk restart).
 - **Pemetaan tenant**: `app/Http/Middleware/SetTenantDatabase.php` memilih database berdasarkan subdomain; host yang tidak ter-map memakai `DB_DATABASE` dari `.env`.
 - **Source di-bake ke image** (tanpa bind mount) → setiap perubahan kode wajib `docker compose build` lalu `docker compose up -d`.
 - **TrustProxies** di-set `*` karena aplikasi hanya dijangkau lewat nginx dan tidak mem-publish port ke host.
-- **Rute publik**: `/` tidak lagi merender landing page; langsung `302` ke `/home` (query string seperti `utm_*` ikut diteruskan). `/home` adalah portal informasi (`layouts.user`) dan tetap toleran terhadap tabel `settings` yang masih kosong.
+- **Rute publik**: `/` → `302` ke `/home` (query string seperti `utm_*` ikut diteruskan), sehingga `/` dan `/home` sama-sama menampilkan **halaman informasi**. `/home` merender `resources/views/layouts/user.blade.php` (layout `layouts.app`): heading_1/heading_2, slider dokumentasi, kotak "Pengumuman & Petunjuk" dari `settings.content`, dan tetap toleran saat tabel `settings` masih kosong. Pilihan jalur pendaftaran dipisah ke `/pilih` (`resources/views/home.blade.php`).
+- **Catatan riwayat**: `resources/views/layouts/user.blade.php` sempat hilang karena tertimpa merge commit `c480d38` (merge `d48b997` + `1f03db7`), sehingga `/home` 500 `View [layouts.user] not found`. File sudah di-restore dari `d48b997` — jangan dihapus dari tree saat merge berikutnya.
 - **Domain lama**: `ajenram82.my.id` sebelumnya dipakai vhost `sipendaf.conf` (container-nya sudah tidak ada). File di-disable menjadi `sipendaf.conf.disabled` di direktori conf.d nginx.
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
