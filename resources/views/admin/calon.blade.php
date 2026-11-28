@@ -25,8 +25,8 @@
     .pokok-table th, .pokok-table td { white-space: nowrap; padding: .75rem .95rem; border-bottom: 1.5px solid #cbd5e1; vertical-align: middle; }
     .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #1e293b; color: #ffffff; font-size: 15px; font-weight: 800; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
     .pokok-table tbody td { background: #fff; color: #0f172a; font-weight: 600; }
+    .pokok-table .pokok-no { width: 55px; min-width: 55px; max-width: 55px; text-align: center; }
     .pokok-table .calon-check { width: 45px; min-width: 45px; text-align: center; }
-    .pokok-table .pokok-id { width: 65px; min-width: 65px; max-width: 65px; }
     .pokok-table .pokok-no-animo { width: 190px; min-width: 190px; max-width: 190px; }
     .pokok-table .pokok-nama { width: 250px; min-width: 250px; max-width: 250px; }
     .pokok-table-note { color: #0f172a; font-size: 13.5px; font-weight: 700; margin: .45rem 0 0; }
@@ -152,13 +152,8 @@
                 <table class="pokok-table">
                     <thead>
                         <tr>
+                            <th class="pokok-no">No</th>
                             <th class="calon-check"><input type="checkbox" id="check-all" style="height: 18px; width: 18px"></th>
-                            <th class="pokok-id">
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'id', 'direction' => ($sort === 'id' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan ID">
-                                    <span>ID</span>
-                                    <span class="sort-icon text-muted">@if ($sort === 'id'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
-                                </a>
-                            </th>
                             <th class="pokok-no-animo">
                                 <a href="{{ request()->fullUrlWithQuery(['sort' => 'no_animo', 'direction' => ($sort === 'no_animo' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan No animo">
                                     <span>No animo</span>
@@ -201,10 +196,10 @@
                     <tbody>
                         @forelse ($data as $item)
                         <tr>
+                            <td class="pokok-no">{{ ($data->firstItem() ?? 1) + $loop->index }}</td>
                             <td class="calon-check">
                                 <input type="checkbox" name="calon[]" value="{{ $item->id }}" style="height: 18px; width: 18px" class="form-check calon-item">
                             </td>
-                            <td class="pokok-id">{{ $item->id }}</td>
                             <td class="pokok-no-animo" title="{{ $item->no_animo }}">{{ $item->no_animo ?? '-' }}</td>
                             <td class="pokok-no-animo">{{ $item->no_online ?: '-' }}</td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>

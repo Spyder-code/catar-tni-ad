@@ -158,9 +158,11 @@
 
         .sig-left {
             text-align: left;
+            min-width: 0;
         }
 
         .sig-center {
+            flex: 0 0 3.2cm;
             display: flex;
             justify-content: center;
         }
@@ -168,6 +170,7 @@
         .sig-right {
             text-align: center;
             line-height: 1.3;
+            min-width: 0;
         }
 
         .sig-space {
@@ -181,6 +184,7 @@
 
         .sig-nrp {
             font-weight: normal;
+            white-space: nowrap;
         }
 
         .photo-box {
@@ -313,8 +317,18 @@
 
         // 9. Petugas Pendaftaran
         $petugasNama = $petugas->name ?? 'Eko Rudy Ardianto';
-        if (!empty($petugas?->nrp)) {
-            $petugasNrp = (str_contains($petugas->name, 'Sertu') ? '' : 'Sertu ') . 'NRP ' . $petugas->nrp;
+        if ($petugas) {
+            $pangkat = trim((string) ($petugas->pangkat ?? ''));
+            $nrp = trim((string) ($petugas->nrp ?? ''));
+            if ($pangkat !== '' && $nrp !== '') {
+                $petugasNrp = $pangkat . ' NRP ' . $nrp;
+            } elseif ($nrp !== '') {
+                $petugasNrp = 'NRP ' . $nrp;
+            } elseif ($pangkat !== '') {
+                $petugasNrp = $pangkat;
+            } else {
+                $petugasNrp = '';
+            }
         } else {
             $petugasNrp = 'Sertu NRP 31081739430988';
         }
@@ -487,7 +501,9 @@
                 <div>Petugas Pendaftaran,</div>
                 <div class="sig-space"></div>
                 <div class="sig-name">{{ $petugasNama }}</div>
-                <div class="sig-nrp">{{ $petugasNrp }}</div>
+                @if ($petugasNrp !== '')
+                    <div class="sig-nrp">{{ $petugasNrp }}</div>
+                @endif
             </div>
         </div>
 

@@ -117,6 +117,9 @@ class HasilValidasiTest extends TestCase
         $this->actingAs($admin1);
         $resAdmin1 = $this->get(route('calon.hasilValidasi'));
         $resAdmin1->assertOk();
+        $resAdmin1->assertSee('<th class="pokok-no">No</th>', false);
+        $resAdmin1->assertDontSee('<th class="pokok-id">', false);
+        $resAdmin1->assertDontSee('<span>ID</span>', false);
         $resAdmin1->assertSee('Calon Bintara Admin 1');
         $resAdmin1->assertSee('Calon Tamtama Admin 1');
         $resAdmin1->assertDontSee('Calon Bintara Admin 2');

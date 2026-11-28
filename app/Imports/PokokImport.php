@@ -2,26 +2,41 @@
 
 namespace App\Imports;
 
+use App\Models\Calon;
 use App\Models\Pokok;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithStartRow;
 
 class PokokImport implements ToModel, WithStartRow
 {
     /**
-     * Cache existing / seen no_animo keys.
+     * Cache existing no_animo keys mapped to DB row id (int) or true (new row in current batch).
      *
-     * @var array<string, bool>|null
+     * @var array<string, int|bool>|null
      */
     protected ?array $existingAnimo = null;
 
     /**
-     * Cache existing / seen no_online keys.
+     * Cache existing / seen no_online keys mapped to DB row id (int) or true (new row in current batch).
      *
-     * @var array<string, bool>|null
+     * @var array<string, int|bool>|null
      */
     protected ?array $existingOnline = null;
+
+    /**
+     * Cache no_animo keys already processed in the current import file.
+     *
+     * @var array<string, bool>
+     */
+    protected array $processedAnimo = [];
+
+    protected int $createdCount = 0;
+
+    protected int $updatedCount = 0;
+
+    protected int $skippedCount = 0;
 
     /**
      * Inisialisasi daftar kunci no_animo dan no_online yang sudah ada di database.
@@ -36,27 +51,34 @@ class PokokImport implements ToModel, WithStartRow
         $this->existingOnline = [];
 
         try {
-            $animoList = Pokok::whereNotNull('no_animo')
-                ->where('no_animo', '!=', '')
-                ->pluck('no_animo')
-                ->all();
+            $rows = Pokok::query()
+                ->select(['id', 'no_animo', 'no_online'])
+                ->orderBy('id')
+                ->get();
 
-            foreach ($animoList as $animo) {
-                $clean = strtoupper(trim((string) $animo));
-                if ($clean !== '') {
-                    $this->existingAnimo[$clean] = true;
+            foreach ($rows as $row) {
+                $animoKey = $this->normalizeKey($row->no_animo);
+                if ($animoKey !== '' && !isset($this->existingAnimo[$animoKey])) {
+                    $this->existingAnimo[$animoKey] = (int) $row->id;
+                }
+
+                $onlineKey = $this->normalizeKey($row->no_online);
+                if ($onlineKey !== '' && !isset($this->existingOnline[$onlineKey])) {
+                    $this->existingOnline[$onlineKey] = (int) $row->id;
                 }
             }
 
-            $onlineList = Pokok::whereNotNull('no_online')
-                ->where('no_online', '!=', '')
-                ->pluck('no_online')
-                ->all();
+            if (Schema::hasTable('calon')) {
+                $calonRows = Calon::query()
+                    ->select(['id', 'no_online'])
+                    ->whereNotNull('no_online')
+                    ->get();
 
-            foreach ($onlineList as $online) {
-                $clean = strtoupper(trim((string) $online));
-                if ($clean !== '') {
-                    $this->existingOnline[$clean] = true;
+                foreach ($calonRows as $calonRow) {
+                    $onlineKey = $this->normalizeKey($calonRow->no_online);
+                    if ($onlineKey !== '' && !isset($this->existingOnline[$onlineKey])) {
+                        $this->existingOnline[$onlineKey] = (int) $calonRow->id;
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -64,33 +86,153 @@ class PokokImport implements ToModel, WithStartRow
         }
     }
 
+    protected function normalizeCell(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim((string) $value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    protected function normalizeKey(mixed $value): string
+    {
+        $normalized = $this->normalizeCell($value);
+
+        return $normalized === null ? '' : strtoupper($normalized);
+    }
+
+    protected function hasOnlineConflict(?string $noOnline, ?int $ignoreId = null): bool
+    {
+        $onlineKey = $this->normalizeKey($noOnline);
+        if ($onlineKey === '') {
+            return false;
+        }
+
+        if (isset($this->existingOnline[$onlineKey]) && ($ignoreId === null || $this->existingOnline[$onlineKey] !== $ignoreId)) {
+            return true;
+        }
+
+        try {
+            $pokokQuery = Pokok::query()->where('no_online', $noOnline);
+            if ($ignoreId !== null) {
+                $pokokQuery->where('id', '!=', $ignoreId);
+            }
+            if ($pokokQuery->exists()) {
+                return true;
+            }
+
+            if (Schema::hasTable('calon')) {
+                $calonQuery = Calon::query()->where('no_online', $noOnline);
+                if ($ignoreId !== null) {
+                    $calonQuery->where('id', '!=', $ignoreId);
+                }
+                if ($calonQuery->exists()) {
+                    return true;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Abaikan jika DB tidak tersedia
+        }
+
+        return false;
+    }
+
+    protected function updateExistingPokok(int $existingId, ?string $noOnline, ?string $status, ?string $tanggalValidasi): void
+    {
+        if ($this->hasOnlineConflict($noOnline, $existingId)) {
+            $this->skippedCount++;
+            return;
+        }
+
+        $pokok = Pokok::find($existingId);
+        if ($pokok === null) {
+            $this->skippedCount++;
+            return;
+        }
+
+        $oldOnlineKey = $this->normalizeKey($pokok->no_online);
+        if ($oldOnlineKey !== '' && ($this->existingOnline[$oldOnlineKey] ?? null) === $existingId) {
+            unset($this->existingOnline[$oldOnlineKey]);
+        }
+
+        $pokok->update([
+            'no_online' => $noOnline,
+            'tanggal_validasi' => $tanggalValidasi,
+            'status' => $status,
+        ]);
+
+        $newOnlineKey = $this->normalizeKey($noOnline);
+        if ($newOnlineKey !== '') {
+            $this->existingOnline[$newOnlineKey] = $existingId;
+        }
+
+        $this->updatedCount++;
+    }
+
+    public function getCreatedCount(): int
+    {
+        return $this->createdCount;
+    }
+
+    public function getUpdatedCount(): int
+    {
+        return $this->updatedCount;
+    }
+
+    public function getSkippedCount(): int
+    {
+        return $this->skippedCount;
+    }
+
     public function model(array $row): Model|array|null
     {
-        $noAnimo = trim((string) ($row[1] ?? ''));
-        $noOnline = trim((string) ($row[2] ?? ''));
+        $noAnimo = $this->normalizeCell($row[1] ?? null);
+        $noOnline = $this->normalizeCell($row[2] ?? null);
 
         // Jika kunci no_animo dan no_online sama-sama kosong, skip baris.
-        if ($noAnimo === '' && $noOnline === '') {
+        if ($noAnimo === null && $noOnline === null) {
+            $this->skippedCount++;
             return null;
         }
 
         $this->initExistingKeys();
 
-        $animoKey = strtoupper($noAnimo);
-        $onlineKey = strtoupper($noOnline);
+        $animoKey = $this->normalizeKey($noAnimo);
+        $onlineKey = $this->normalizeKey($noOnline);
 
-        // Jika no_animo atau no_online sudah ada di database atau sudah diproses sebelumnya, skip.
-        if ($animoKey !== '' && isset($this->existingAnimo[$animoKey])) {
+        // Jika no_animo sudah diproses pada file import yang sama, skip baris duplikat.
+        if ($animoKey !== '' && isset($this->processedAnimo[$animoKey])) {
+            $this->skippedCount++;
             return null;
         }
 
-        if ($onlineKey !== '' && isset($this->existingOnline[$onlineKey])) {
+        // Jika no_animo ditemukan di database, update no_online (no validasi),
+        // tanggal_validasi, dan status sesuai data upload Excel.
+        if ($animoKey !== '' && isset($this->existingAnimo[$animoKey]) && is_int($this->existingAnimo[$animoKey])) {
+            $this->processedAnimo[$animoKey] = true;
+            $this->updateExistingPokok(
+                $this->existingAnimo[$animoKey],
+                $noOnline,
+                $this->normalizeCell($row[28] ?? null),
+                $this->normalizeCell($row[29] ?? null)
+            );
+
+            return null;
+        }
+
+        // Jika no_online sudah ada di database atau sudah diproses sebelumnya, skip.
+        if ($this->hasOnlineConflict($noOnline)) {
+            $this->skippedCount++;
             return null;
         }
 
         // Tandai kunci sebagai sudah diproses agar baris duplikat di file yang sama juga diskip.
         if ($animoKey !== '') {
             $this->existingAnimo[$animoKey] = true;
+            $this->processedAnimo[$animoKey] = true;
         }
         if ($onlineKey !== '') {
             $this->existingOnline[$onlineKey] = true;
@@ -130,11 +272,10 @@ class PokokImport implements ToModel, WithStartRow
 
         $attributes = [];
         foreach ($columns as $column => $index) {
-            $value = $row[$index] ?? null;
-            $attributes[$column] = $value === null || trim((string) $value) === ''
-                ? null
-                : trim((string) $value);
+            $attributes[$column] = $this->normalizeCell($row[$index] ?? null);
         }
+
+        $this->createdCount++;
 
         return new Pokok($attributes);
     }

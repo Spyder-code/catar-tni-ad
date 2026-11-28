@@ -86,6 +86,11 @@ class CalonAdminKodimTest extends TestCase
         $response->assertSee('Calon Jombang');
         $response->assertSee('Calon Bojonegoro');
 
+        // Table has row number column on the far left and no ID column
+        $response->assertSee('<th class="pokok-no">No</th>', false);
+        $response->assertDontSee('<th class="pokok-id">', false);
+        $response->assertDontSee('<span>ID</span>', false);
+
         // Column has "No animo" and animo values
         $response->assertSee('No animo');
         $response->assertSee('ANIMO-0814');

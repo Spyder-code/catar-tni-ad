@@ -47,40 +47,48 @@ class CalonVerificationController extends Controller
         $this->authorizeCalon($request, $calon);
         $assignedNumber = null;
         $alreadyValidated = false;
-        $type = null;
 
-        DB::transaction(function () use ($request, $calon, &$assignedNumber, &$alreadyValidated, &$type) {
-            $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
-            $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
-            $this->save($request, $calon);
-            $type = strtoupper((string) $pokok->jenis_pendaftaran) === 'CATA' || str_starts_with(strtoupper((string) $pokok->no_animo), 'TA') ? 'TA' : 'BA';
+        $pokokMeta = Pokok::select(['id', 'jenis_pendaftaran', 'no_animo'])->findOrFail($calon->id);
+        $type = $this->resolveValidationType($pokokMeta);
 
-            if ($calon->no_online && preg_match('~^082\.\d{5}/(?:BA|TA)$~', $calon->no_online)) {
-                $assignedNumber = $calon->no_online;
-                $alreadyValidated = true;
-                $now = now();
-                $pokok->update([
-                    'no_online' => $calon->no_online,
-                    'tanggal_validasi' => $pokok->tanggal_validasi ?: $now->format('d-m-Y'),
-                    'validated_by' => $calon->validated_by ?: $request->user()->id,
-                    'validated_at' => $calon->validated_at ?: $now,
-                ]);
-                if (!$calon->validated_by) {
-                    $calon->update([
-                        'validated_by' => $request->user()->id,
-                        'validated_at' => $now,
-                    ]);
-                }
-                return;
-            }
+        DB::transaction(function () use ($request, $calon, $type, &$assignedNumber, &$alreadyValidated) {
+            // Kunci counter terlebih dahulu sebelum membaca/menulis tabel calon & pokok
+            // agar validasi bersamaan untuk tipe yang sama terurut tanpa snapshot basi.
             $counter = DB::table('validation_counters')->where('type', $type)->lockForUpdate()->first();
             if (!$counter) {
                 throw ValidationException::withMessages(['calon.no_online' => 'Counter validasi belum tersedia. Jalankan migrasi database.']);
             }
-            $existing = DB::table('pokok')->where('no_online', 'like', '082.%/' . $type)->pluck('no_online')
-                ->merge(DB::table('calon')->where('no_online', 'like', '082.%/' . $type)->pluck('no_online'));
-            $used = $existing->filter(fn ($number) => preg_match('~^082\.(\d{5})/' . $type . '$~', $number))
-                ->mapWithKeys(fn ($number) => [(int) substr($number, 4, 5) => true]);
+
+            $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
+            $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
+            $this->save($request, $calon);
+
+            $existingNumber = $this->resolveExistingValidationNumber($calon, $pokok);
+            if ($existingNumber !== null) {
+                $assignedNumber = $existingNumber;
+                $alreadyValidated = true;
+                $now = now();
+                $pokok->update([
+                    'no_online' => $existingNumber,
+                    'tanggal_validasi' => $pokok->tanggal_validasi ?: $now->format('d-m-Y'),
+                    'validated_by' => $pokok->validated_by ?: ($calon->validated_by ?: $request->user()->id),
+                    'validated_at' => $pokok->validated_at ?: ($calon->validated_at ?: $now),
+                ]);
+                $calon->update([
+                    'no_online' => $existingNumber,
+                    'validated_by' => $calon->validated_by ?: $request->user()->id,
+                    'validated_at' => $calon->validated_at ?: $now,
+                ]);
+                return;
+            }
+
+            // Gunakan lockForUpdate() pada pembacaan existing agar InnoDB melakukan current read
+            // (bukan snapshot REPEATABLE READ) sehingga nomor yang baru dikomit tidak terpakai ulang.
+            $existing = DB::table('pokok')->where('no_online', 'like', '082.%/' . $type)->lockForUpdate()->pluck('no_online')
+                ->merge(DB::table('calon')->where('no_online', 'like', '082.%/' . $type)->lockForUpdate()->pluck('no_online'));
+            $used = $existing->filter(fn ($number) => preg_match('~^082\.(\d{5})/' . $type . '$~', (string) $number))
+                ->mapWithKeys(fn ($number) => [(int) substr((string) $number, 4, 5) => true]);
+
             $next = 1;
             while ($used->has($next) && $next <= 99999) {
                 $next++;
@@ -136,13 +144,17 @@ class CalonVerificationController extends Controller
             return redirect()->back(fallback: route('calon'))->with('danger', 'Batas waktu pembatalan validasi telah berakhir.');
         }
 
-        DB::transaction(function () use ($calon) {
+        $type = $this->resolveValidationType($calon->pokok ?? Pokok::find($calon->id));
+
+        DB::transaction(function () use ($calon, $type) {
+            // Samakan urutan penguncian dengan submit() (validation_counters -> calon -> pokok)
+            // untuk mencegah deadlock saat submit() dan cancel() berjalan bersamaan.
+            DB::table('validation_counters')->where('type', $type)->lockForUpdate()->first();
             $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
             $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
-            if (!preg_match('~^082\.\d{5}/(BA|TA)$~', (string) $calon->no_online, $matches)) {
+            if (!preg_match('~^082\.\d{5}/(BA|TA)$~', (string) $calon->no_online)) {
                 throw ValidationException::withMessages(['persetujuan' => 'Calon ini belum memiliki nomor validasi.']);
             }
-            DB::table('validation_counters')->where('type', $matches[1])->lockForUpdate()->first();
             $calon->update([
                 'no_online' => null,
                 'validated_by' => null,
@@ -157,6 +169,37 @@ class CalonVerificationController extends Controller
         }, 5);
 
         return redirect()->back(fallback: route('calon'))->with('success', 'Validasi dibatalkan. Calon perlu diverifikasi kembali.');
+    }
+
+    private function resolveValidationType(?Pokok $pokok): string
+    {
+        if (!$pokok) {
+            return 'BA';
+        }
+
+        return strtoupper((string) $pokok->jenis_pendaftaran) === 'CATA'
+            || str_starts_with(strtoupper((string) $pokok->no_animo), 'TA')
+            ? 'TA'
+            : 'BA';
+    }
+
+    private function resolveExistingValidationNumber(Calon $calon, Pokok $pokok): ?string
+    {
+        if ($calon->no_online && preg_match('~^082\.\d{5}/(?:BA|TA)$~', $calon->no_online)) {
+            return $calon->no_online;
+        }
+
+        if ($pokok->no_online && preg_match('~^082\.\d{5}/(?:BA|TA)$~', $pokok->no_online)) {
+            $conflictInCalon = Calon::where('no_online', $pokok->no_online)
+                ->where('id', '!=', $calon->id)
+                ->exists();
+
+            if (!$conflictInCalon) {
+                return $pokok->no_online;
+            }
+        }
+
+        return null;
     }
 
     private function save(CalonRequest $request, Calon $calon): void

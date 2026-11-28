@@ -22,6 +22,7 @@ class AdminManagementTest extends TestCase
         (new \CreatePokoksTable)->up();
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
         (require database_path('migrations/2026_11_14_000002_add_nrp_to_users.php'))->up();
+        (require database_path('migrations/2026_11_28_000001_add_pangkat_to_users.php'))->up();
         require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
         (new \CreateSettingsTable)->up();
         require_once database_path('migrations/2021_06_05_022920_create_visitors_table.php');
@@ -75,7 +76,9 @@ class AdminManagementTest extends TestCase
         $first = $this->adminData('first', '1');
         $this->post(route('admin-management.store'), $first)->assertRedirect(route('admin-management.index'));
         $this->assertTrue(User::where('username', 'first')->first()->isPenanggungJawab());
+        $this->assertSame('Serka', User::where('username', 'first')->first()->pangkat);
         $this->assertSame('12345678', User::where('username', 'first')->first()->nrp);
+        $this->get(route('admin-management.index'))->assertOk()->assertSee('Pangkat')->assertSee('Serka');
 
         $second = $this->adminData('second', '1');
         $this->post(route('admin-management.store'), $second)->assertRedirect(route('admin-management.index'));
@@ -98,22 +101,29 @@ class AdminManagementTest extends TestCase
         unset($missingNrp['nrp']);
         $this->post(route('admin-management.store'), $missingNrp)->assertSessionHasErrors('nrp');
 
+        $missingPangkat = $this->adminData('missingpangkat', '1');
+        unset($missingPangkat['pangkat']);
+        $this->post(route('admin-management.store'), $missingPangkat)->assertSessionHasErrors('pangkat');
+
         $optionalNrp = $this->adminData('optional', '0');
-        unset($optionalNrp['nrp']);
+        unset($optionalNrp['nrp'], $optionalNrp['pangkat']);
         $this->post(route('admin-management.store'), $optionalNrp)
             ->assertRedirect(route('admin-management.index'));
         $admin = User::where('username', 'optional')->firstOrFail();
         $this->assertNull($admin->nrp);
+        $this->assertNull($admin->pangkat);
 
         $update = $this->adminData('optional', '1');
-        unset($update['nrp']);
-        $this->put(route('admin-management.update', $admin), $update)->assertSessionHasErrors('nrp');
+        unset($update['nrp'], $update['pangkat']);
+        $this->put(route('admin-management.update', $admin), $update)->assertSessionHasErrors(['nrp', 'pangkat']);
         $this->assertFalse($admin->fresh()->isPenanggungJawab());
 
+        $update['pangkat'] = 'Kapten';
         $update['nrp'] = '00987654';
         $this->put(route('admin-management.update', $admin), $update)
             ->assertRedirect(route('admin-management.index'));
         $this->assertTrue($admin->fresh()->isPenanggungJawab());
+        $this->assertSame('Kapten', $admin->fresh()->pangkat);
         $this->assertSame('00987654', $admin->fresh()->nrp);
     }
 
@@ -186,6 +196,7 @@ class AdminManagementTest extends TestCase
             'email' => $username . '@example.test', 'kodim' => $kodim,
             'password' => 'password123', 'password_confirmation' => 'password123',
             'penanggung_jawab' => $signer,
+            'pangkat' => 'Serka',
             'nrp' => '12345678',
         ];
     }

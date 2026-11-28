@@ -33,10 +33,6 @@
                         <input id="new-email" type="email" name="email" class="form-control form-control-sm" value="{{ old('email') }}" required>
                     </div>
                     <div class="col-12 col-md-3">
-                        <label for="new-nrp" class="pokok-filter-label">NRP <small class="text-muted fw-bold">(Wajib jika PJ)</small></label>
-                        <input id="new-nrp" name="nrp" class="form-control form-control-sm" value="{{ old('nrp') }}" maxlength="50" data-nrp>
-                    </div>
-                    <div class="col-12 col-md-3">
                         <label for="new-kodim" class="pokok-filter-label">Kodim</label>
                         <select id="new-kodim" name="kodim" class="form-control form-control-sm" required>
                             <option value="">Pilih Kodim</option>
@@ -46,6 +42,14 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-3">
+                        <label for="new-pangkat" class="pokok-filter-label">Pangkat <small class="text-muted fw-bold">(Wajib jika PJ)</small></label>
+                        <input id="new-pangkat" name="pangkat" class="form-control form-control-sm" value="{{ old('pangkat') }}" maxlength="50" placeholder="Contoh: Sertu" data-pj-required>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label for="new-nrp" class="pokok-filter-label">NRP <small class="text-muted fw-bold">(Wajib jika PJ)</small></label>
+                        <input id="new-nrp" name="nrp" class="form-control form-control-sm" value="{{ old('nrp') }}" maxlength="50" data-nrp data-pj-required>
+                    </div>
+                    <div class="col-12 col-md-3">
                         <label for="new-password" class="pokok-filter-label">Password</label>
                         <input id="new-password" type="password" name="password" class="form-control form-control-sm" minlength="8" required>
                     </div>
@@ -53,7 +57,7 @@
                         <label for="new-password-confirmation" class="pokok-filter-label">Konfirmasi Password</label>
                         <input id="new-password-confirmation" type="password" name="password_confirmation" class="form-control form-control-sm" minlength="8" required>
                     </div>
-                    <div class="col-12 col-md-3">
+                    <div class="col-12">
                         <label class="pokok-filter-label">Penanggung Jawab / TTD</label>
                         <div class="d-flex align-items-center gap-3 pt-1">
                             <label class="mb-0 fw-bold" style="font-size: 13.5px;"><input type="radio" name="penanggung_jawab" value="1" @checked(old('penanggung_jawab') === '1') required> Ya</label>
@@ -77,6 +81,7 @@
                     <th>Nama</th>
                     <th>Username</th>
                     <th>Email</th>
+                    <th>Pangkat</th>
                     <th>NRP</th>
                     <th>Kodim</th>
                     <th>Penanggung jawab / TTD</th>
@@ -89,6 +94,7 @@
                     <td><strong>{{ $admin->name }}</strong></td>
                     <td>{{ $admin->username }}</td>
                     <td>{{ $admin->email }}</td>
+                    <td>{{ $admin->pangkat ?: '—' }}</td>
                     <td><code>{{ $admin->nrp ?: '—' }}</code></td>
                     <td><span class="badge bg-secondary">{{ $admin->kodim }}</span></td>
                     <td>
@@ -106,16 +112,17 @@
                         </form>
                     </td>
                 </tr>
-                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="7">
+                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="8">
                     <form action="{{ route('admin-management.update', $admin) }}" method="post" class="p-3 border rounded bg-light" data-nrp-form>
                         @csrf @method('PUT')
                         <div class="row g-2">
                             <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="name-{{ $admin->id }}">Nama</label><input class="form-control form-control-sm" id="name-{{ $admin->id }}" name="name" value="{{ $admin->name }}" required></div>
                             <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="username-{{ $admin->id }}">Username</label><input class="form-control form-control-sm" id="username-{{ $admin->id }}" name="username" value="{{ $admin->username }}" required></div>
                             <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="email-{{ $admin->id }}">Email</label><input class="form-control form-control-sm" type="email" id="email-{{ $admin->id }}" name="email" value="{{ $admin->email }}" required></div>
-                            <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="nrp-{{ $admin->id }}">NRP</label><input class="form-control form-control-sm" id="nrp-{{ $admin->id }}" name="nrp" value="{{ $admin->nrp }}" maxlength="50" data-nrp><div class="form-text mt-0">Wajib jika PJ.</div></div>
-                            <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="kodim-{{ $admin->id }}">Kodim</label><select class="form-control form-control-sm" id="kodim-{{ $admin->id }}" name="kodim" required>@foreach ($kodims as $kodim)<option value="{{ $kodim }}" @selected($admin->kodim === $kodim)>{{ $kodim }}</option>@endforeach</select></div>
-                            <div class="col-md-4 mb-2"><label class="pokok-filter-label" for="password-{{ $admin->id }}">Password baru (opsional)</label><input class="form-control form-control-sm" type="password" id="password-{{ $admin->id }}" name="password" minlength="8" placeholder="Kosongkan jika tetap"></div>
+                            <div class="col-md-3 mb-2"><label class="pokok-filter-label" for="pangkat-{{ $admin->id }}">Pangkat</label><input class="form-control form-control-sm" id="pangkat-{{ $admin->id }}" name="pangkat" value="{{ $admin->pangkat }}" maxlength="50" placeholder="Contoh: Sertu" data-pj-required><div class="form-text mt-0">Wajib jika PJ.</div></div>
+                            <div class="col-md-3 mb-2"><label class="pokok-filter-label" for="nrp-{{ $admin->id }}">NRP</label><input class="form-control form-control-sm" id="nrp-{{ $admin->id }}" name="nrp" value="{{ $admin->nrp }}" maxlength="50" data-nrp data-pj-required><div class="form-text mt-0">Wajib jika PJ.</div></div>
+                            <div class="col-md-3 mb-2"><label class="pokok-filter-label" for="kodim-{{ $admin->id }}">Kodim</label><select class="form-control form-control-sm" id="kodim-{{ $admin->id }}" name="kodim" required>@foreach ($kodims as $kodim)<option value="{{ $kodim }}" @selected($admin->kodim === $kodim)>{{ $kodim }}</option>@endforeach</select></div>
+                            <div class="col-md-3 mb-2"><label class="pokok-filter-label" for="password-{{ $admin->id }}">Password baru (opsional)</label><input class="form-control form-control-sm" type="password" id="password-{{ $admin->id }}" name="password" minlength="8" placeholder="Kosongkan jika tetap"></div>
                         </div>
                         <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                             <div class="d-flex align-items-center gap-3">
@@ -128,7 +135,7 @@
                     </form>
                 </td></tr>
             @empty
-                <tr><td colspan="7" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
+                <tr><td colspan="8" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
             @endforelse
             </tbody>
         </table></div>
@@ -138,10 +145,13 @@
 @section('script')
 <script>
     document.querySelectorAll('[data-nrp-form]').forEach(function (form) {
-        var nrp = form.querySelector('[data-nrp]');
+        var requiredFields = form.querySelectorAll('[data-nrp], [data-pj-required]');
         function updateRequirement() {
             var selected = form.querySelector('input[name="penanggung_jawab"]:checked');
-            nrp.required = selected && selected.value === '1';
+            var isPj = !!(selected && selected.value === '1');
+            requiredFields.forEach(function (field) {
+                field.required = isPj;
+            });
         }
         form.querySelectorAll('input[name="penanggung_jawab"]').forEach(function (radio) {
             radio.addEventListener('change', updateRequirement);

@@ -97,6 +97,7 @@ Route::middleware('auth:web')->group(function () {
 });
 Route::get('/calon', [App\Http\Controllers\HomeController::class, 'calon'])->name('calon');
 Route::get('/hasil-validasi', [App\Http\Controllers\HomeController::class, 'hasilValidasi'])->name('calon.hasilValidasi');
+Route::get('/rekapitulasi', [App\Http\Controllers\HomeController::class, 'rekapitulasi'])->middleware('auth:web')->name('rekapitulasi');
 Route::post('/hasil-validasi/export', [App\Http\Controllers\HomeController::class, 'exportHasilValidasi'])->name('calon.hasilValidasi.export');
 Route::post('/hasil-validasi/export-all', [App\Http\Controllers\HomeController::class, 'exportHasilValidasiAll'])->name('calon.hasilValidasi.exportAll');
 Route::post('/hasil-validasi/export-filter', [App\Http\Controllers\HomeController::class, 'exportHasilValidasiFilter'])->name('calon.hasilValidasi.exportFilter');

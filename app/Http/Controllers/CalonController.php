@@ -61,7 +61,10 @@ class CalonController extends Controller
             'l_thn' => $year,
         ]);
         $c['id'] = Auth::guard('calon')->user()->id;
-        $c['no_online'] = $check?->no_online ?: (Auth::guard('calon')->user()->no_online ?: '');
+        $existingNoOnline = $check?->no_online ?: Auth::guard('calon')->user()->no_online;
+        $c['no_online'] = is_string($existingNoOnline) && trim($existingNoOnline) !== ''
+            ? trim($existingNoOnline)
+            : null;
         if ($check == null) {
             $calon = Calon::create($c);
         } else {

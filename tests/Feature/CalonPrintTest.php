@@ -27,6 +27,7 @@ class CalonPrintTest extends TestCase
         (new \CreatePokoksTable)->up();
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
         (require database_path('migrations/2026_11_14_000002_add_nrp_to_users.php'))->up();
+        (require database_path('migrations/2026_11_28_000001_add_pangkat_to_users.php'))->up();
         require_once database_path('migrations/2021_06_04_145948_create_calons_table.php');
         require_once database_path('migrations/2021_06_04_150418_create_pendidikans_table.php');
         require_once database_path('migrations/2021_06_04_150646_create_walis_table.php');
@@ -189,7 +190,8 @@ class CalonPrintTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
             'kodim' => 'KODIM 0814/JOMBANG',
-            'name' => 'Kapten Budi Santoso',
+            'name' => 'Budi Santoso',
+            'pangkat' => 'Kapten',
             'nrp' => '21980123450987',
         ]);
         $this->actingAs($admin);
@@ -244,8 +246,10 @@ class CalonPrintTest extends TestCase
         $response->assertSee('Tanda Tangan Calon,');
         $response->assertSee('a.n Ketua Panitia');
         $response->assertSee('Petugas Pendaftaran,');
-        $response->assertSee('Kapten Budi Santoso');
-        $response->assertSee('21980123450987');
+        $response->assertSee('Budi Santoso');
+        $response->assertSee('Kapten NRP 21980123450987');
+        $response->assertDontSee('Sertu NRP');
+        $response->assertSee('white-space: nowrap;', false);
 
         // Footnotes
         $response->assertSee('Tulis dengan huruf cetak');

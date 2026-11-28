@@ -58,27 +58,47 @@ class PokokImportTest extends TestCase
         $this->assertNull((new PokokImport)->model([]));
     }
 
-    public function test_skips_row_if_no_animo_or_no_online_already_exists_in_database(): void
+    public function test_updates_validation_fields_when_no_animo_already_exists_in_database(): void
     {
-        Pokok::create([
+        $existing = Pokok::create([
             'no_animo' => 'BA/00010/MOJOKERTO',
-            'no_online' => '082.00010/BA',
+            'no_online' => null,
             'nama' => 'Calon Existing',
+            'status' => 'Belum Tervalidasi',
+            'tanggal_validasi' => null,
         ]);
 
         $import = new PokokImport;
 
-        // Sama no_animo -> harus diskip (return null)
-        $rowDuplicateAnimo = [
-            1, 'BA/00010/MOJOKERTO', '082.00099/BA', 'CALON LAIN',
-        ];
-        $this->assertNull($import->model($rowDuplicateAnimo));
+        $rowUpdateByAnimo = array_fill(0, 30, null);
+        $rowUpdateByAnimo[0] = 1;
+        $rowUpdateByAnimo[1] = '  ba/00010/mojokerto  ';
+        $rowUpdateByAnimo[2] = '082.00099/BA';
+        $rowUpdateByAnimo[3] = 'NAMA TIDAK BOLEH BERUBAH';
+        $rowUpdateByAnimo[28] = 'Tervalidasi / Sedang Seleksi';
+        $rowUpdateByAnimo[29] = '08-10-2026 11:54';
 
-        // Sama no_online -> harus diskip (return null)
+        // Tidak membuat baris baru (return null), melainkan mengupdate record yang ada
+        $this->assertNull($import->model($rowUpdateByAnimo));
+        $this->assertSame(1, Pokok::count());
+        $this->assertSame(1, $import->getUpdatedCount());
+
+        $existing->refresh();
+        $this->assertSame('082.00099/BA', $existing->no_online);
+        $this->assertSame('Tervalidasi / Sedang Seleksi', $existing->status);
+        $this->assertSame('08-10-2026 11:54', $existing->tanggal_validasi);
+        $this->assertSame('Calon Existing', $existing->nama);
+
+        // Baris duplikat dengan no_animo yang sama pada file yang sama harus diskip
+        $this->assertNull($import->model($rowUpdateByAnimo));
+        $this->assertSame(1, $import->getSkippedCount());
+
+        // Beda no_animo tapi no_online sudah dipakai -> tetap diskip
         $rowDuplicateOnline = [
-            1, 'BA/00099/MOJOKERTO', '082.00010/BA', 'CALON LAIN LAGI',
+            1, 'BA/00099/MOJOKERTO', '082.00099/BA', 'CALON LAIN LAGI',
         ];
         $this->assertNull($import->model($rowDuplicateOnline));
+        $this->assertSame(2, $import->getSkippedCount());
 
         // Tidak ada yang sama -> harus diimport (return Pokok)
         $rowUnique = [
@@ -88,6 +108,67 @@ class PokokImportTest extends TestCase
         $this->assertInstanceOf(Pokok::class, $model);
         $this->assertSame('BA/00020/MOJOKERTO', $model->no_animo);
         $this->assertSame('082.00020/BA', $model->no_online);
+        $this->assertSame(1, $import->getCreatedCount());
+    }
+
+    public function test_updates_status_and_tanggal_validasi_even_when_no_online_matches_existing_record(): void
+    {
+        $existing = Pokok::create([
+            'no_animo' => 'BA/00015/MOJOKERTO',
+            'no_online' => '082.00015/BA',
+            'nama' => 'Calon Sudah Ada Online',
+            'status' => 'Belum Tervalidasi',
+            'tanggal_validasi' => null,
+        ]);
+
+        $import = new PokokImport;
+
+        $row = array_fill(0, 30, null);
+        $row[1] = 'BA/00015/MOJOKERTO';
+        $row[2] = '082.00015/BA';
+        $row[28] = 'Tervalidasi / Sedang Seleksi';
+        $row[29] = '09-10-2026 09:30';
+
+        $this->assertNull($import->model($row));
+        $this->assertSame(1, $import->getUpdatedCount());
+
+        $existing->refresh();
+        $this->assertSame('082.00015/BA', $existing->no_online);
+        $this->assertSame('Tervalidasi / Sedang Seleksi', $existing->status);
+        $this->assertSame('09-10-2026 09:30', $existing->tanggal_validasi);
+    }
+
+    public function test_skips_update_when_no_online_conflicts_with_another_record(): void
+    {
+        $owner = Pokok::create([
+            'no_animo' => 'BA/00030/MOJOKERTO',
+            'no_online' => '082.00030/BA',
+            'nama' => 'Pemilik Asli',
+        ]);
+
+        $target = Pokok::create([
+            'no_animo' => 'BA/00031/MOJOKERTO',
+            'no_online' => null,
+            'nama' => 'Calon Target',
+            'status' => 'Belum Tervalidasi',
+        ]);
+
+        $import = new PokokImport;
+
+        $rowConflictingOnline = array_fill(0, 30, null);
+        $rowConflictingOnline[1] = 'BA/00031/MOJOKERTO';
+        $rowConflictingOnline[2] = '082.00030/BA';
+        $rowConflictingOnline[28] = 'Tervalidasi / Sedang Seleksi';
+        $rowConflictingOnline[29] = '10-10-2026 10:00';
+
+        $this->assertNull($import->model($rowConflictingOnline));
+        $this->assertSame(0, $import->getUpdatedCount());
+        $this->assertSame(1, $import->getSkippedCount());
+
+        $target->refresh();
+        $this->assertNull($target->no_online);
+        $this->assertSame('Belum Tervalidasi', $target->status);
+        $this->assertSame('082.00030/BA', $owner->fresh()->no_online);
     }
 
     public function test_skips_duplicate_rows_in_same_import_file(): void

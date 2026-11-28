@@ -16,6 +16,7 @@ use App\Models\T2020;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Models\Wali;
+use App\Services\RekapitulasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -321,6 +322,14 @@ class HomeController extends Controller
         return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'statistics', 'setting', 'isBatalValidasiExpired'));
     }
 
+    public function rekapitulasi(Request $request, RekapitulasiService $rekapitulasiService)
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && ($user->isSuperadmin() || $user->role === 'admin'), 403);
+
+        return view('admin.rekapitulasi', $rekapitulasiService->build());
+    }
+
     public function exportHasilValidasi(Request $request)
     {
         if (empty($request->calon)) {
@@ -530,9 +539,7 @@ class HomeController extends Controller
 
     public function storePokok(Request $request)
     {
-        $data = $request->all();
-        // $data['suku'] = 'J';
-        // $data['agama'] = 'I';
+        $data = $this->preparePokokPayload($request);
         Pokok::create($data);
         return redirect('pokok')->with('success', 'Data berhasil ditambahkan!');
     }
@@ -550,8 +557,40 @@ class HomeController extends Controller
 
     public function updatePokok(Request $request, Pokok $pokok)
     {
-        $pokok->update($request->all());
+        $data = $this->preparePokokPayload($request, $pokok->id);
+        $pokok->update($data);
         return redirect('pokok')->with('success', 'Data berhasil diubah!');
+    }
+
+    private function preparePokokPayload(Request $request, ?int $ignorePokokId = null): array
+    {
+        $noOnline = trim((string) $request->input('no_online', ''));
+        $request->merge(['no_online' => $noOnline === '' ? null : $noOnline]);
+
+        $uniquePokokRule = \Illuminate\Validation\Rule::unique('pokok', 'no_online');
+        $uniqueCalonRule = \Illuminate\Validation\Rule::unique('calon', 'no_online');
+        if ($ignorePokokId !== null) {
+            $uniquePokokRule->ignore($ignorePokokId);
+            $uniqueCalonRule->ignore($ignorePokokId);
+        }
+
+        $calonTableExists = Schema::hasTable('calon');
+        $rules = ['no_online' => array_filter([
+            'nullable',
+            'string',
+            'max:255',
+            $uniquePokokRule,
+            $calonTableExists ? $uniqueCalonRule : null,
+        ])];
+
+        $request->validate($rules, [
+            'no_online.unique' => 'No Validasi (No Online) sudah digunakan oleh data lain.',
+        ]);
+
+        $data = $request->all();
+        $data['no_online'] = $request->input('no_online');
+
+        return $data;
     }
 
     public function importExcelPokok(Request $request)
@@ -561,8 +600,17 @@ class HomeController extends Controller
         ]);
 
         if ($request->file('file')) {
-            Excel::import(new PokokImport, $request->file);
-            return back()->with('success', 'Import berhasil');
+            $import = new PokokImport;
+            Excel::import($import, $request->file);
+
+            return back()->with(
+                'success',
+                sprintf(
+                    'Import berhasil (%d data baru, %d data diperbarui)',
+                    $import->getCreatedCount(),
+                    $import->getUpdatedCount()
+                )
+            );
         } else {
             return back()->with('danger', 'Import gagal');
         }

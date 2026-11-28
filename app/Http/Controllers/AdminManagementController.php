@@ -38,6 +38,7 @@ class AdminManagementController extends Controller
                 'avatar' => '/storage/user/default.png',
                 'role' => 'admin',
                 'kodim' => $data['kodim'],
+                'pangkat' => $data['pangkat'] ?? null,
                 'nrp' => $data['nrp'] ?? null,
                 'penanggung_jawab_kodim' => $data['penanggung_jawab'] === '1' ? $data['kodim'] : null,
             ]);
@@ -64,6 +65,7 @@ class AdminManagementController extends Controller
                 'username' => $data['username'],
                 'email' => $data['email'],
                 'kodim' => $data['kodim'],
+                'pangkat' => $data['pangkat'] ?? null,
                 'nrp' => $data['nrp'] ?? null,
                 'penanggung_jawab_kodim' => $data['penanggung_jawab'] === '1' ? $data['kodim'] : null,
             ];
@@ -93,6 +95,7 @@ class AdminManagementController extends Controller
             'password' => [$admin ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
             'kodim' => ['required', 'string', 'max:255'],
             'penanggung_jawab' => ['required', Rule::in(['0', '1'])],
+            'pangkat' => [Rule::requiredIf($request->input('penanggung_jawab') === '1'), 'nullable', 'string', 'max:50'],
             'nrp' => [Rule::requiredIf($request->input('penanggung_jawab') === '1'), 'nullable', 'string', 'max:50'],
         ]);
 

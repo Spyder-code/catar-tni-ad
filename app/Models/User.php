@@ -24,6 +24,7 @@ class User extends Authenticatable
         'avatar',
         'role',
         'kodim',
+        'pangkat',
         'nrp',
         'penanggung_jawab_kodim',
     ];

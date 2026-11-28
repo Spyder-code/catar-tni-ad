@@ -120,6 +120,13 @@
                                     <span class="hide-menu">Hasil Validasi</span>
                                 </a>
                             </li>
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('rekapitulasi') }}"
+                                    aria-expanded="false">
+                                    <i class="fa fa-table" aria-hidden="true"></i>
+                                    <span class="hide-menu">Rekapitulasi</span>
+                                </a>
+                            </li>
                             @if (Auth::guard('web')->user()->isSuperadmin())
                             <li class="sidebar-item">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('admin-activity.index') }}" aria-expanded="false">
