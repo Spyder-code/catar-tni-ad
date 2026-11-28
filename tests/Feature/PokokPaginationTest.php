@@ -39,6 +39,9 @@ class PokokPaginationTest extends TestCase
         $query = ['q' => 'Calon', 'jenis' => 'CABA', 'jalur_pendaftaran' => 'Mandiri'];
         $first = $this->get(route('pokok', $query));
         $first->assertOk();
+        $first->assertSee('<th class="pokok-no">No</th>', false);
+        $first->assertSee('<td class="pokok-no">1</td>', false);
+        $first->assertSee('<td class="pokok-no">50</td>', false);
         $page = $first->viewData('data');
         $this->assertSame(50, $page->count());
         $this->assertSame(1105, $page->total());
@@ -50,6 +53,8 @@ class PokokPaginationTest extends TestCase
 
         $second = $this->get(route('pokok', $query + ['page' => 2]));
         $second->assertOk();
+        $second->assertSee('<td class="pokok-no">51</td>', false);
+        $second->assertSee('<td class="pokok-no">100</td>', false);
         $this->assertSame(50, $second->viewData('data')->count());
         $this->assertSame('BA/01055', $second->viewData('data')->first()->no_animo);
 

@@ -139,9 +139,9 @@
                             <span>Masuk Portal Calon</span>
                         </a>
                     @endif
-                    <a href="{{ route('portal.pilih') }}" class="btn btn-outline-light btn-sm w-100 py-2" style="border-radius: 10px;">
+                    {{-- <a href="{{ route('portal.pilih') }}" class="btn btn-outline-light btn-sm w-100 py-2" style="border-radius: 10px;">
                         <i class="fas fa-th-large me-1"></i> Pilih Jalur Pendaftaran
-                    </a>
+                    </a> --}}
                 </div>
             </div>
         </div>

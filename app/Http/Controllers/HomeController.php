@@ -430,13 +430,7 @@ class HomeController extends Controller
     public function pokok(Request $request)
     {
         $filters = $this->pokokFilters($request);
-        $kodim = $request->user()->isSuperadmin() ? null : $request->user()->kodim;
         $query = Pokok::query();
-        if ($kodim !== null) {
-            $query->where('kodim', $kodim);
-        } elseif (!$request->user()->isSuperadmin()) {
-            $query->whereRaw('1 = 0');
-        }
         $perPage = (int) $request->input('per_page', 50);
         if (!in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 50;
@@ -460,13 +454,12 @@ class HomeController extends Controller
         $data = $query->filtered($filters)->paginate($perPage)->withQueryString();
         $options = [];
         foreach (['jalur_pendaftaran', 'kdpanda', 'kodim'] as $column) {
-            $optionQuery = Pokok::query()->whereNotNull($column)->where($column, '!=', '');
-            if ($kodim !== null) {
-                $optionQuery->where('kodim', $kodim);
-            } elseif (!$request->user()->isSuperadmin()) {
-                $optionQuery->whereRaw('1 = 0');
-            }
-            $options[$column] = $optionQuery->distinct()->orderBy($column)->pluck($column);
+            $options[$column] = Pokok::query()
+                ->whereNotNull($column)
+                ->where($column, '!=', '')
+                ->distinct()
+                ->orderBy($column)
+                ->pluck($column);
         }
 
         return view('admin.pokok', compact('data', 'filters', 'options', 'sort', 'direction', 'perPage'));
@@ -593,17 +586,46 @@ class HomeController extends Controller
 
     public function exportDataAll(Request $request)
     {
+        return $this->downloadCalonAll($request, 'xlsx');
+    }
+
+    public function exportDataCsvAll(Request $request)
+    {
+        return $this->downloadCalonAll($request, 'csv');
+    }
+
+    public function exportCalonFilter(Request $request)
+    {
+        return $this->downloadCalonFilter($request, 'xlsx');
+    }
+
+    public function exportCalonCsvFilter(Request $request)
+    {
+        return $this->downloadCalonFilter($request, 'csv');
+    }
+
+    public function exportDataSelect(Request $request)
+    {
+        return $this->downloadCalonSelect($request, 'xlsx');
+    }
+
+    public function exportDataCsvSelect(Request $request)
+    {
+        return $this->downloadCalonSelect($request, 'csv');
+    }
+
+    private function downloadCalonAll(Request $request, string $format)
+    {
         $calon = $this->calonQuery($request)->pluck('id')->all();
 
         if (empty($calon)) {
             return back()->with('danger', 'Tidak ada data calon untuk diexport.');
         }
 
-        $name = env('PONPES') ? 'santri.xlsx' : 'calon.xlsx';
-        return Excel::download(new DataExport($calon), $name);
+        return $this->downloadCalonFile($calon, env('PONPES') ? 'santri' : 'calon', $format);
     }
 
-    public function exportCalonFilter(Request $request)
+    private function downloadCalonFilter(Request $request, string $format)
     {
         $query = $this->calonQuery($request);
         $this->applyCalonFilters($query, $request);
@@ -614,11 +636,10 @@ class HomeController extends Controller
             return back()->with('danger', 'Tidak ada data calon sesuai filter untuk diexport.');
         }
 
-        $name = env('PONPES') ? 'santri_filter.xlsx' : 'calon_filter.xlsx';
-        return Excel::download(new DataExport($calon), $name);
+        return $this->downloadCalonFile($calon, env('PONPES') ? 'santri_filter' : 'calon_filter', $format);
     }
 
-    public function exportDataSelect(Request $request)
+    private function downloadCalonSelect(Request $request, string $format)
     {
         if (empty($request->calon)) {
             return back()->with('danger', 'Harap pilih data terlebih dahulu');
@@ -633,8 +654,20 @@ class HomeController extends Controller
             return back()->with('danger', 'Harap pilih data terlebih dahulu');
         }
 
-        $name = env('PONPES') ? 'santri.xlsx' : 'calon.xlsx';
-        return Excel::download(new DataExport($calon), $name);
+        return $this->downloadCalonFile($calon, env('PONPES') ? 'santri' : 'calon', $format);
+    }
+
+    private function downloadCalonFile(array $calonIds, string $baseName, string $format)
+    {
+        if ($format === 'csv') {
+            return Excel::download(
+                new CalonExport($calonIds),
+                $baseName . '.csv',
+                \Maatwebsite\Excel\Excel::CSV
+            );
+        }
+
+        return Excel::download(new DataExport($calonIds), $baseName . '.xlsx');
     }
 
     public function setting()

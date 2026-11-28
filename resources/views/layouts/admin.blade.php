@@ -172,7 +172,7 @@
                                 </a>
                             </li>
                             <li class="text-center p-20 upgrade-btn">
-                                <form action="{{ route('logout.calon') }}" method="post">
+                                <form id="calon-logout-form" action="{{ route('logout.calon') }}" method="post">
                                     @csrf
                                     <button class="btn w-100 btn-danger text-white" type="submit" onclick="return confirm('Are you sure?')">
                                         <i class="fa fa-toggle-off"></i>
@@ -241,6 +241,54 @@
                 if (modalEl && typeof bootstrap !== 'undefined') {
                     var validationSuccessModal = new bootstrap.Modal(modalEl);
                     validationSuccessModal.show();
+                }
+            });
+        </script>
+    @endif
+
+    @if ($updatedPopup = session('updated_popup'))
+        <div class="modal fade" id="update-success-modal" tabindex="-1" aria-labelledby="updateSuccessModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3 text-success">
+                            <i class="fas fa-check-circle fa-4x"></i>
+                        </div>
+                        <h4 class="fw-bold text-success mb-2" id="updateSuccessModalLabel">Data sudah terupdate</h4>
+                        <p class="text-muted mb-3">Perubahan data calon berhasil disimpan.</p>
+                        @if (!empty($updatedPopup['nama']))
+                            <div class="card bg-light border p-3 text-start mx-auto" style="max-width: 380px;">
+                                <div class="row mb-1">
+                                    <div class="col-5 fw-bold text-secondary">Nama</div>
+                                    <div class="col-7 fw-bold text-dark text-uppercase">: {{ $updatedPopup['nama'] }}</div>
+                                </div>
+                                @if (!empty($updatedPopup['no_animo']))
+                                    <div class="row mb-1">
+                                        <div class="col-5 fw-bold text-secondary">No Animo</div>
+                                        <div class="col-7 fw-bold text-dark">: {{ $updatedPopup['no_animo'] }}</div>
+                                    </div>
+                                @endif
+                                @if (!empty($updatedPopup['no_validasi']))
+                                    <div class="row">
+                                        <div class="col-5 fw-bold text-secondary">No Validasi</div>
+                                        <div class="col-7 fw-bold text-primary">: {{ $updatedPopup['no_validasi'] }}</div>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                    <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                        <button type="button" class="btn btn-primary px-5 fw-bold" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var modalEl = document.getElementById('update-success-modal');
+                if (modalEl && typeof bootstrap !== 'undefined') {
+                    var updateSuccessModal = new bootstrap.Modal(modalEl);
+                    updateSuccessModal.show();
                 }
             });
         </script>

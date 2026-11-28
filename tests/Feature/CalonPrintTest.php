@@ -138,8 +138,50 @@ class CalonPrintTest extends TestCase
         $this->get(route('calon.verify.show', 1))->assertOk()
             ->assertSee('Update')
             ->assertSee('Validasi')
-            ->assertSee('Cetak');
+            ->assertSee('Cetak')
+            ->assertSee(route('calon.print', 1), false);
         $this->get(route('calon.verify.show', 2))->assertOk();
+    }
+
+    public function test_cetak_button_is_hidden_until_calon_is_validated(): void
+    {
+        Pokok::create([
+            'id' => 3,
+            'no_animo' => 'BA/00003/MOJOKERTO',
+            'no_online' => null,
+            'nama' => 'Calon Belum Validasi',
+            'kodim' => 'KODIM 0814/JOMBANG',
+        ]);
+        Calon::create([
+            'id' => 3,
+            'no_online' => null,
+            'nama' => 'Calon Belum Validasi',
+            'tgl_lahir' => '2005-03-03',
+            'tem_lahir' => 'Jombang',
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814/JOMBANG']);
+        $this->actingAs($admin);
+
+        // Before validation: Cetak button is hidden
+        $before = $this->get(route('calon.verify.show', 3));
+        $before->assertOk()
+            ->assertSee('Update')
+            ->assertSee('Validasi')
+            ->assertDontSee(route('calon.print', 3), false);
+
+        // Non-standard placeholder no_online is also treated as unvalidated
+        Calon::find(3)->update(['no_online' => 'BELUM-VALIDASI']);
+        $this->get(route('calon.verify.show', 3))
+            ->assertOk()
+            ->assertDontSee(route('calon.print', 3), false);
+
+        // After validation (082.xxxxx/BA or TA): Cetak button is shown
+        Calon::find(3)->update(['no_online' => '082.00003/BA']);
+        $this->get(route('calon.verify.show', 3))
+            ->assertOk()
+            ->assertSee('Cetak')
+            ->assertSee(route('calon.print', 3), false);
     }
 
     public function test_admin_can_print_calon_matching_own_kodim(): void
@@ -251,7 +293,17 @@ class CalonPrintTest extends TestCase
 
         $response = $this->put(route('calon.verify.update', 1), $payload);
         $response->assertSessionHasNoErrors();
-        $response->assertRedirect(route('pokok'));
+        $response->assertRedirect(route('calon.verify.show', 1));
+        $response->assertSessionHas('success', 'Data calon berhasil diperbarui.');
+        $response->assertSessionHas('updated_popup', function (array $popup) use ($originalNoOnline) {
+            return $popup['nama'] === 'RENDI ARIEL UPDATED'
+                && $popup['no_validasi'] === $originalNoOnline;
+        });
+
+        $follow = $this->get(route('calon.verify.show', 1));
+        $follow->assertOk();
+        $follow->assertSee('update-success-modal', false);
+        $follow->assertSee('Data sudah terupdate');
 
         $calon->refresh();
         $this->assertSame('RENDI ARIEL UPDATED', $calon->nama);

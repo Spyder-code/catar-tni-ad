@@ -102,10 +102,13 @@ class CalonAdminKodimTest extends TestCase
         $response->assertSee('pokok-table-shell', false);
         $response->assertSee('pokok-table', false);
 
-        // CSV export buttons are completely removed; Excel export is present
-        $response->assertDontSee('CSV');
-        $response->assertSee('Export Excel');
+        // Both Excel and CSV export buttons are present
+        $response->assertSee('Export Excel Semua');
+        $response->assertSee('Export CSV Semua');
+        $response->assertSee('Export Excel by Filter');
+        $response->assertSee('Export CSV by Filter');
         $response->assertSee('Export Terpilih (Excel)');
+        $response->assertSee('Export Terpilih (CSV)');
 
         // Admin cannot see "Hapus Semua"
         $response->assertDontSee('Hapus Semua');
@@ -192,6 +195,27 @@ class CalonAdminKodimTest extends TestCase
             $data = $view->getData()['data'];
             $names = $data->pluck('nama')->all();
             return $names === ['Calon Jombang', 'Calon Bojonegoro'];
+        });
+
+        // CSV export all and selected use legacy CalonExport (semicolon delimiter + export.calon view)
+        $this->post(route('calon.data.exportCsvAll'));
+
+        Excel::assertDownloaded('calon.csv', function (\App\Exports\CalonExport $export) {
+            $view = $export->view();
+            $names = $view->getData()['data']->pluck('nama')->all();
+            return $view->name() === 'export.calon'
+                && $export->getCsvSettings() === ['delimiter' => ';']
+                && $names === ['Calon Jombang', 'Calon Bojonegoro'];
+        });
+
+        $this->post(route('calon.data.exportCsv'), ['calon' => [1, 2]]);
+
+        Excel::assertDownloaded('calon.csv', function (\App\Exports\CalonExport $export) {
+            $view = $export->view();
+            $names = $view->getData()['data']->pluck('nama')->all();
+            return $view->name() === 'export.calon'
+                && $export->getCsvSettings() === ['delimiter' => ';']
+                && $names === ['Calon Jombang', 'Calon Bojonegoro'];
         });
     }
 

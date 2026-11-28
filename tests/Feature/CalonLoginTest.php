@@ -195,4 +195,58 @@ class CalonLoginTest extends TestCase
         $this->assertFalse(Auth::guard('web')->check());
         $this->assertFalse(Auth::guard('calon')->check());
     }
+
+    public function test_calon_formulir_tidak_membajak_form_logout_dan_calon_bisa_logout(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        require_once database_path('migrations/2021_06_04_145948_create_calons_table.php');
+        require_once database_path('migrations/2021_06_04_150418_create_pendidikans_table.php');
+        require_once database_path('migrations/2021_06_04_150646_create_walis_table.php');
+        require_once database_path('migrations/2021_06_10_173837_create_t2020_s_table.php');
+        require_once database_path('migrations/2021_06_15_125307_create_t2019_s_table.php');
+        (new \CreatePokoksTable)->up();
+        (new \CreateSettingsTable)->up();
+        (require database_path('migrations/2026_11_27_000000_add_tahun_lulus_sma_to_settings_table.php'))->up();
+        (new \CreateCalonsTable)->up();
+        (new \CreatePendidikansTable)->up();
+        (new \CreateWalisTable)->up();
+        (new \CreateT2020STable)->up();
+        (new \CreateT2019STable)->up();
+
+        \App\Models\Setting::create([
+            'heading_1' => 'Info',
+            'heading_2' => 'Seleksi',
+            'content' => 'Pengumuman seleksi',
+            'dik' => '2026-09-01',
+            'termuda' => '2008-09-01',
+            'tertua' => '2004-09-01',
+        ]);
+
+        $pokok = Pokok::create([
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'nama' => 'Calon Uji',
+            'tgl_lahir' => '13-08-2007',
+        ]);
+
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '2007-08-13',
+        ])->assertRedirect(route('calon.form'));
+
+        $formResponse = $this->get(route('calon.form'));
+        $formResponse->assertOk();
+        $formResponse->assertSee('id="calon-logout-form"', false);
+        $formResponse->assertSee('id="calon-formulir-form"', false);
+        $formResponse->assertSee("document.getElementById('calon-formulir-form')", false);
+        $formResponse->assertDontSee("document.querySelector('form[action*=\"/calon/\"]')", false);
+
+        $logoutResponse = $this->post(route('logout.calon'));
+        $logoutResponse->assertRedirect(route('login'));
+        $this->assertFalse(Auth::guard('calon')->check());
+    }
 }

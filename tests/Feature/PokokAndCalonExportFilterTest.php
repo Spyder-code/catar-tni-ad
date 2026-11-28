@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exports\CalonExport;
 use App\Exports\DataExport;
 use App\Exports\PokokExport;
 use App\Models\Calon;
@@ -142,6 +143,28 @@ class PokokAndCalonExportFilterTest extends TestCase
             $this->assertSame('Calon Belum Validasi', $data->first()->nama);
             return true;
         });
+
+        // Export CSV Semua
+        $this->post(route('calon.data.exportCsvAll'));
+        Excel::assertDownloaded('calon.csv', function (CalonExport $export) {
+            $view = $export->view();
+            $this->assertSame('export.calon', $view->name());
+            $this->assertSame(['delimiter' => ';'], $export->getCsvSettings());
+            $this->assertCount(2, $view->getData()['data']);
+            return true;
+        });
+
+        // Export CSV by Filter (validasi = belum)
+        $this->post(route('calon.data.exportCsvFilter', ['validasi' => 'belum']));
+        Excel::assertDownloaded('calon_filter.csv', function (CalonExport $export) {
+            $view = $export->view();
+            $data = $view->getData()['data'];
+            $this->assertSame('export.calon', $view->name());
+            $this->assertSame(['delimiter' => ';'], $export->getCsvSettings());
+            $this->assertCount(1, $data);
+            $this->assertSame('Calon Belum Validasi', $data->first()->nama);
+            return true;
+        });
     }
 
     public function test_export_filter_returns_danger_when_no_matching_records(): void
@@ -158,5 +181,10 @@ class PokokAndCalonExportFilterTest extends TestCase
         $responseCalon = $this->from(route('calon'))->post(route('calon.data.exportFilter', ['q' => 'NONEXISTENT']));
         $responseCalon->assertRedirect(route('calon'));
         $responseCalon->assertSessionHas('danger', 'Tidak ada data calon sesuai filter untuk diexport.');
+
+        // Non-existent filter on calon CSV
+        $responseCalonCsv = $this->from(route('calon'))->post(route('calon.data.exportCsvFilter', ['q' => 'NONEXISTENT']));
+        $responseCalonCsv->assertRedirect(route('calon'));
+        $responseCalonCsv->assertSessionHas('danger', 'Tidak ada data calon sesuai filter untuk diexport.');
     }
 }

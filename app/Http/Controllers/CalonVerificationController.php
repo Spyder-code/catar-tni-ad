@@ -30,7 +30,16 @@ class CalonVerificationController extends Controller
     {
         $this->authorizeCalon($request, $calon);
         $this->save($request, $calon);
-        return redirect()->route('pokok')->with('success', 'Data calon berhasil diperbarui.');
+        $calon->refresh();
+
+        return redirect()->route('calon.verify.show', $calon->id)->with([
+            'success' => 'Data calon berhasil diperbarui.',
+            'updated_popup' => [
+                'nama' => $calon->nama,
+                'no_animo' => $calon->no_animo ?? $calon->pokok?->no_animo,
+                'no_validasi' => $calon->no_online,
+            ],
+        ]);
     }
 
     public function submit(CalonRequest $request, Calon $calon)

@@ -91,7 +91,7 @@
                             <strong class="text-danger">Silahkan cek data kembali, pastikan data sesuai !</strong>
                         </div>
                     @endif
-                    <form action="{{ ($adminReview ?? false) ? route('calon.verify.update', $calon->id) : route('calon.form.store') }}" method="post" novalidate>
+                    <form id="calon-formulir-form" action="{{ ($adminReview ?? false) ? route('calon.verify.update', $calon->id) : route('calon.form.store') }}" method="post" novalidate>
                         @csrf
                         @if ($adminReview ?? false) @method('PUT') @endif
                         <input type="hidden" name="pokok_id" value="{{ $pokok->id }}">
@@ -177,9 +177,11 @@
                                 <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="btn btn-primary me-2" onclick="return confirm('Apakah Anda yakin ingin memvalidasi calon ini?')">
                                     <i class="fas fa-check-circle me-1"></i> Validasi
                                 </button>
-                                <a href="{{ route('calon.print', $calon->id) }}" target="_blank" class="btn btn-info text-white">
-                                    <i class="fas fa-print me-1"></i> Cetak
-                                </a>
+                                @if ($calon && preg_match('~^082\.\d{5}/(?:BA|TA)$~', (string) $calon->no_online))
+                                    <a href="{{ route('calon.print', $calon->id) }}" target="_blank" class="btn btn-info text-white">
+                                        <i class="fas fa-print me-1"></i> Cetak
+                                    </a>
+                                @endif
                             @else
                                 <button type="submit" class="btn btn-success">
                                     <i class="fas fa-save me-1"></i> {{ $status == 0 ? 'Simpan' : 'Update' }} data
@@ -279,7 +281,7 @@
         $('#lulus').on('change', syncNilaiSections);
         syncNilaiSections();
 
-        const calonForm = document.querySelector('form[action*="/calon/"]');
+        const calonForm = document.getElementById('calon-formulir-form');
         if (calonForm) {
             let lastSubmitter = null;
             calonForm.querySelectorAll('button[type="submit"]').forEach(function(btn) {

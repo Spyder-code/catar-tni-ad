@@ -106,9 +106,12 @@ Route::delete('/calon/destroy', [App\Http\Controllers\HomeController::class, 'ca
 Route::match(['get', 'post'], '/calon/export', [App\Http\Controllers\HomeController::class, 'export'])->name('calon.export');
 Route::match(['get', 'post'], '/calon/data/exportAll', [App\Http\Controllers\HomeController::class, 'exportAll'])->name('calon.exportAll');
 Route::match(['get', 'post'], '/calon/data/export', [App\Http\Controllers\HomeController::class, 'exportDataSelect'])->name('calon.data.export');
+Route::match(['get', 'post'], '/calon/data/export-csv', [App\Http\Controllers\HomeController::class, 'exportDataCsvSelect'])->name('calon.data.exportCsv');
 Route::match(['get', 'post'], '/calon/exportAll', [App\Http\Controllers\HomeController::class, 'exportDataAll'])->name('calon.data.exportAll');
+Route::match(['get', 'post'], '/calon/data/export-csv-all', [App\Http\Controllers\HomeController::class, 'exportDataCsvAll'])->name('calon.data.exportCsvAll');
 Route::match(['get', 'post'], '/calon/export-filter', [App\Http\Controllers\HomeController::class, 'exportCalonFilter'])->name('calon.exportFilter');
 Route::match(['get', 'post'], '/calon/data/exportFilter', [App\Http\Controllers\HomeController::class, 'exportCalonFilter'])->name('calon.data.exportFilter');
+Route::match(['get', 'post'], '/calon/data/export-csv-filter', [App\Http\Controllers\HomeController::class, 'exportCalonCsvFilter'])->name('calon.data.exportCsvFilter');
 Route::post('/login-calon', [App\Http\Controllers\Auth\LoginController::class, 'loginCalon'])->middleware('guest:web,calon')->name('login.calon');
 Route::post('/calon/logout', [App\Http\Controllers\CalonController::class, 'logout'])->name('logout.calon');
 Route::middleware('auth:web')->group(function () {

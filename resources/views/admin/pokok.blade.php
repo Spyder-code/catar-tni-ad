@@ -25,6 +25,7 @@
     .pokok-table th, .pokok-table td { white-space: nowrap; padding: .75rem .95rem; border-bottom: 1.5px solid #cbd5e1; vertical-align: middle; }
     .pokok-table thead th { position: sticky; top: 0; z-index: 2; background: #1e293b; color: #ffffff; font-size: 15px; font-weight: 800; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
     .pokok-table tbody td { background: #fff; color: #0f172a; font-weight: 600; }
+    .pokok-table .pokok-no { width: 55px; min-width: 55px; max-width: 55px; text-align: center; }
     .pokok-table .pokok-created-at { width: 140px; min-width: 140px; max-width: 140px; }
     .pokok-table .pokok-id { width: 65px; min-width: 65px; max-width: 65px; }
     .pokok-table .pokok-no-animo { width: 190px; min-width: 190px; max-width: 190px; }
@@ -179,6 +180,7 @@
             <table class="pokok-table">
                 <thead>
                     <tr>
+                        <th class="pokok-no">No</th>
                         <th class="pokok-created-at">
                             <a href="{{ request()->fullUrlWithQuery(['sort' => 'created_at', 'direction' => ($sort === 'created_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tgl Dibuat">
                                 <span>Tgl Dibuat</span>
@@ -199,6 +201,7 @@
                 <tbody>
                     @forelse ($data as $item)
                         <tr>
+                            <td class="pokok-no">{{ ($data->firstItem() ?? 1) + $loop->index }}</td>
                             <td class="pokok-created-at">{{ $item->created_at ? date('d-m-Y H:i', strtotime($item->created_at)) : '-' }}</td>
                             @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
                                 <td class="{{ in_array($column, ['no_animo', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column) : '' }}"
@@ -216,7 +219,7 @@
                             </td>@endif
                         </tr>
                     @empty
-                        <tr><td colspan="{{ Auth::user()->isSuperadmin() ? 31 : 30 }}" class="text-center py-4">Tidak ada data untuk filter ini.</td></tr>
+                        <tr><td colspan="{{ Auth::user()->isSuperadmin() ? 32 : 31 }}" class="text-center py-4">Tidak ada data untuk filter ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

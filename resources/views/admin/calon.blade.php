@@ -66,9 +66,17 @@
                     @csrf
                     <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-file-excel me-1"></i> Export Excel Semua</button>
                 </form>
+                <form action="{{ route('calon.data.exportCsvAll') }}" method="post" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-file-csv me-1"></i> Export CSV Semua</button>
+                </form>
                 <form action="{{ route('calon.data.exportFilter', request()->query()) }}" method="post" class="d-inline">
                     @csrf
                     <button type="submit" class="btn btn-sm btn-success text-white"><i class="fas fa-filter me-1"></i> Export Excel by Filter</button>
+                </form>
+                <form action="{{ route('calon.data.exportCsvFilter', request()->query()) }}" method="post" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-file-csv me-1"></i> Export CSV by Filter</button>
                 </form>
                 @if (Auth::user()->isSuperadmin())
                 <form action="{{ route('calon.deleteAll') }}" method="post" class="d-inline">
@@ -222,6 +230,7 @@
             <p class="pokok-table-note">Geser tabel ke kanan untuk melihat seluruh kolom.</p>
             <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
                 <button type="submit" class="btn btn-primary text-white"><i class="fas fa-file-excel"></i> Export Terpilih (Excel)</button>
+                <button type="submit" formaction="{{ route('calon.data.exportCsv') }}" class="btn btn-outline-primary"><i class="fas fa-file-csv"></i> Export Terpilih (CSV)</button>
                 <button type="button" class="btn btn-outline-secondary" id="uncheck">Uncheck All</button>
             </div>
             <div class="mt-3">{{ $data->links('pagination::bootstrap-5') }}</div>

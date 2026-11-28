@@ -32,17 +32,31 @@ class AdminManagementTest extends TestCase
         Pokok::create(['nama' => 'Dua', 'kodim' => 'KODIM 0815']);
     }
 
-    public function test_admin_can_only_read_own_kodim_and_cannot_change_or_export_pokok(): void
+    public function test_admin_can_read_all_pokok_without_kodim_restriction_and_cannot_change_or_export_pokok(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814']);
         $this->actingAs($admin);
 
         $response = $this->get(route('pokok'));
-        $response->assertOk()->assertDontSee('Import Excel')->assertDontSee('Export Excel')->assertDontSee('Tambah Data');
-        $this->assertSame(1, $response->viewData('data')->total());
-        $this->assertSame('KODIM 0814', $response->viewData('data')->first()->kodim);
-        $this->assertSame(['KODIM 0814'], $response->viewData('options')['kodim']->all());
+        $response->assertOk()->assertDontSee('Import Excel')->assertDontSee('Export Semua')->assertDontSee('Tambah Data');
+        $this->assertSame(2, $response->viewData('data')->total());
+        $this->assertSame(['KODIM 0814', 'KODIM 0815'], $response->viewData('options')['kodim']->all());
 
+        // Admin without kodim assigned can also view all data pokok
+        $adminNoKodim = User::factory()->create(['role' => 'admin', 'kodim' => null]);
+        $this->actingAs($adminNoKodim);
+        $responseNoKodim = $this->get(route('pokok'));
+        $responseNoKodim->assertOk();
+        $this->assertSame(2, $responseNoKodim->viewData('data')->total());
+
+        // Superadmin can also view all data pokok
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+        $responseSuper = $this->get(route('pokok'));
+        $responseSuper->assertOk();
+        $this->assertSame(2, $responseSuper->viewData('data')->total());
+
+        $this->actingAs($admin);
         $this->get(route('pokok.export'))->assertForbidden();
         $this->get(route('pokok.create'))->assertForbidden();
         $this->post(route('pokok.import'))->assertForbidden();
