@@ -1,17 +1,4 @@
 <div class="form-group row">
-    <div class="col-12 col-md-6">
-        <label>No Validasi</label>
-        @error('calon.no_online')
-            <div>
-                <strong class="text-danger small">Nomor Validasi tidak boleh kosong</strong>
-            </div>
-        @enderror
-        <input @error('calon.no_online') autofocus @enderror type="text" style="text-transform: uppercase"
-            name="calon[no_online]" class="form-control" readonly value="{{ $calon?->no_online ?: $pokok->no_online }}"
-            placeholder="082.00001/BA">
-    </div>
-</div>
-<div class="form-group row">
     <div class="col-sm">
         <label>Nama</label>
         @error('calon.nama')

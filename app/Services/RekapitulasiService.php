@@ -86,12 +86,14 @@ class RekapitulasiService
      *
      * @return array{
      *     tanggalLabel: string,
+     *     tanggalValidasi: ?string,
+     *     tanggalAkhir: ?string,
      *     rows: array<int, array{wilayah: string, caba: int, cata: int}>,
      *     validasiTotals: array{caba: int, cata: int, total: int},
      *     pokokTotals: array{caba: int, cata: int, total: int}
      * }
      */
-    public function build(?Carbon $now = null): array
+    public function build(?Carbon $now = null, ?string $tanggalValidasi = null, ?string $tanggalAkhir = null): array
     {
         $counts = [];
         foreach (self::WILAYAH_LIST as $wilayah) {
@@ -99,14 +101,39 @@ class RekapitulasiService
         }
         $otherCounts = ['caba' => 0, 'cata' => 0];
 
-        $validatedGroups = Calon::query()
+        $query = Calon::query()
             ->selectRaw("calon.kab, SUM(CASE WHEN calon.no_online LIKE '%/BA' THEN 1 ELSE 0 END) as caba, SUM(CASE WHEN calon.no_online LIKE '%/TA' THEN 1 ELSE 0 END) as cata")
             ->where(function ($q) {
                 $q->where('calon.no_online', 'like', '082.%/BA')
                     ->orWhere('calon.no_online', 'like', '082.%/TA');
-            })
-            ->groupBy('calon.kab')
-            ->get();
+            });
+
+        if (!empty($tanggalValidasi) && !empty($tanggalAkhir)) {
+            $start = Carbon::parse($tanggalValidasi)->startOfDay();
+            $end = Carbon::parse($tanggalAkhir)->endOfDay();
+            $query->where(function ($sub) use ($start, $end) {
+                $sub->whereBetween('calon.validated_at', [$start, $end])
+                    ->orWhere(function ($nested) use ($start, $end) {
+                        $nested->whereHas('pokok', function ($p) use ($start, $end) {
+                            $p->whereBetween('pokok.validated_at', [$start, $end]);
+                        });
+                    });
+            });
+        } elseif (!empty($tanggalValidasi)) {
+            $formatted = date('d-m-Y', strtotime($tanggalValidasi));
+            $query->where(function ($sub) use ($tanggalValidasi, $formatted) {
+                $sub->whereDate('calon.validated_at', $tanggalValidasi)
+                    ->orWhere(function ($nested) use ($tanggalValidasi, $formatted) {
+                        $nested->whereHas('pokok', function ($p) use ($formatted, $tanggalValidasi) {
+                            $p->where('tanggal_validasi', $formatted)
+                                ->orWhere('tanggal_validasi', $tanggalValidasi)
+                                ->orWhereDate('validated_at', $tanggalValidasi);
+                        });
+                    });
+            });
+        }
+
+        $validatedGroups = $query->groupBy('calon.kab')->get();
 
         foreach ($validatedGroups as $group) {
             $caba = (int) $group->caba;
@@ -168,8 +195,21 @@ class RekapitulasiService
         $pokokCata = (int) ($pokokSummary->cata ?? 0);
         $pokokTotal = (int) ($pokokSummary->total ?? 0);
 
+        if (!empty($tanggalValidasi) && !empty($tanggalAkhir) && $tanggalValidasi !== $tanggalAkhir) {
+            $startDate = Carbon::parse($tanggalValidasi, 'Asia/Jakarta');
+            $endDate = Carbon::parse($tanggalAkhir, 'Asia/Jakarta');
+            $tanggalLabel = 'Periode ' . $this->formatIndonesianDate($startDate) . ' s/d ' . $this->formatIndonesianDate($endDate);
+        } elseif (!empty($tanggalValidasi)) {
+            $filterDate = Carbon::parse($tanggalValidasi, 'Asia/Jakarta');
+            $tanggalLabel = $this->formatIndonesianDate($filterDate);
+        } else {
+            $tanggalLabel = $this->formatIndonesianDate($now);
+        }
+
         return [
-            'tanggalLabel' => $this->formatIndonesianDate($now),
+            'tanggalLabel' => $tanggalLabel,
+            'tanggalValidasi' => $tanggalValidasi,
+            'tanggalAkhir' => $tanggalAkhir,
             'rows' => $rows,
             'validasiTotals' => [
                 'caba' => $totalValidasiCaba,

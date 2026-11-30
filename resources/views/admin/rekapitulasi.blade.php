@@ -169,10 +169,38 @@
 @section('content')
 <div class="container-fluid">
     <div class="white-box mt-3 p-3 p-md-4">
-        <div class="d-flex justify-content-end mb-2 rekap-no-print">
-            <button type="button" class="btn btn-sm btn-primary text-white" onclick="window.print()">
-                <i class="fas fa-print"></i> Cetak Rekapitulasi
-            </button>
+        <div class="row align-items-center justify-content-between mb-3 g-2 rekap-no-print">
+            <div class="col-12 col-md-auto">
+                <form action="{{ route('rekapitulasi') }}" method="get" class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <label for="filter-tanggal-validasi" class="form-label mb-0 small fw-bold text-secondary">Tgl Validasi:</label>
+                        <input id="filter-tanggal-validasi" type="date" name="tanggal_validasi" class="form-control form-control-sm"
+                            value="{{ $tanggalValidasi ?? request('tanggal_validasi') }}">
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <label for="filter-tanggal-akhir" class="form-label mb-0 small text-secondary">s/d</label>
+                        <input id="filter-tanggal-akhir" type="date" name="tanggal_akhir" class="form-control form-control-sm"
+                            value="{{ $tanggalAkhir ?? request('tanggal_akhir') }}" title="Tanggal Akhir (Opsional)">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="fas fa-filter me-1"></i> Filter
+                    </button>
+                    @if (!empty($tanggalValidasi) || !empty($tanggalAkhir))
+                        <a href="{{ route('rekapitulasi') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filter">
+                            <i class="fas fa-undo me-1"></i> Reset
+                        </a>
+                    @endif
+                </form>
+            </div>
+            <div class="col-12 col-md-auto d-flex gap-2 justify-content-end">
+                <a href="{{ route('rekapitulasi.export', ['tanggal_validasi' => $tanggalValidasi ?? request('tanggal_validasi'), 'tanggal_akhir' => $tanggalAkhir ?? request('tanggal_akhir')]) }}"
+                    class="btn btn-sm btn-success text-white">
+                    <i class="fas fa-file-excel me-1"></i> Export Excel
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary text-white" onclick="window.print()">
+                    <i class="fas fa-print me-1"></i> Cetak Rekapitulasi
+                </button>
+            </div>
         </div>
 
         <div class="rekap-header">

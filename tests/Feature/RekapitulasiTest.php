@@ -142,4 +142,104 @@ class RekapitulasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_rekapitulasi_filter_tanggal_validasi_dan_export_excel(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin']);
+
+        // Calon 1: Validated on 2026-11-20
+        Pokok::create([
+            'id' => 101,
+            'no_animo' => 'BA-101',
+            'no_online' => '082.00101/BA',
+            'nama' => 'Calon 101',
+            'tanggal_validasi' => '20-11-2026',
+            'validated_at' => '2026-11-20 09:00:00',
+        ]);
+        Calon::create([
+            'id' => 101,
+            'no_online' => '082.00101/BA',
+            'nama' => 'Calon 101',
+            'kab' => 'Kabupaten Mojokerto',
+            'validated_at' => '2026-11-20 09:00:00',
+        ]);
+
+        // Calon 2: Validated on 2026-11-25
+        Pokok::create([
+            'id' => 102,
+            'no_animo' => 'TA-102',
+            'no_online' => '082.00102/TA',
+            'nama' => 'Calon 102',
+            'tanggal_validasi' => '25-11-2026',
+            'validated_at' => '2026-11-25 10:00:00',
+        ]);
+        Calon::create([
+            'id' => 102,
+            'no_online' => '082.00102/TA',
+            'nama' => 'Calon 102',
+            'kab' => 'Kabupaten Mojokerto',
+            'validated_at' => '2026-11-25 10:00:00',
+        ]);
+
+        // Calon 3: Validated on 2026-11-28
+        Pokok::create([
+            'id' => 103,
+            'no_animo' => 'BA-103',
+            'no_online' => '082.00103/BA',
+            'nama' => 'Calon 103',
+            'tanggal_validasi' => '28-11-2026',
+            'validated_at' => '2026-11-28 11:00:00',
+        ]);
+        Calon::create([
+            'id' => 103,
+            'no_online' => '082.00103/BA',
+            'nama' => 'Calon 103',
+            'kab' => 'Kab. Jombang',
+            'validated_at' => '2026-11-28 11:00:00',
+        ]);
+
+        // 1. Without date filter: all 3 validated candidates counted
+        $resAll = $this->actingAs($admin)->get(route('rekapitulasi'));
+        $resAll->assertOk();
+        $this->assertSame(3, $resAll->viewData('validasiTotals')['total']);
+        $this->assertSame(2, $resAll->viewData('validasiTotals')['caba']);
+        $this->assertSame(1, $resAll->viewData('validasiTotals')['cata']);
+
+        // 2. Filter exact date: 2026-11-25
+        $resDate = $this->actingAs($admin)->get(route('rekapitulasi', ['tanggal_validasi' => '2026-11-25']));
+        $resDate->assertOk();
+        $this->assertSame(1, $resDate->viewData('validasiTotals')['total']);
+        $this->assertSame(0, $resDate->viewData('validasiTotals')['caba']);
+        $this->assertSame(1, $resDate->viewData('validasiTotals')['cata']);
+        $byWilayahDate = collect($resDate->viewData('rows'))->keyBy('wilayah');
+        $this->assertSame(1, $byWilayahDate['Kodim 0815/Kabupaten Mojokerto']['cata']);
+        $this->assertSame(0, $byWilayahDate['Kodim 0814/Jombang']['caba']);
+
+        // 3. Filter date range: 2026-11-21 s/d 2026-11-28
+        $resRange = $this->actingAs($admin)->get(route('rekapitulasi', [
+            'tanggal_validasi' => '2026-11-21',
+            'tanggal_akhir' => '2026-11-28',
+        ]));
+        $resRange->assertOk();
+        $this->assertSame(2, $resRange->viewData('validasiTotals')['total']);
+        $this->assertSame(1, $resRange->viewData('validasiTotals')['caba']);
+        $this->assertSame(1, $resRange->viewData('validasiTotals')['cata']);
+
+        // 4. Test Export Excel view directly
+        $service = app(RekapitulasiService::class);
+        $dataExport = $service->build(tanggalValidasi: '2026-11-25');
+        $export = new \App\Exports\RekapitulasiExport($dataExport);
+        $html = $export->view()->render();
+
+        $this->assertStringContainsString('REKAPITULASI ANIMO VALIDASI / DAFTAR ULANG', $html);
+        $this->assertStringContainsString('Kodim 0815/Kabupaten Mojokerto', $html);
+        $this->assertStringContainsString('SELURUH DATA POKOK (TERVALIDASI &amp; BELUM TERVALIDASI)', $html);
+
+        // 5. Test Export Excel HTTP endpoint
+        $exportResponse = $this->actingAs($admin)->get(route('rekapitulasi.export', ['tanggal_validasi' => '2026-11-25']));
+        $exportResponse->assertOk();
+        $this->assertTrue(
+            str_contains($exportResponse->headers->get('content-disposition', ''), 'rekapitulasi_validasi')
+        );
+    }
 }

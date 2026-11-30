@@ -6,6 +6,7 @@ use App\Exports\CalonExport;
 use App\Exports\DataExport;
 use App\Exports\HasilValidasiExport;
 use App\Exports\PokokExport;
+use App\Exports\RekapitulasiExport;
 use App\Imports\PokokImport;
 use App\Models\Calon;
 use App\Models\Pendidikan;
@@ -360,7 +361,37 @@ class HomeController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User && ($user->isSuperadmin() || $user->role === 'admin'), 403);
 
-        return view('admin.rekapitulasi', $rekapitulasiService->build());
+        $tanggalValidasi = $request->query('tanggal_validasi');
+        $tanggalAkhir = $request->query('tanggal_akhir');
+
+        $data = $rekapitulasiService->build(
+            tanggalValidasi: $tanggalValidasi,
+            tanggalAkhir: $tanggalAkhir
+        );
+
+        return view('admin.rekapitulasi', array_merge($data, [
+            'tanggalValidasi' => $tanggalValidasi,
+            'tanggalAkhir' => $tanggalAkhir,
+        ]));
+    }
+
+    public function exportRekapitulasi(Request $request, RekapitulasiService $rekapitulasiService)
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && ($user->isSuperadmin() || $user->role === 'admin'), 403);
+
+        $tanggalValidasi = $request->input('tanggal_validasi', $request->query('tanggal_validasi'));
+        $tanggalAkhir = $request->input('tanggal_akhir', $request->query('tanggal_akhir'));
+
+        $data = $rekapitulasiService->build(
+            tanggalValidasi: $tanggalValidasi,
+            tanggalAkhir: $tanggalAkhir
+        );
+
+        $dateSuffix = $tanggalValidasi ? '_' . str_replace('-', '', $tanggalValidasi) : '_' . date('Ymd_His');
+        $name = 'rekapitulasi_validasi' . $dateSuffix . '.xlsx';
+
+        return Excel::download(new RekapitulasiExport($data), $name);
     }
 
     public function exportHasilValidasi(Request $request)
