@@ -23,10 +23,12 @@ class UserFactory extends Factory
      */
     public function definition()
     {
+        static $counter = 1;
+        $num = $counter++;
         return [
             'name' => 'Muhammad Aziz Almi',
-            'username' => 'admin',
-            'email' => 'admin@yahoo.com',
+            'username' => 'admin_' . $num . '_' . Str::random(5),
+            'email' => 'admin_' . $num . '_' . Str::random(5) . '@yahoo.com',
             'email_verified_at' => now(),
             'password' => Hash::make('admin123'), // password
             'remember_token' => Str::random(10),

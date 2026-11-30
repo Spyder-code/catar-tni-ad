@@ -253,6 +253,50 @@
         </script>
     @endif
 
+    @if ($alreadyPopup = session('already_validated_popup'))
+        <div class="modal fade" id="already-validated-modal" tabindex="-1" aria-labelledby="alreadyValidatedModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3 text-warning">
+                            <i class="fas fa-exclamation-triangle fa-4x"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-2">Data Sudah Tervalidasi</h4>
+                        <p class="text-danger fw-bold mb-3" style="font-size: 1.05rem;">
+                            {{ $alreadyPopup['message'] ?? ("Data calon ini sudah divalidasi oleh " . ($alreadyPopup['kodim'] ?? 'Kodim lain')) }}
+                        </p>
+                        <div class="card bg-light border p-3 text-start mx-auto" style="max-width: 380px;">
+                            <div class="row mb-2">
+                                <div class="col-5 fw-bold text-secondary">no validasi</div>
+                                <div class="col-7 fw-bold text-primary">: {{ $alreadyPopup['no_validasi'] }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-5 fw-bold text-secondary">nama</div>
+                                <div class="col-7 fw-bold text-dark text-uppercase">: {{ $alreadyPopup['nama'] }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-5 fw-bold text-secondary">divalidasi oleh</div>
+                                <div class="col-7 fw-bold text-danger">: {{ $alreadyPopup['kodim'] }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                        <button type="button" class="btn btn-primary px-5 fw-bold" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var modalEl = document.getElementById('already-validated-modal');
+                if (modalEl && typeof bootstrap !== 'undefined') {
+                    var alreadyValidatedModal = new bootstrap.Modal(modalEl);
+                    alreadyValidatedModal.show();
+                }
+            });
+        </script>
+    @endif
+
     @if ($updatedPopup = session('updated_popup'))
         <div class="modal fade" id="update-success-modal" tabindex="-1" aria-labelledby="updateSuccessModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">

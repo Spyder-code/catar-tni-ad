@@ -305,4 +305,40 @@ class CalonAdminKodimTest extends TestCase
         $this->assertCount(1, $responseFilterDate->viewData('data'));
         $this->assertSame(1, $responseFilterDate->viewData('data')->first()->id);
     }
+
+    public function test_input_tb_bb_tindik_tatto_pada_formulir_dan_sinkronisasi(): void
+    {
+        $pokok = Pokok::find(1);
+        $pokok->update(['tb' => '170', 'bb' => '65']);
+
+        $calon = Calon::find(1);
+        $calon->update(['tb' => '170', 'bb' => '65', 'tindik' => 'Tidak Ada', 'tatto' => 'Tidak Ada']);
+
+        // Check as logged-in calon
+        $this->actingAs($pokok, 'calon');
+        $response = $this->get(route('calon.form'));
+        $response->assertOk();
+        $response->assertSee('name="calon[tb]"', false);
+        $response->assertSee('name="calon[bb]"', false);
+        $response->assertSee('name="calon[tindik]"', false);
+        $response->assertSee('name="calon[tatto]"', false);
+        $response->assertSee('Tinggi Badan (cm)');
+        $response->assertSee('Berat Badan (kg)');
+        $response->assertSee('Tindik');
+        $response->assertSee('Tato');
+        $response->assertSee('<option value="Tidak Ada"', false);
+        $response->assertSee('<option value="Ada"', false);
+
+        // Update calon data with new tb, bb, tindik, tatto
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin, 'web');
+
+        // Check as admin in verification view
+        $verifyResponse = $this->get(route('calon.verify.show', $calon->id));
+        $verifyResponse->assertOk();
+        $verifyResponse->assertSee('name="calon[tb]"', false);
+        $verifyResponse->assertSee('name="calon[bb]"', false);
+        $verifyResponse->assertSee('name="calon[tindik]"', false);
+        $verifyResponse->assertSee('name="calon[tatto]"', false);
+    }
 }

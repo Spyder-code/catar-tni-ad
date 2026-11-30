@@ -6,6 +6,7 @@ use App\Http\Requests\CalonRequest;
 use App\Models\Calon;
 use App\Models\Pokok;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,11 +19,17 @@ class CalonVerificationController extends Controller
         $calon->load(['pokok', 'pendidikan', 'wali', 't2020', 't2019']);
         $pokok = $calon->pokok;
         abort_unless($pokok, 404);
+
+        $validatorKodim = $this->resolveValidatorKodimLabel($calon, $pokok);
+        $isValidated = $this->isAlreadyValidated($calon, $pokok) || $request->query('from') === 'hasil-validasi';
+
         return view('calon.formulir', [
             'calon' => $calon, 'pokok' => $pokok, 'setting' => Setting::find(1),
             'pendidikan' => $calon->pendidikan, 'wali' => $calon->wali,
             'nilai' => $calon->t2020, 'nilai2019' => $calon->t2019,
             'status' => 1, 'adminReview' => true,
+            'validatorKodim' => $validatorKodim,
+            'isValidated' => $isValidated,
         ]);
     }
 
@@ -32,7 +39,12 @@ class CalonVerificationController extends Controller
         $this->save($request, $calon);
         $calon->refresh();
 
-        return redirect()->route('calon.verify.show', $calon->id)->with([
+        $redirectParams = ['calon' => $calon->id];
+        if ($request->input('from') === 'hasil-validasi' || $request->query('from') === 'hasil-validasi') {
+            $redirectParams['from'] = 'hasil-validasi';
+        }
+
+        return redirect()->route('calon.verify.show', $redirectParams)->with([
             'success' => 'Data calon berhasil diperbarui.',
             'updated_popup' => [
                 'nama' => $calon->nama,
@@ -47,11 +59,23 @@ class CalonVerificationController extends Controller
         $this->authorizeCalon($request, $calon);
         $assignedNumber = null;
         $alreadyValidated = false;
+        $existingNumber = null;
+        $validatorKodim = null;
 
         $pokokMeta = Pokok::select(['id', 'jenis_pendaftaran', 'no_animo'])->findOrFail($calon->id);
         $type = $this->resolveValidationType($pokokMeta);
 
-        DB::transaction(function () use ($request, $calon, $type, &$assignedNumber, &$alreadyValidated) {
+        DB::transaction(function () use ($request, $calon, $type, &$assignedNumber, &$alreadyValidated, &$existingNumber, &$validatorKodim) {
+            $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
+            $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
+
+            if ($this->isAlreadyValidated($calon, $pokok)) {
+                $alreadyValidated = true;
+                $existingNumber = $this->resolveExistingValidationNumber($calon, $pokok) ?: $calon->no_online ?: $pokok->no_online;
+                $validatorKodim = $this->resolveValidatorKodimLabel($calon, $pokok);
+                return;
+            }
+
             // Kunci counter terlebih dahulu sebelum membaca/menulis tabel calon & pokok
             // agar validasi bersamaan untuk tipe yang sama terurut tanpa snapshot basi.
             $counter = DB::table('validation_counters')->where('type', $type)->lockForUpdate()->first();
@@ -59,23 +83,20 @@ class CalonVerificationController extends Controller
                 throw ValidationException::withMessages(['calon.no_online' => 'Counter validasi belum tersedia. Jalankan migrasi database.']);
             }
 
-            $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
-            $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
             $this->save($request, $calon);
 
-            $existingNumber = $this->resolveExistingValidationNumber($calon, $pokok);
-            if ($existingNumber !== null) {
-                $assignedNumber = $existingNumber;
-                $alreadyValidated = true;
+            $existing = $this->resolveExistingValidationNumber($calon, $pokok);
+            if ($existing !== null) {
+                $assignedNumber = $existing;
                 $now = now();
                 $pokok->update([
-                    'no_online' => $existingNumber,
+                    'no_online' => $existing,
                     'tanggal_validasi' => $pokok->tanggal_validasi ?: $now->format('d-m-Y'),
                     'validated_by' => $pokok->validated_by ?: ($calon->validated_by ?: $request->user()->id),
                     'validated_at' => $pokok->validated_at ?: ($calon->validated_at ?: $now),
                 ]);
                 $calon->update([
-                    'no_online' => $existingNumber,
+                    'no_online' => $existing,
                     'validated_by' => $calon->validated_by ?: $request->user()->id,
                     'validated_at' => $calon->validated_at ?: $now,
                 ]);
@@ -113,9 +134,19 @@ class CalonVerificationController extends Controller
             $assignedNumber = $number;
         }, 5);
 
-        $msg = $alreadyValidated
-            ? "Calon sudah tervalidasi sebelumnya dengan nomor {$assignedNumber}. Data berhasil diperbarui."
-            : "Calon berhasil divalidasi dengan nomor validasi {$assignedNumber}.";
+        if ($alreadyValidated) {
+            return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with([
+                'danger' => "Data calon ini sudah divalidasi oleh {$validatorKodim} dengan nomor validasi {$existingNumber}.",
+                'already_validated_popup' => [
+                    'no_validasi' => $existingNumber,
+                    'nama' => $calon->nama,
+                    'kodim' => $validatorKodim,
+                    'message' => "Data calon ini sudah divalidasi oleh {$validatorKodim}.",
+                ],
+            ]);
+        }
+
+        $msg = "Calon berhasil divalidasi dengan nomor validasi {$assignedNumber}.";
 
         $calon->refresh();
         $isTamtama = $type === 'TA'
@@ -124,7 +155,7 @@ class CalonVerificationController extends Controller
             || (isset($calon->pokok?->jenis_pendaftaran) && str_contains(strtoupper((string) $calon->pokok->jenis_pendaftaran), 'TAMTAMA'));
         $sumber = $isTamtama ? 'TAMTAMA' : 'BINTARA';
 
-        return redirect()->route('pokok')->with([
+        return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with([
             'success' => $msg,
             'validated_popup' => [
                 'no_validasi' => $assignedNumber,
@@ -200,6 +231,46 @@ class CalonVerificationController extends Controller
         }
 
         return null;
+    }
+
+    public function isAlreadyValidated(Calon $calon, ?Pokok $pokok = null): bool
+    {
+        if ($calon->no_online && preg_match('~^082\.\d+/(?:BA|TA)$~i', trim((string) $calon->no_online))) {
+            return true;
+        }
+
+        $pokok = $pokok ?? $calon->pokok ?? Pokok::find($calon->id);
+        if ($pokok && preg_match('~^082\.\d+/(?:BA|TA)$~i', trim((string) $pokok->no_online))) {
+            if ($pokok->validated_at !== null || $pokok->validated_by !== null || !empty($pokok->tanggal_validasi)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function resolveValidatorKodimLabel(Calon $calon, ?Pokok $pokok = null): string
+    {
+        $pokok = $pokok ?? $calon->pokok ?? Pokok::find($calon->id);
+
+        $kodim = null;
+        $validatorId = $calon->validated_by ?: $pokok?->validated_by;
+        if ($validatorId) {
+            $validator = User::find($validatorId);
+            if ($validator && !empty($validator->kodim)) {
+                $kodim = $validator->kodim;
+            }
+        }
+
+        if (!$kodim && $pokok && !empty($pokok->kodim)) {
+            $kodim = $pokok->kodim;
+        }
+
+        if ($kodim) {
+            return preg_match('~^kodim\b~i', trim($kodim)) ? trim($kodim) : 'Kodim ' . trim($kodim);
+        }
+
+        return 'Kodim terkait';
     }
 
     private function save(CalonRequest $request, Calon $calon): void

@@ -214,7 +214,7 @@ class HomeController extends Controller
             $perPage = 50;
         }
 
-        $allowedSortColumns = ['id', 'no_animo', 'no_online', 'nama', 'tgl_lahir', 'tem_lahir', 'validated_at', 'updated_at'];
+        $allowedSortColumns = ['id', 'no_animo', 'no_online', 'nama', 'tgl_lahir', 'tem_lahir', 'validated_at', 'validated_by', 'updated_at'];
         $sort = $request->input('sort');
         $direction = strtolower($request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
 
@@ -270,6 +270,9 @@ class HomeController extends Controller
                     ->orWhere('calon.ktp', 'like', '%' . $search . '%')
                     ->orWhereHas('pokok', function ($pokok) use ($search) {
                         $pokok->where('no_animo', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('validator', function ($validator) use ($search) {
+                        $validator->where('name', 'like', '%' . $search . '%');
                     });
             });
         }
@@ -291,10 +294,31 @@ class HomeController extends Controller
             });
         }
 
+        if ($request->filled('admin_id')) {
+            $query->where('calon.validated_by', $request->query('admin_id'));
+        } elseif ($request->filled('admin')) {
+            $adminVal = $request->query('admin');
+            $query->where(function ($q) use ($adminVal) {
+                if (is_numeric($adminVal)) {
+                    $q->where('calon.validated_by', $adminVal);
+                } else {
+                    $q->whereHas('validator', function ($v) use ($adminVal) {
+                        $v->where('name', 'like', '%' . $adminVal . '%');
+                    });
+                }
+            });
+        }
+
         if (in_array($sort, $allowedSortColumns, true)) {
             if ($sort === 'no_animo') {
                 $query->orderBy(
                     Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1),
+                    $direction
+                );
+                $query->orderByDesc('calon.id');
+            } elseif ($sort === 'validated_by') {
+                $query->orderBy(
+                    User::select('name')->whereColumn('users.id', 'calon.validated_by')->limit(1),
                     $direction
                 );
                 $query->orderByDesc('calon.id');
@@ -316,10 +340,19 @@ class HomeController extends Controller
             ? Pokok::whereNotNull('kodim')->where('kodim', '!=', '')->distinct()->orderBy('kodim')->pluck('kodim')
             : collect();
 
+        $adminValidators = $request->user()->isSuperadmin()
+            ? User::where(function ($q) {
+                $q->whereIn('role', ['admin', 'superadmin'])
+                  ->orWhereIn('id', function ($sub) {
+                      $sub->select('validated_by')->from('calon')->whereNotNull('validated_by');
+                  });
+            })->orderBy('name')->get()
+            : collect([$request->user()]);
+
         $setting = Setting::find(1);
         $isBatalValidasiExpired = $setting && $setting->isBatalValidasiExpired();
 
-        return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'statistics', 'setting', 'isBatalValidasiExpired'));
+        return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'adminValidators', 'statistics', 'setting', 'isBatalValidasiExpired'));
     }
 
     public function rekapitulasi(Request $request, RekapitulasiService $rekapitulasiService)
@@ -406,6 +439,21 @@ class HomeController extends Controller
         if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
             $query->whereHas('pokok', function ($pokok) use ($request) {
                 $pokok->where('kodim', $request->query('kodim'));
+            });
+        }
+
+        if ($request->filled('admin_id')) {
+            $query->where('calon.validated_by', $request->query('admin_id'));
+        } elseif ($request->filled('admin')) {
+            $adminVal = $request->query('admin');
+            $query->where(function ($q) use ($adminVal) {
+                if (is_numeric($adminVal)) {
+                    $q->where('calon.validated_by', $adminVal);
+                } else {
+                    $q->whereHas('validator', function ($v) use ($adminVal) {
+                        $v->where('name', 'like', '%' . $adminVal . '%');
+                    });
+                }
             });
         }
 

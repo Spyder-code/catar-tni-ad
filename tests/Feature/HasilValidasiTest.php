@@ -250,8 +250,8 @@ class HasilValidasiTest extends TestCase
         $payload['calon']['ktp'] = '1122334455667788';
         $payload['calon']['tgl_lahir'] = '2005-05-05';
 
-        $submitRes = $this->post(route('calon.verify.submit', 20), $payload);
-        $submitRes->assertSessionHasNoErrors()->assertRedirect(route('pokok'));
+        $submitRes = $this->from(route('calon.verify.show', 20))->post(route('calon.verify.submit', 20), $payload);
+        $submitRes->assertSessionHasNoErrors()->assertRedirect(route('calon.verify.show', 20));
 
         $calon = Calon::find(20);
         $pokok = Pokok::find(20);
@@ -388,6 +388,44 @@ class HasilValidasiTest extends TestCase
         $this->assertStringContainsString('KODIM 0815/MOJOKERTO', $html);
     }
 
+    public function test_export_dikum_diekstrak_dari_field_sma_pendidikan(): void
+    {
+        $this->assertSame('SMA', \App\Models\Pendidikan::extractDikum('SMAN 1 Mojokerto'));
+        $this->assertSame('SMA', \App\Models\Pendidikan::extractDikum('SMA NEGERI 2 SURABAYA'));
+        $this->assertSame('SMK', \App\Models\Pendidikan::extractDikum('SMKN 1 TUBAN'));
+        $this->assertSame('SMK', \App\Models\Pendidikan::extractDikum('SMK MAARIF'));
+        $this->assertSame('SMK', \App\Models\Pendidikan::extractDikum('STM PEMBANGUNAN'));
+        $this->assertSame('PAKET', \App\Models\Pendidikan::extractDikum('PAKET C CAHAYA'));
+        $this->assertSame('PAKET', \App\Models\Pendidikan::extractDikum('PKBM HARAPAN BANGSA (PAKET C)'));
+        $this->assertSame('MAN', \App\Models\Pendidikan::extractDikum('MAN 1 LAMONGAN'));
+        $this->assertSame('MA', \App\Models\Pendidikan::extractDikum('MA DARUL ULUM'));
+
+        $admin = $this->makeUser(['role' => 'admin']);
+        $this->createPokok([
+            'id' => 71,
+            'no_animo' => 'BA-071',
+            'no_online' => '082.00071/BA',
+            'nama' => 'Calon Paket C',
+        ]);
+        Calon::create([
+            'id' => 71,
+            'no_online' => '082.00071/BA',
+            'nama' => 'Calon Paket C',
+            'tgl_lahir' => '2005-01-01',
+            'validated_by' => $admin->id,
+            'validated_at' => '2026-10-05 08:00:00',
+        ]);
+        \App\Models\Pendidikan::create([
+            'calon_id' => 71,
+            'sma' => 'PAKET C PKBM HARAPAN',
+        ]);
+
+        $export = new \App\Exports\HasilValidasiExport([71]);
+        $html = $export->view()->render();
+        $this->assertStringContainsString('<td>PAKET</td>', $html);
+        $this->assertStringContainsString('<td>PAKET C PKBM HARAPAN</td>', $html);
+    }
+
     public function test_cancel_validation_button_hidden_and_blocked_when_deadline_passed(): void
     {
         $admin = $this->makeUser(['role' => 'admin', 'kodim' => 'KODIM 0814']);
@@ -438,5 +476,171 @@ class HasilValidasiTest extends TestCase
         $cancelSuccess = $this->post(route('calon.verify.cancel', 60), ['persetujuan' => '1']);
         $cancelSuccess->assertSessionHas('success');
         $this->assertNull(Calon::find(60)->no_online);
+    }
+
+    public function test_admin_validator_column_and_filter_in_hasil_validasi(): void
+    {
+        $superadmin = $this->makeUser(['name' => 'Super Admin', 'role' => 'superadmin']);
+        $adminA = $this->makeUser(['name' => 'Admin Alpha', 'role' => 'admin', 'kodim' => 'KODIM 0814']);
+        $adminB = $this->makeUser(['name' => 'Admin Beta', 'role' => 'admin', 'kodim' => 'KODIM 0815']);
+
+        $this->createPokok([
+            'id' => 101, 'no_animo' => 'BA-101', 'no_online' => '082.00101/BA',
+            'nama' => 'Calon Alpha Valid', 'kodim' => 'KODIM 0814',
+            'validated_by' => $adminA->id, 'validated_at' => now(), 'tanggal_validasi' => now()->format('d-m-Y'),
+        ]);
+        Calon::create([
+            'id' => 101, 'no_online' => '082.00101/BA', 'nama' => 'Calon Alpha Valid',
+            'validated_by' => $adminA->id, 'validated_at' => now(),
+        ]);
+
+        $this->createPokok([
+            'id' => 102, 'no_animo' => 'TA-102', 'no_online' => '082.00102/TA',
+            'nama' => 'Calon Beta Valid', 'kodim' => 'KODIM 0815',
+            'validated_by' => $adminB->id, 'validated_at' => now(), 'tanggal_validasi' => now()->format('d-m-Y'),
+        ]);
+        Calon::create([
+            'id' => 102, 'no_online' => '082.00102/TA', 'nama' => 'Calon Beta Valid',
+            'validated_by' => $adminB->id, 'validated_at' => now(),
+        ]);
+
+        // 1. Superadmin sees the column and both calon
+        $this->actingAs($superadmin);
+        $res = $this->get(route('calon.hasilValidasi'));
+        $res->assertOk();
+        $res->assertSee('Nama Admin Validasi');
+        $res->assertSee('Admin Alpha');
+        $res->assertSee('Admin Beta');
+        $res->assertSee('id="validasi-admin"', false);
+
+        // 2. Superadmin filters by admin_id = Admin A
+        $resFilterA = $this->get(route('calon.hasilValidasi', ['admin_id' => $adminA->id]));
+        $resFilterA->assertOk();
+        $resFilterA->assertSee('Calon Alpha Valid');
+        $resFilterA->assertDontSee('Calon Beta Valid');
+
+        // 3. Superadmin filters by admin_id = Admin B
+        $resFilterB = $this->get(route('calon.hasilValidasi', ['admin_id' => $adminB->id]));
+        $resFilterB->assertOk();
+        $resFilterB->assertDontSee('Calon Alpha Valid');
+        $resFilterB->assertSee('Calon Beta Valid');
+
+        // 4. Superadmin searches by admin name in q
+        $resSearch = $this->get(route('calon.hasilValidasi', ['q' => 'Alpha']));
+        $resSearch->assertOk();
+        $resSearch->assertSee('Calon Alpha Valid');
+        $resSearch->assertDontSee('Calon Beta Valid');
+
+        // 5. Superadmin sorts by validated_by asc
+        $resSortAsc = $this->get(route('calon.hasilValidasi', ['sort' => 'validated_by', 'direction' => 'asc']));
+        $resSortAsc->assertOk();
+        $this->assertSame('Calon Alpha Valid', $resSortAsc->viewData('data')->first()->nama);
+
+        // 6. Superadmin sorts by validated_by desc
+        $resSortDesc = $this->get(route('calon.hasilValidasi', ['sort' => 'validated_by', 'direction' => 'desc']));
+        $resSortDesc->assertOk();
+        $this->assertSame('Calon Beta Valid', $resSortDesc->viewData('data')->first()->nama);
+
+        // 7. Regular admin sees their own name in column and readonly input
+        $this->actingAs($adminA);
+        $resAdminA = $this->get(route('calon.hasilValidasi'));
+        $resAdminA->assertOk();
+        $resAdminA->assertSee('Nama Admin Validasi');
+        $resAdminA->assertSee('Admin Alpha');
+        $resAdminA->assertDontSee('Admin Beta');
+    }
+
+    public function test_sumber_badge_colors_for_tamtama_and_bintara(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+
+        // Bintara (BA)
+        Pokok::create([
+            'id' => 31,
+            'no_animo' => 'BA/00031',
+            'no_online' => '082.00031/BA',
+            'nama' => 'Calon Bintara Kuning',
+            'jenis_pendaftaran' => 'CABA',
+            'tanggal_validasi' => '01-01-2026',
+        ]);
+        Calon::create([
+            'id' => 31,
+            'nama' => 'Calon Bintara Kuning',
+            'no_online' => '082.00031/BA',
+            'validated_at' => now(),
+        ]);
+
+        // Tamtama (TA)
+        Pokok::create([
+            'id' => 32,
+            'no_animo' => 'TA/00032',
+            'no_online' => '082.00032/TA',
+            'nama' => 'Calon Tamtama Merah',
+            'jenis_pendaftaran' => 'CATA',
+            'tanggal_validasi' => '01-01-2026',
+        ]);
+        Calon::create([
+            'id' => 32,
+            'nama' => 'Calon Tamtama Merah',
+            'no_online' => '082.00032/TA',
+            'validated_at' => now(),
+        ]);
+
+        $response = $this->get(route('calon.hasilValidasi'));
+        $response->assertOk();
+
+        // Tamtama badge is red (bg-danger)
+        $response->assertSee('<span class="badge bg-danger text-white">TAMTAMA</span>', false);
+
+        // Bintara badge is yellow (bg-warning)
+        $response->assertSee('<span class="badge bg-warning text-dark">BINTARA</span>', false);
+    }
+
+    public function test_edit_from_hasil_validasi_hides_validasi_button_and_shows_update_and_print(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+
+        $pokok = $this->createPokok([
+            'id' => 40,
+            'no_animo' => 'BA/00040',
+            'no_online' => '082.00040/BA',
+            'nama' => 'Calon Edit Validasi',
+            'jenis_pendaftaran' => 'CABA',
+            'tanggal_validasi' => '01-01-2026',
+        ]);
+
+        $calon = Calon::create([
+            'id' => 40,
+            'nama' => 'Calon Edit Validasi',
+            'no_online' => '082.00040/BA',
+            'tgl_lahir' => '2005-01-01',
+            'tem_lahir' => 'Jombang',
+            'ktp' => '1234567890123440',
+            'validated_at' => now(),
+            'validated_by' => $superadmin->id,
+        ]);
+
+        // 1. In Hasil Validasi table, edit link includes from=hasil-validasi
+        $viewRes = $this->get(route('calon.hasilValidasi'));
+        $viewRes->assertOk();
+        $viewRes->assertSee(route('calon.verify.show', ['calon' => 40, 'from' => 'hasil-validasi']));
+
+        // 2. Open edit form with from=hasil-validasi
+        $editRes = $this->get(route('calon.verify.show', ['calon' => 40, 'from' => 'hasil-validasi']));
+        $editRes->assertOk();
+        $editRes->assertSee('Update');
+        $editRes->assertSee('Cetak');
+        $editRes->assertSee('TERVALIDASI');
+        // Validasi submit button must NOT be present
+        $editRes->assertDontSee('<i class="fas fa-check-circle me-1"></i> Validasi', false);
+
+        // 3. Even without query param, because it already has validation number, Validasi button is hidden
+        $editDirectRes = $this->get(route('calon.verify.show', 40));
+        $editDirectRes->assertOk();
+        $editDirectRes->assertSee('Update');
+        $editDirectRes->assertSee('Cetak');
+        $editDirectRes->assertDontSee('<i class="fas fa-check-circle me-1"></i> Validasi', false);
     }
 }

@@ -86,14 +86,10 @@
                     ? date('d-m-Y', strtotime($item->tgl_lahir))
                     : ($item->pokok?->tgl_lahir ? date('d-m-Y', strtotime($item->pokok->tgl_lahir)) : '-');
 
-                $dikum = $item->dik ?: ($item->pokok?->jenis_sekolah ?: null);
-                if (!$dikum && $item->pendidikan) {
-                    $namaSma = strtoupper($item->pendidikan->sma ?? ($item->pendidikan->nama_sma ?? ''));
-                    if (str_contains($namaSma, 'SMK')) $dikum = 'SMK';
-                    elseif (str_contains($namaSma, 'MAN') || str_contains($namaSma, 'MA ')) $dikum = 'MA';
-                    elseif ($item->pendidikan->sma) $dikum = 'SMA';
-                }
-                $dikum = strtoupper($dikum ?: 'SMA');
+                $dikum = \App\Models\Pendidikan::extractDikum(
+                    $item->pendidikan?->sma ?? ($item->pendidikan?->nama_sma ?: null),
+                    $item->pokok?->jenis_sekolah
+                );
 
                 $tmtDik = $setting?->dik ?: $item->dik;
                 $tmtDikFormatted = $tmtDik ? date('d-m-Y', strtotime($tmtDik)) : '-';

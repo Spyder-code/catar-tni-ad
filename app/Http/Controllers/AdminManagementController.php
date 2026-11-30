@@ -88,11 +88,21 @@ class AdminManagementController extends Controller
 
     private function validated(Request $request, ?User $admin = null): array
     {
+        $passwordRules = [
+            $admin ? 'nullable' : 'required',
+            'string',
+            'min:8',
+        ];
+
+        if (!$admin || $request->filled('password_confirmation')) {
+            $passwordRules[] = 'confirmed';
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')->ignore($admin?->id)],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin?->id)],
-            'password' => [$admin ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+            'password' => $passwordRules,
             'kodim' => ['required', 'string', 'max:255'],
             'penanggung_jawab' => ['required', Rule::in(['0', '1'])],
             'pangkat' => [Rule::requiredIf($request->input('penanggung_jawab') === '1'), 'nullable', 'string', 'max:50'],

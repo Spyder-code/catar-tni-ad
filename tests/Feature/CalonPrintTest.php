@@ -42,6 +42,7 @@ class CalonPrintTest extends TestCase
         (new \CreateT2020STable)->up();
         (new \CreateT2019STable)->up();
         (new \CreateSettingsTable)->up();
+        (require database_path('migrations/2026_11_15_000002_make_calon_validation_number_nullable.php'))->up();
         DB::table('settings')->insert(['id' => 1]);
 
         $pokok1 = Pokok::create([

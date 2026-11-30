@@ -67,14 +67,14 @@ class CalonValidationCancellationTest extends TestCase
         }
         $payload['calon']['ktp'] = '1234567890123456';
         $payload['calon']['tgl_lahir'] = '2005-01-01';
-        $response = $this->post(route('calon.verify.submit', 2), $payload);
-        $response->assertSessionHasNoErrors()->assertRedirect(route('pokok'));
+        $response = $this->from(route('calon.verify.show', 2))->post(route('calon.verify.submit', 2), $payload);
+        $response->assertSessionHasNoErrors()->assertRedirect(route('calon.verify.show', 2));
         $response->assertSessionHas('validated_popup');
         $popup = session('validated_popup');
         $this->assertSame('082.00001/BA', $popup['no_validasi']);
         $this->assertSame('BINTARA', $popup['sumber']);
 
-        $follow = $this->get(route('pokok'));
+        $follow = $this->get(route('calon.verify.show', 2));
         $follow->assertOk()
             ->assertSee('Selamat data sudah tervalidasi')
             ->assertSee('no validasi')

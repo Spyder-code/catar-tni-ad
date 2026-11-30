@@ -183,7 +183,7 @@
                     </select>
                 </div>
                 @if (Auth::user()->isSuperadmin())
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-2">
                     <label for="validasi-kodim" class="pokok-filter-label">Kodim</label>
                     <select id="validasi-kodim" name="kodim" class="form-control form-control-sm">
                         <option value="">Semua Kodim</option>
@@ -191,6 +191,22 @@
                             <option value="{{ $kodim }}" @selected(request('kodim') === $kodim)>{{ $kodim }}</option>
                         @endforeach
                     </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label for="validasi-admin" class="pokok-filter-label">Nama Admin Validasi</label>
+                    <select id="validasi-admin" name="admin_id" class="form-control form-control-sm">
+                        <option value="">Semua Admin</option>
+                        @foreach ($adminValidators as $adminUser)
+                            <option value="{{ $adminUser->id }}" @selected(request('admin_id') == $adminUser->id || request('admin') == $adminUser->id)>
+                                {{ $adminUser->name }}@if ($adminUser->kodim) ({{ $adminUser->kodim }})@endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @else
+                <div class="col-6 col-md-3">
+                    <label for="validasi-admin" class="pokok-filter-label">Nama Admin Validasi</label>
+                    <input id="validasi-admin" type="text" class="form-control form-control-sm bg-light" value="{{ Auth::user()->name }}" readonly>
                 </div>
                 @endif
                 <div class="col-12 col-md-auto d-flex gap-2 ms-auto">
@@ -239,6 +255,18 @@
                                     <span class="sort-icon text-muted">@if ($sort === 'nama'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
                                 </a>
                             </th>
+                            <th>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_by', 'direction' => ($sort === 'validated_by' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Nama Admin Validasi">
+                                    <span>Nama Admin Validasi</span>
+                                    <span class="sort-icon text-muted">@if ($sort === 'validated_by'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_at', 'direction' => ($sort === 'validated_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal validasi">
+                                    <span>Tgl Validasi</span>
+                                    <span class="sort-icon text-muted">@if ($sort === 'validated_at'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
+                                </a>
+                            </th>
                             <th>No. KK</th>
                             <th>No KTP (NIK)</th>
                             <th>
@@ -278,13 +306,6 @@
                             <th>Pernah Kerja</th>
                             <th>Tempat Kerja</th>
                             <th>Lama Kerja</th>
-                            <th>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_at', 'direction' => ($sort === 'validated_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal validasi">
-                                    <span>Tgl Validasi</span>
-                                    <span class="sort-icon text-muted">@if ($sort === 'validated_at'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
-                                </a>
-                            </th>
-                            <th>Petugas Validasi</th>
                             <th class="pokok-aksi">Aksi</th>
                         </tr>
                     </thead>
@@ -295,7 +316,7 @@
                                 || str_starts_with((string)$item->no_animo, 'TA')
                                 || (isset($item->pokok?->jenis_pendaftaran) && str_contains(strtoupper((string)$item->pokok->jenis_pendaftaran), 'CATA'));
                             $sumberLabel = $isTA ? 'TAMTAMA' : 'BINTARA';
-                            $sumberBadge = $isTA ? 'badge bg-info text-white' : 'badge bg-success text-white';
+                            $sumberBadge = $isTA ? 'badge bg-danger text-white' : 'badge bg-warning text-dark';
                             $tglValidasi = $item->validated_at
                                 ? date('d-m-Y H:i', strtotime($item->validated_at))
                                 : ($item->pokok?->tanggal_validasi ?: '-');
@@ -315,6 +336,8 @@
                                 <span class="{{ $sumberBadge }}">{{ $sumberLabel }}</span>
                             </td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>
+                            <td><span class="fw-bold text-dark">{{ $petugasName }}</span></td>
+                            <td>{{ $tglValidasi }}</td>
                             <td><code>{{ $item->no_kk ?: '-' }}</code></td>
                             <td><code>{{ $item->ktp ?: '-' }}</code></td>
                             <td>{{ $item->tem_lahir ?: ($item->pokok?->tem_lahir ?: '-') }}</td>
@@ -344,8 +367,6 @@
                             <td>{{ $item->pernah_kerja ?: '-' }}</td>
                             <td>{{ $item->tempat_kerja ?: '-' }}</td>
                             <td>{{ $item->lama_kerja ?: '-' }}</td>
-                            <td>{{ $tglValidasi }}</td>
-                            <td>{{ $petugasName }}</td>
                             <td class="pokok-aksi">
                                 <div class="dropdown">
                                     <button class="btn btn-sm btn-primary dropdown-toggle text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -353,7 +374,7 @@
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow">
                                         <li>
-                                            <a class="dropdown-item" href="{{ route('calon.verify.show', $item->id) }}" title="Edit / Perbaiki Data Calon">
+                                            <a class="dropdown-item" href="{{ route('calon.verify.show', ['calon' => $item->id, 'from' => 'hasil-validasi']) }}" title="Edit / Perbaiki Data Calon">
                                                 <i class="fas fa-edit text-warning"></i> Edit
                                             </a>
                                         </li>

@@ -243,18 +243,10 @@
         $tglLahirFormatted = $calon->tgl_lahir ? date('d/m/Y', strtotime($calon->tgl_lahir)) : $pokok->tgl_lahir ?? '-';
 
         // 3. Dik Umum, Jurusan, Tahun Lulus
-        $dikUmum = $pokok->jenis_sekolah ?? null;
-        if (!$dikUmum && $pendidikan) {
-            $namaSma = strtoupper($pendidikan->sma ?? '');
-            if (str_contains($namaSma, 'SMK')) {
-                $dikUmum = 'SMK';
-            } elseif (str_contains($namaSma, 'MAN') || str_contains($namaSma, 'MA ')) {
-                $dikUmum = 'MA';
-            } elseif ($pendidikan->sma) {
-                $dikUmum = 'SMA';
-            }
-        }
-        $dikUmum = $dikUmum ?: 'SMA';
+        $dikUmum = \App\Models\Pendidikan::extractDikum(
+            $pendidikan?->sma ?? ($pendidikan?->nama_sma ?: null),
+            $pokok?->jenis_sekolah
+        );
         $jurusan = $pendidikan->jur ?? ($pokok->jur ?? '-');
         $tahunLulus = $pendidikan->l_sma ?? ($pokok->th_lulus ?? '-');
 

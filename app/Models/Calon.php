@@ -83,6 +83,14 @@ class Calon extends Model
         return $this->hasOne(T2019::class,'calon_id');
     }
 
+    public function getDikumAttribute(): string
+    {
+        return Pendidikan::extractDikum(
+            $this->pendidikan?->sma ?? $this->pendidikan?->nama_sma,
+            $this->pokok?->jenis_sekolah
+        );
+    }
+
     public function pokok()
     {
         return $this->belongsTo(Pokok::class, 'id', 'id');

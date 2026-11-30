@@ -128,10 +128,15 @@
                 </div>
 
                 <div class="pt-4 border-top border-secondary mt-3">
-                    @if (Auth::check())
+                    @if (Auth::guard('web')->check())
                         <a href="{{ route('home') }}" class="btn-portal-secondary mb-2">
                             <i class="fas fa-tachometer-alt"></i>
                             <span>Buka Dashboard Admin</span>
+                        </a>
+                    @elseif (Auth::guard('calon')->check())
+                        <a href="{{ route('calon.form') }}" class="btn-portal-primary mb-2">
+                            <i class="fas fa-user-edit"></i>
+                            <span>Buka Dashboard Calon</span>
                         </a>
                     @else
                         <a href="{{ route('login') }}" class="btn-portal-primary mb-2">

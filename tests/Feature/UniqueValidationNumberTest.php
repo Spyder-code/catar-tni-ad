@@ -61,8 +61,8 @@ class UniqueValidationNumberTest extends TestCase
         $this->assertNull(Calon::find(1)->no_online);
         $this->assertNull(Calon::find(2)->no_online);
 
-        $this->actingAs($admin, 'web')->post(route('calon.verify.submit', 1), $payload1)->assertRedirect(route('pokok'));
-        $this->actingAs($admin, 'web')->post(route('calon.verify.submit', 2), $payload2)->assertRedirect(route('pokok'));
+        $this->actingAs($admin, 'web')->from(route('calon.verify.show', 1))->post(route('calon.verify.submit', 1), $payload1)->assertRedirect(route('calon.verify.show', 1));
+        $this->actingAs($admin, 'web')->from(route('calon.verify.show', 2))->post(route('calon.verify.submit', 2), $payload2)->assertRedirect(route('calon.verify.show', 2));
 
         $this->assertSame('082.00001/BA', Calon::find(1)->no_online);
         $this->assertSame('082.00001/BA', Pokok::find(1)->no_online);
@@ -70,7 +70,7 @@ class UniqueValidationNumberTest extends TestCase
         $this->assertSame('082.00002/BA', Pokok::find(2)->no_online);
 
         // Resubmitting validation for the same calon does not generate a second number
-        $this->actingAs($admin, 'web')->post(route('calon.verify.submit', 1), $payload1)->assertRedirect(route('pokok'));
+        $this->actingAs($admin, 'web')->from(route('calon.verify.show', 1))->post(route('calon.verify.submit', 1), $payload1)->assertRedirect(route('calon.verify.show', 1));
         $this->assertSame('082.00001/BA', Calon::find(1)->no_online);
     }
 
@@ -82,8 +82,9 @@ class UniqueValidationNumberTest extends TestCase
         Calon::create(['id' => 1, 'no_online' => null, 'nama' => 'Calon Dari Excel']);
 
         $this->actingAs($admin, 'web')
+            ->from(route('calon.verify.show', 1))
             ->post(route('calon.verify.submit', 1), $this->validPayload(1))
-            ->assertRedirect(route('pokok'));
+            ->assertRedirect(route('calon.verify.show', 1));
 
         $this->assertSame('082.00005/BA', Calon::find(1)->no_online);
         $this->assertSame('082.00005/BA', Pokok::find(1)->no_online);

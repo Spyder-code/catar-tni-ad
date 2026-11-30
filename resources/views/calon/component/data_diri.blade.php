@@ -157,6 +157,62 @@
     </div>
 </div>
 <div class="form-group row">
+    <div class="col-12 col-md-3 col-sm-6 mb-2">
+        <label>Tinggi Badan (cm)</label>
+        @error('calon.tb')
+            <div>
+                <strong class="text-danger small">Tinggi badan tidak valid</strong>
+            </div>
+        @enderror
+        <input type="number" name="calon[tb]" class="form-control"
+            value="{{ old('calon.tb', $calon != null && $calon->tb !== null ? $calon->tb : ($pokok != null ? $pokok->tb : '')) }}"
+            placeholder="168" min="100" max="250">
+    </div>
+    <div class="col-12 col-md-3 col-sm-6 mb-2">
+        <label>Berat Badan (kg)</label>
+        @error('calon.bb')
+            <div>
+                <strong class="text-danger small">Berat badan tidak valid</strong>
+            </div>
+        @enderror
+        <input type="number" name="calon[bb]" class="form-control"
+            value="{{ old('calon.bb', $calon != null && $calon->bb !== null ? $calon->bb : ($pokok != null ? $pokok->bb : '')) }}"
+            placeholder="60" min="30" max="200">
+    </div>
+    <div class="col-12 col-md-3 col-sm-6 mb-2">
+        <label>Tindik</label>
+        @error('calon.tindik')
+            <div>
+                <strong class="text-danger small">Tindik tidak valid</strong>
+            </div>
+        @enderror
+        @php
+            $currentTindik = old('calon.tindik', $calon != null ? $calon->tindik : 'Tidak Ada');
+            $isTindikAda = in_array(strtolower(trim((string)$currentTindik)), ['ada', 'ya', 'true', '1']);
+        @endphp
+        <select name="calon[tindik]" class="form-control form-select">
+            <option value="Tidak Ada" {{ !$isTindikAda ? 'selected' : '' }}>Tidak Ada</option>
+            <option value="Ada" {{ $isTindikAda ? 'selected' : '' }}>Ada</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-3 col-sm-6 mb-2">
+        <label>Tato</label>
+        @error('calon.tatto')
+            <div>
+                <strong class="text-danger small">Tato tidak valid</strong>
+            </div>
+        @enderror
+        @php
+            $currentTatto = old('calon.tatto', $calon != null ? $calon->tatto : 'Tidak Ada');
+            $isTattoAda = in_array(strtolower(trim((string)$currentTatto)), ['ada', 'ya', 'true', '1']);
+        @endphp
+        <select name="calon[tatto]" class="form-control form-select">
+            <option value="Tidak Ada" {{ !$isTattoAda ? 'selected' : '' }}>Tidak Ada</option>
+            <option value="Ada" {{ $isTattoAda ? 'selected' : '' }}>Ada</option>
+        </select>
+    </div>
+</div>
+<div class="form-group row">
     <div class="col-sm-8">
         <label>Jalan</label>
         @error('calon.alamat')

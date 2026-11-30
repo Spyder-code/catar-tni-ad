@@ -71,6 +71,16 @@ class CalonController extends Controller
             $check->update($c);
             $calon = $check;
         }
+
+        $pokokUser = Auth::guard('calon')->user();
+        if ($pokokUser) {
+            $pokokUpdates = [];
+            if (isset($request->calon['tb'])) $pokokUpdates['tb'] = $request->calon['tb'];
+            if (isset($request->calon['bb'])) $pokokUpdates['bb'] = $request->calon['bb'];
+            if (!empty($pokokUpdates)) {
+                $pokokUser->update($pokokUpdates);
+            }
+        }
         $pendidikan = array_merge($request->pendidikan, ['calon_id' => $calon->id]);
         $wali = array_merge($request->wali, ['calon_id' => $calon->id]);
         $nilai = array_merge($request->nilai, ['calon_id' => $calon->id]);

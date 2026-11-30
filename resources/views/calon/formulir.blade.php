@@ -53,15 +53,35 @@
                     </div>
                 </div>
                 <div class="white-box p-3">
-                    @if ($calon && $calon->no_online)
+                    @php
+                        $candidateNo = $calon?->no_online ?: ($pokok->no_online ?? null);
+                        $hasValidNo = !empty($candidateNo) && preg_match('~^082\.\d+/(?:BA|TA)$~i', trim((string) $candidateNo));
+                        $isCalonValidated = ($isValidated ?? false)
+                            || $hasValidNo
+                            || request('from') === 'hasil-validasi';
+                        $displayNoValidasi = $candidateNo ?: '-';
+                    @endphp
+                    @if ($isCalonValidated)
+                        <div class="alert alert-warning border border-warning d-flex align-items-center mb-3 p-3 shadow-sm" role="alert">
+                            <i class="fas fa-exclamation-triangle fa-2x text-warning me-3"></i>
+                            <div>
+                                <h6 class="alert-heading fw-bold mb-1 text-dark">Data Sudah Tervalidasi</h6>
+                                <span>Data calon ini sudah divalidasi oleh <strong>{{ $validatorKodim ?? 'Kodim terkait' }}</strong> dengan nomor validasi <strong>{{ $displayNoValidasi }}</strong>@if (!empty($pokok->tanggal_validasi)) pada tanggal <strong>{{ $pokok->tanggal_validasi }}</strong>@endif.</span>
+                            </div>
+                        </div>
+                    @endif
+                    @if ($isCalonValidated)
                         <div class="alert alert-success d-flex justify-content-between align-items-center" role="alert">
                             <div>
                                 <i class="fas fa-check-circle me-1"></i>
-                                <strong>Status: Tervalidasi</strong> &mdash; Nomor Validasi: <strong>{{ $calon->no_online }}</strong>
+                                <strong>Status: Tervalidasi</strong> &mdash; Nomor Validasi: <strong>{{ $displayNoValidasi }}</strong>
                                 @if (!empty($pokok->tanggal_validasi))
                                     ({{ $pokok->tanggal_validasi }})
                                 @endif
-                                @if ($calon->updated_at)
+                                @if (!empty($validatorKodim))
+                                    &bull; Divalidasi oleh: <strong>{{ $validatorKodim }}</strong>
+                                @endif
+                                @if ($calon?->updated_at)
                                     &bull; Terakhir diedit: {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
                                 @endif
                             </div>
@@ -97,6 +117,7 @@
                         <input type="hidden" name="pokok_id" value="{{ $pokok->id }}">
                         <input type="hidden" name="status" value="{{ $status }}">
                         <input type="hidden" name="calon_id" value="{{ $calon != null ? $calon->id : 0 }}">
+                        <input type="hidden" name="from" value="{{ request('from') }}">
                         <div class="accordion" id="accordionPanelsStayOpenExample">
                             <div class="accordion-item">
                                 <h2 class="accordion-header" id="panelsStayOpen-headingOne">
@@ -174,10 +195,12 @@
                                 <button type="submit" class="btn btn-success me-2">
                                     <i class="fas fa-save me-1"></i> Update
                                 </button>
-                                <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="btn btn-primary me-2" onclick="return confirm('Apakah Anda yakin ingin memvalidasi calon ini?')">
-                                    <i class="fas fa-check-circle me-1"></i> Validasi
-                                </button>
-                                @if ($calon && preg_match('~^082\.\d{5}/(?:BA|TA)$~', (string) $calon->no_online))
+                                @if (!$isCalonValidated)
+                                    <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="btn btn-primary me-2" onclick="return confirm('Apakah Anda yakin ingin memvalidasi calon ini?')">
+                                        <i class="fas fa-check-circle me-1"></i> Validasi
+                                    </button>
+                                @endif
+                                @if ($isCalonValidated)
                                     <a href="{{ route('calon.print', $calon->id) }}" target="_blank" class="btn btn-info text-white">
                                         <i class="fas fa-print me-1"></i> Cetak
                                     </a>

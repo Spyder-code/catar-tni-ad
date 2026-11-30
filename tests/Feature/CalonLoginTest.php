@@ -211,7 +211,8 @@ class CalonLoginTest extends TestCase
         require_once database_path('migrations/2021_06_15_125307_create_t2019_s_table.php');
         (new \CreatePokoksTable)->up();
         (new \CreateSettingsTable)->up();
-        (require database_path('migrations/2026_11_27_000000_add_tahun_lulus_sma_to_settings_table.php'))->up();
+        require_once database_path('migrations/2026_11_27_000000_add_tahun_lulus_sma_to_settings_table.php');
+        (new \AddTahunLulusSmaToSettingsTable)->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
         (new \CreateWalisTable)->up();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Pokok;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AdminManagementTest extends TestCase
@@ -125,6 +126,81 @@ class AdminManagementTest extends TestCase
         $this->assertTrue($admin->fresh()->isPenanggungJawab());
         $this->assertSame('Kapten', $admin->fresh()->pangkat);
         $this->assertSame('00987654', $admin->fresh()->nrp);
+    }
+
+    public function test_superadmin_can_update_admin_password_from_management(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0814',
+            'username' => 'adminkodim',
+            'email' => 'adminkodim@example.test',
+            'password' => Hash::make('oldpassword123'),
+        ]);
+
+        // 1. Update password without confirmation field (as per UI form)
+        $payload1 = [
+            'name' => 'Admin Kodim Updated',
+            'username' => 'adminkodim',
+            'email' => 'adminkodim@example.test',
+            'kodim' => 'KODIM 0814',
+            'penanggung_jawab' => '0',
+            'password' => 'newpassword456',
+        ];
+
+        $response1 = $this->put(route('admin-management.update', $admin), $payload1);
+        $response1->assertSessionHasNoErrors();
+        $response1->assertRedirect(route('admin-management.index'));
+
+        $this->assertTrue(Hash::check('newpassword456', $admin->fresh()->password));
+        $this->assertFalse(Hash::check('oldpassword123', $admin->fresh()->password));
+
+        // 2. Update with empty password leaves existing password unchanged
+        $payload2 = [
+            'name' => 'Admin Kodim Updated',
+            'username' => 'adminkodim',
+            'email' => 'adminkodim@example.test',
+            'kodim' => 'KODIM 0814',
+            'penanggung_jawab' => '0',
+            'password' => '',
+        ];
+
+        $response2 = $this->put(route('admin-management.update', $admin), $payload2);
+        $response2->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('newpassword456', $admin->fresh()->password));
+
+        // 3. Update with confirmation field matching succeeds
+        $payload3 = [
+            'name' => 'Admin Kodim Updated',
+            'username' => 'adminkodim',
+            'email' => 'adminkodim@example.test',
+            'kodim' => 'KODIM 0814',
+            'penanggung_jawab' => '0',
+            'password' => 'anotherpassword789',
+            'password_confirmation' => 'anotherpassword789',
+        ];
+
+        $response3 = $this->put(route('admin-management.update', $admin), $payload3);
+        $response3->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('anotherpassword789', $admin->fresh()->password));
+
+        // 4. Update with mismatching confirmation fails
+        $payload4 = [
+            'name' => 'Admin Kodim Updated',
+            'username' => 'adminkodim',
+            'email' => 'adminkodim@example.test',
+            'kodim' => 'KODIM 0814',
+            'penanggung_jawab' => '0',
+            'password' => 'newsecret999',
+            'password_confirmation' => 'differentsecret111',
+        ];
+
+        $response4 = $this->put(route('admin-management.update', $admin), $payload4);
+        $response4->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('anotherpassword789', $admin->fresh()->password));
     }
 
     public function test_admin_cannot_change_another_users_profile_or_role(): void

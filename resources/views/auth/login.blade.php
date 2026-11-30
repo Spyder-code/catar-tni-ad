@@ -92,7 +92,7 @@
                         <i class="fas fa-info-circle text-warning mt-1"></i>
                         <div>
                             <strong class="text-white d-block mb-1">Belum Memiliki Nomor Animo?</strong>
-                            Nomor Animo diperoleh setelah menyerahkan berkas persyaratan awal secara fisik ke panitia Ajenrem terdekat.
+                            Nomor animo di peroleh dari hasil pendaftaran online di website https://ad.rekrutmen-tni.mil.id setelah itu datang ke kodim atau Ajenrem terdekat untuk melaksanakan Validasi
                         </div>
                     </div>
                 </div>

@@ -34,4 +34,51 @@ class Pendidikan extends Model
         'nisnsmp',
         'nisnsma',
     ];
+
+    /**
+     * Mengekstrak jenis pendidikan umum (DIKUM) dari field sma pada tabel pendidikan.
+     * Mengambil 3 huruf depan atau jenis sekolah (SMA, SMK, PAKET, MAN, MA, dll).
+     */
+    public static function extractDikum(?string $sma, ?string $fallback = null): string
+    {
+        $sma = trim((string) $sma);
+        if ($sma === '') {
+            $fallback = trim((string) $fallback);
+            return $fallback !== '' ? strtoupper($fallback) : 'SMA';
+        }
+
+        $upper = strtoupper($sma);
+
+        if (str_starts_with($upper, 'SMK') || str_starts_with($upper, 'STM') || str_contains($upper, 'SMK')) {
+            return 'SMK';
+        }
+
+        if (str_starts_with($upper, 'SMA') || str_contains($upper, 'SMA')) {
+            return 'SMA';
+        }
+
+        if (str_starts_with($upper, 'PAKET') || str_contains($upper, 'PAKET') || str_contains($upper, 'PKBM')) {
+            return 'PAKET';
+        }
+
+        if (str_starts_with($upper, 'MAN') || str_contains($upper, 'MAN')) {
+            return 'MAN';
+        }
+
+        if (str_starts_with($upper, 'MA ') || str_starts_with($upper, 'MAS ') || str_contains($upper, 'MADRASAH ALIYAH')) {
+            return 'MA';
+        }
+
+        $firstWord = preg_split('~[\s\d/.\-_]+~', $upper, 2)[0] ?? '';
+        if (strlen($firstWord) >= 3) {
+            return substr($firstWord, 0, 5);
+        }
+
+        return substr($upper, 0, 3) ?: ($fallback ? strtoupper(trim($fallback)) : 'SMA');
+    }
+
+    public function getDikumAttribute(): string
+    {
+        return self::extractDikum($this->sma ?? $this->nama_sma);
+    }
 }
