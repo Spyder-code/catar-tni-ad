@@ -106,7 +106,7 @@
                 if ($item->rt || $item->rw) $partsCalon[] = 'RT/RW ' . ($item->rt ?: '00') . '/' . ($item->rw ?: '00');
                 if ($item->ds) $partsCalon[] = 'DS ' . $item->ds;
                 if ($item->kec) $partsCalon[] = 'KEC ' . $item->kec;
-                if ($item->kab) $partsCalon[] = 'KAB ' . $item->kab;
+                if ($item->kab) $partsCalon[] = $item->kab;
                 $alamatCalon = implode(' ', array_filter($partsCalon));
                 if (!$alamatCalon && $item->pokok?->alamat_c) {
                     $alamatCalon = $item->pokok->alamat_c;
