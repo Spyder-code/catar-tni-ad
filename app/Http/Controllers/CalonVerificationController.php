@@ -7,6 +7,7 @@ use App\Models\Calon;
 use App\Models\Pokok;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\BirthDate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -278,24 +279,12 @@ class CalonVerificationController extends Controller
         $data = $request->validated();
         $personal = array_intersect_key($request->input('calon', []), array_flip($calon->getFillable()));
         unset($personal['no_online']);
-        $date = strtotime($personal['tgl_lahir']);
-        $personal += ['l_hri' => date('d', $date), 'l_bln' => date('m', $date), 'l_thn' => date('Y', $date)];
-        $calon->update($personal);
-
-        if ($calon->pokok) {
-            $pokokUpdates = [];
-            if (isset($personal['nama'])) $pokokUpdates['nama'] = $personal['nama'];
-            if (isset($personal['ktp'])) $pokokUpdates['nik'] = $personal['ktp'];
-            if (isset($personal['tem_lahir'])) $pokokUpdates['tem_lahir'] = $personal['tem_lahir'];
-            if (isset($personal['tgl_lahir'])) $pokokUpdates['tgl_lahir'] = $personal['tgl_lahir'];
-            if (isset($personal['agama'])) $pokokUpdates['agama'] = $personal['agama'];
-            if (isset($personal['suku'])) $pokokUpdates['suku'] = $personal['suku'];
-            if (isset($personal['tb'])) $pokokUpdates['tb'] = $personal['tb'];
-            if (isset($personal['bb'])) $pokokUpdates['bb'] = $personal['bb'];
-            if (!empty($pokokUpdates)) {
-                $calon->pokok->update($pokokUpdates);
-            }
+        $birthDate = BirthDate::parse($personal['tgl_lahir'] ?? null);
+        if ($birthDate) {
+            $personal['tgl_lahir'] = $birthDate->format('d-m-Y');
+            $personal += ['l_hri' => $birthDate->format('d'), 'l_bln' => $birthDate->format('m'), 'l_thn' => $birthDate->format('Y')];
         }
+        $calon->update($personal);
 
         foreach (['pendidikan' => 'pendidikan', 'wali' => 'wali', 'nilai' => 't2020', 'nilai2019' => 't2019'] as $input => $relation) {
             if ($request->has($input)) {

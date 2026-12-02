@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LandingPage;
 use App\Models\Setting;
+use App\Support\BirthDate;
 use Illuminate\Http\Request;
 
 class LandingPageController extends Controller
@@ -83,6 +84,15 @@ class LandingPageController extends Controller
 
         // Pastikan tahun_nilai_lama menjadi array (kosong jika tidak ada yang dicentang)
         $data['tahun_nilai_lama'] = $request->input('tahun_nilai_lama', []);
+
+        foreach (['tertua', 'termuda'] as $field) {
+            if ($request->filled($field)) {
+                $ymd = BirthDate::formatYmd($request->input($field));
+                if ($ymd !== null) {
+                    $data[$field] = $ymd;
+                }
+            }
+        }
 
         if ($request->filled('batas_waktu_batal_validasi')) {
             $data['batas_waktu_batal_validasi'] = date('Y-m-d H:i:s', strtotime($request->batas_waktu_batal_validasi));

@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Models\Wali;
 use App\Services\RekapitulasiService;
+use App\Support\BirthDate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -668,6 +669,9 @@ class HomeController extends Controller
 
         $data = $request->all();
         $data['no_online'] = $request->input('no_online');
+        if (array_key_exists('tgl_lahir', $data)) {
+            $data['tgl_lahir'] = BirthDate::formatOrNull($data['tgl_lahir']);
+        }
 
         return $data;
     }
@@ -805,7 +809,16 @@ class HomeController extends Controller
 
     public function settingUpdate(Request $request, Setting $setting)
     {
-        $setting->update($request->all());
+        $data = $request->all();
+        foreach (['tertua', 'termuda'] as $field) {
+            if ($request->filled($field)) {
+                $ymd = BirthDate::formatYmd($request->input($field));
+                if ($ymd !== null) {
+                    $data[$field] = $ymd;
+                }
+            }
+        }
+        $setting->update($data);
         return back()->with('success', 'Data berhasil diupdate!');
     }
 }

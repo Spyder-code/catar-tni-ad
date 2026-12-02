@@ -129,7 +129,7 @@ class CalonSeeder extends Seeder
             'nama' => $pokok->nama,
             'agama' => $pokok->agama ?: 'Islam',
             'tem_lahir' => $kabupaten,
-            'tgl_lahir' => $carbonBirth->format('Y-m-d'),
+            'tgl_lahir' => $carbonBirth->format('d-m-Y'),
             'l_hri' => $carbonBirth->format('d'),
             'l_bln' => $carbonBirth->format('m'),
             'l_thn' => $carbonBirth->format('Y'),

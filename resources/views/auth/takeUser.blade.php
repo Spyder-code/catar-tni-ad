@@ -205,12 +205,10 @@
                         <label for="tgl_lahir-{{ $item->id }}" class="portal-label">
                             <i class="fas fa-calendar-alt"></i> Tanggal Lahir Calon
                         </label>
-                        <input id="tgl_lahir-{{ $item->id }}" type="date"
+                        <input id="tgl_lahir-{{ $item->id }}" type="text"
                             class="form-control form-control-portal tgl_lahir @error('tgl_lahir') is-invalid @enderror"
                             name="tgl_lahir"
-                            placeholder="Pilih Tanggal Lahir"
-                            @if (optional($setting)->tertua) min="{{ $setting->tertua }}" @endif
-                            @if (optional($setting)->termuda) max="{{ $setting->termuda }}" @endif
+                            placeholder="dd-mm-yyyy"
                             required autocomplete="off">
                         @error('tgl_lahir')
                             <span class="invalid-feedback d-block mt-1" role="alert">
@@ -241,13 +239,11 @@
         var termuda = @json(optional($setting)->termuda);
 
         flatpickr('.tgl_lahir', {
-            dateFormat: 'Y-m-d',
-            altFormat: 'd F Y',
-            altInput: true,
-            minDate: tertua || null,
-            maxDate: termuda || null,
+            dateFormat: 'd-m-Y',
+            minDate: tertua ? flatpickr.parseDate(tertua, 'Y-m-d') : null,
+            maxDate: termuda ? flatpickr.parseDate(termuda, 'Y-m-d') : null,
             allowInput: true,
-            disableMobile: false
+            disableMobile: true
         });
     });
 </script>

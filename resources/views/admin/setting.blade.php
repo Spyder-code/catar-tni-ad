@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('page','Blank page')
 @section('style')
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.5.0/flatpickr.min.css">
     <script src="https://cdn.tiny.cloud/1/ip0rkeafploig1u7xvh8y8bb0c7qg3gz1kesdzcwab09fnzx/tinymce/5/tinymce.min.js" referrerpolicy="origin"></script>
 @endsection
 @section('breadcrumb')
@@ -71,16 +72,16 @@
                                         Tgl Lahir TERTUA
                                         <br><small class="text-muted">Batas paling AWAL / minimum &mdash; tanggal lahir kandidat tertua</small>
                                     </td>
-                                    <td><input type="date" id="tertua" name="tertua" value="{{ $landingPage->tertua }}"
-                                            class="form-control"></td>
+                                    <td><input type="text" id="tertua" name="tertua" value="{{ \App\Support\BirthDate::formatYmd($landingPage->tertua) }}"
+                                            class="form-control tgl-setting" placeholder="dd-mm-yyyy"></td>
                                 </tr>
                                 <tr>
                                     <td>
                                         Tgl Lahir TERMUDA
                                         <br><small class="text-muted">Batas paling AKHIR / maksimum &mdash; tanggal lahir kandidat termuda</small>
                                     </td>
-                                    <td><input type="date" id="termuda" name="termuda" value="{{ $landingPage->termuda }}"
-                                            class="form-control"></td>
+                                    <td><input type="text" id="termuda" name="termuda" value="{{ \App\Support\BirthDate::formatYmd($landingPage->termuda) }}"
+                                            class="form-control tgl-setting" placeholder="dd-mm-yyyy"></td>
                                 </tr>
                                 <tr>
                                     <td>
@@ -186,7 +187,15 @@
 @endsection
 
 @section('script')
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script>
+        flatpickr('.tgl-setting', {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd-m-Y',
+            allowInput: true,
+        });
+
         tinymce.init({
         selector: 'textarea',
         plugins: 'advlist autolink lists link image charmap print preview hr anchor pagebreak',

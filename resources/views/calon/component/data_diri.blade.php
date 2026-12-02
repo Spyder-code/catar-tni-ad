@@ -1,5 +1,19 @@
 <div class="form-group row">
     <div class="col-sm">
+        <label>No Validasi</label>
+        <input type="text" class="form-control"
+            value="{{ $calon?->no_online ?: ($pokok?->no_online ?? '') }}"
+            placeholder="-" disabled>
+    </div>
+    <div class="col-sm">
+        <label>No Animo</label>
+        <input type="text" class="form-control"
+            value="{{ $pokok?->no_animo ?: ($calon?->no_animo ?? '') }}"
+            placeholder="-" disabled>
+    </div>
+</div>
+<div class="form-group row">
+    <div class="col-sm">
         <label>Nama</label>
         @error('calon.nama')
             <div>
@@ -8,7 +22,7 @@
         @enderror
         <input @error('calon.nama') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[nama]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->nama }}" placeholder="AHMAD YANI">
+            value="{{ old('calon.nama', $calon?->nama ?: ($pokok?->nama ?? '')) }}" placeholder="AHMAD YANI">
     </div>
     <div class="col-sm">
         <label>No. Kartu Keluarga</label>
@@ -20,7 +34,7 @@
         <input @error('calon.no_kk') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[no_kk]" class="form-control" onkeypress="return this.value.length < 18;"
             oninput="if(this.value.length>=18) { this.value = this.value.slice(0,18); }"
-            value="{{ $calon != null ? $calon->no_kk : old('calon.no_kk') }}"
+            value="{{ old('calon.no_kk', $calon?->no_kk ?? '') }}"
             placeholder="3516012304950001">
     </div>
     <div class="col-sm">
@@ -33,7 +47,7 @@
         <input @error('calon.ktp') autofocus @enderror type="number" name="calon[ktp]" class="form-control ktp"
             onkeypress="return this.value.length < 16;"
             oninput="if(this.value.length>=16) { this.value = this.value.slice(0,16); }"
-            value="{{ $calon != null ? $calon->ktp : old('calon.ktp') }}"
+            value="{{ old('calon.ktp', $calon?->ktp ?? '') }}"
             placeholder="3516010101010001">
     </div>
 </div>
@@ -47,19 +61,19 @@
         @enderror
         <input @error('calon.tem_lahir') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[tem_lahir]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->tem_lahir }}" placeholder="MOJOKERTO">
+            value="{{ old('calon.tem_lahir', $calon?->tem_lahir ?: ($pokok?->tem_lahir ?? '')) }}" placeholder="MOJOKERTO">
     </div>
     <div class="col-sm">
-        <label>Tanggal lahir <small>(YYYY-MM-DD)</small></label>
+        <label>Tanggal lahir <small>(DD-MM-YYYY)</small></label>
         @error('calon.tgl_lahir')
             <div>
                 <strong class="text-danger small">Tanggal lahir tidak boleh kosong</strong>
             </div>
         @enderror
-        <input @error('calon.tgl_lahir') autofocus @enderror type="date" id="lhr" name="calon[tgl_lahir]"
-            min="{{ $setting->tertua }}" max="{{ $setting->termuda }}" class="form-control"
-            value="{{ $calon != null ? $calon->tgl_lahir : old('calon.tgl_lahir') }}"
-            placeholder="2005-08-17">
+        <input @error('calon.tgl_lahir') autofocus @enderror type="text" id="lhr" name="calon[tgl_lahir]"
+            class="form-control"
+            value="{{ \App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir)) }}"
+            placeholder="17-08-2005">
     </div>
     <div class="col-sm">
         <label>DIK</label>
@@ -97,7 +111,7 @@
             <label>Keterangan Umur</label>
             <input type="text" style="text-transform: uppercase"
                 value="{{ $calon != null ? $calon->ket_umr : old('calon.ket_umr') }}" id="ket-umr" name="calon[ket_umr]"
-                readonly class="form-control" placeholder="Umur memenuhi persyaratan">
+                readonly class="form-control" >
         </div>
     </div>
 @else
@@ -129,7 +143,7 @@
         @enderror
         <input @error('calon.suku') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[suku]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->suku }}" placeholder="JAWA">
+            value="{{ old('calon.suku', $calon?->suku ?: ($pokok?->suku ?? '')) }}" placeholder="JAWA">
     </div>
     <div class="col-sm">
         <label>Agama</label>
@@ -140,7 +154,7 @@
         @enderror
         <input @error('calon.agama') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[agama]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
-            value="{{ $pokok->agama }}" placeholder="ISLAM">
+            value="{{ old('calon.agama', $calon?->agama ?: ($pokok?->agama ?? '')) }}" placeholder="ISLAM">
     </div>
 </div>
 <div class="form-group row">
@@ -259,7 +273,7 @@
         <input type="text" style="text-transform: uppercase" name="calon[dsn]"
             class="form-control validate-symbol"
             value="{{ $calon != null ? $calon->dsn : old('calon.dsn') }}"
-            placeholder="DSN. KEDUNGKLINTER">
+            placeholder="KEDUNGKLINTER">
     </div>
     <div class="col-sm">
         <label>Desa</label>
@@ -271,7 +285,7 @@
         <input type="text" style="text-transform: uppercase" name="calon[ds]"
             class="form-control validate-symbol"
             value="{{ $calon != null ? $calon->ds : old('calon.ds') }}"
-            placeholder="DS. KEDUNGMANGU">
+            placeholder="KEDUNGMANGU">
     </div>
     <div class="col">
         <label>Kecamatan</label>
@@ -283,7 +297,7 @@
         <input type="text" style="text-transform: uppercase" name="calon[kec]"
             class="form-control validate-symbol"
             value="{{ $calon != null ? $calon->kec : old('calon.kec') }}"
-            placeholder="KEC. PUNGGING">
+            placeholder="PUNGGING">
     </div>
     <div class="col">
         <label>Kabupaten/Kota</label>

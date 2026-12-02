@@ -10,6 +10,7 @@ use App\Models\T2020;
 use App\Models\T2019;
 use App\Models\User;
 use App\Models\Wali;
+use App\Support\BirthDate;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,10 +53,12 @@ class CalonController extends Controller
         //     return redirect()->back()->with('error','Silahkan refresh halaman ini');
         // }
 
-        $day = date('d', strtotime($request->calon['tgl_lahir']));
-        $month = date('m', strtotime($request->calon['tgl_lahir']));
-        $year = date('Y', strtotime($request->calon['tgl_lahir']));
+        $birthDate = BirthDate::parse($request->calon['tgl_lahir'] ?? null);
+        $day = $birthDate ? $birthDate->format('d') : null;
+        $month = $birthDate ? $birthDate->format('m') : null;
+        $year = $birthDate ? $birthDate->format('Y') : null;
         $c = array_merge($request->calon, [
+            'tgl_lahir' => $birthDate ? $birthDate->format('d-m-Y') : ($request->calon['tgl_lahir'] ?? null),
             'l_hri' => $day,
             'l_bln' => $month,
             'l_thn' => $year,
@@ -70,16 +73,6 @@ class CalonController extends Controller
         } else {
             $check->update($c);
             $calon = $check;
-        }
-
-        $pokokUser = Auth::guard('calon')->user();
-        if ($pokokUser) {
-            $pokokUpdates = [];
-            if (isset($request->calon['tb'])) $pokokUpdates['tb'] = $request->calon['tb'];
-            if (isset($request->calon['bb'])) $pokokUpdates['bb'] = $request->calon['bb'];
-            if (!empty($pokokUpdates)) {
-                $pokokUser->update($pokokUpdates);
-            }
         }
         $pendidikan = array_merge($request->pendidikan, ['calon_id' => $calon->id]);
         $wali = array_merge($request->wali, ['calon_id' => $calon->id]);

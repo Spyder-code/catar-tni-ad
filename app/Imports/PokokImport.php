@@ -4,10 +4,12 @@ namespace App\Imports;
 
 use App\Models\Calon;
 use App\Models\Pokok;
+use App\Support\BirthDate;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithStartRow;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class PokokImport implements ToModel, WithStartRow
 {
@@ -272,12 +274,29 @@ class PokokImport implements ToModel, WithStartRow
 
         $attributes = [];
         foreach ($columns as $column => $index) {
-            $attributes[$column] = $this->normalizeCell($row[$index] ?? null);
+            $value = $this->normalizeCell($row[$index] ?? null);
+            if ($column === 'tgl_lahir' && $value !== null) {
+                $value = $this->normalizeBirthDate($value);
+            }
+            $attributes[$column] = $value;
         }
 
         $this->createdCount++;
 
         return new Pokok($attributes);
+    }
+
+    protected function normalizeBirthDate(string $value): string
+    {
+        if (is_numeric($value)) {
+            try {
+                return ExcelDate::excelToDateTimeObject((float) $value)->format('d-m-Y');
+            } catch (\Throwable $e) {
+                // Fall back to string parsing
+            }
+        }
+
+        return BirthDate::formatOrNull($value) ?? $value;
     }
 
     public function startRow(): int

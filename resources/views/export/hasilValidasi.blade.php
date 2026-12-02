@@ -82,9 +82,7 @@
                 $noDaftar1 = $item->no_online ?: ($item->pokok?->no_online ?: '-');
                 $noDaftar2 = explode('/', (string) $noDaftar1)[0];
 
-                $tglLahir = $item->tgl_lahir
-                    ? date('d-m-Y', strtotime($item->tgl_lahir))
-                    : ($item->pokok?->tgl_lahir ? date('d-m-Y', strtotime($item->pokok->tgl_lahir)) : '-');
+                $tglLahir = \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir);
 
                 $dikum = \App\Models\Pendidikan::extractDikum(
                     $item->pendidikan?->sma ?? ($item->pendidikan?->nama_sma ?: null),

@@ -211,7 +211,7 @@ class CalonPrintTest extends TestCase
         $response->assertSee('Nama Calon');
         $response->assertSee('Rendi Ariel Firdhaus');
         $response->assertSee('Tempat, Tanggal Lahir');
-        $response->assertSee('Mojokerto, 28/10/2005');
+        $response->assertSee('Mojokerto, 28-10-2005');
         $response->assertSee('Jenis Kelamin');
         $response->assertSee('Pria/Wanita * )');
         $response->assertSee('Status');
@@ -313,6 +313,6 @@ class CalonPrintTest extends TestCase
         $calon->refresh();
         $this->assertSame('RENDI ARIEL UPDATED', $calon->nama);
         $this->assertSame($originalNoOnline, $calon->no_online);
-        $this->assertSame('RENDI ARIEL UPDATED', $calon->pokok->nama);
+        $this->assertSame('Rendi Ariel Firdhaus', $calon->pokok->nama);
     }
 }

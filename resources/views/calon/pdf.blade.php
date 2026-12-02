@@ -239,8 +239,8 @@
         // 1. Nomor
         $nomor = $calon->no_online ?: $pokok->no_online ?? '-';
 
-        // 2. Tanggal Lahir Formatted (d/m/Y)
-        $tglLahirFormatted = $calon->tgl_lahir ? date('d/m/Y', strtotime($calon->tgl_lahir)) : $pokok->tgl_lahir ?? '-';
+        // 2. Tanggal Lahir Formatted (d-m-Y)
+        $tglLahirFormatted = \App\Support\BirthDate::formatDisplay($calon->tgl_lahir ?: $pokok?->tgl_lahir);
 
         // 3. Dik Umum, Jurusan, Tahun Lulus
         $dikUmum = \App\Models\Pendidikan::extractDikum(

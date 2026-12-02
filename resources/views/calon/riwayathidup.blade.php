@@ -441,7 +441,7 @@ pdf2htmlEX.defaultViewer = new pdf2htmlEX.Viewer({});
                                 <td class="data__profile" width="15px">3</td>
                                 <td class="data__profile">Tempat, tanggal lahir</td>
                                 <td class="data__profile">:</td>
-                                <td class="data__profile" colspan="2">{{ $calon->tem_lahir }}, {{ date('d/m/Y',strtotime($calon->tgl_lahir)) }}</td>
+                                <td class="data__profile" colspan="2">{{ $calon->tem_lahir }}, {{ \App\Support\BirthDate::formatDisplay($calon->tgl_lahir) }}</td>
                             </tr>
                             <tr>
                                 <td class="data__profile" width="15px">4</td>

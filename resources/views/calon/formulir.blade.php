@@ -243,31 +243,25 @@
 
         // flatpickr init
         flatpickr('#lhr', {
-            dateFormat: 'Y-m-d',
-            defaultDate: '{{ $calon != null ? $calon->tgl_lahir : old('calon.tgl_lahir') }}',
+            dateFormat: 'd-m-Y',
+            defaultDate: @json(\App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir))),
             maxDate: 'today',
-            altFormat: 'd/m/Y',
-            // altInput: true,
+            allowInput: true,
             onChange: function(selectedDates, dateStr, instance) {
                 var lhr = selectedDates[0];
-                // var tgl_lahir = new Date(tgl);
-                // var tgl_sekarang = new Date();
-                // var umur = tgl_sekarang.getFullYear() - tgl_lahir.getFullYear();
-                // $('#umur').val(umur);
-                // var lhr = $(this).val();
-                // console.log(dateStr);
-                // console.log(lhr);
+                if (!lhr) {
+                    return;
+                }
                 var dik = {!! json_encode($setting->dik) !!};
                 var result = ageCalculator(lhr, dik);
                 $('#umr').val(result[0]);
                 var date = result[1];
                 var termuda = {!! json_encode($setting->termuda) !!};
                 var tertua = {!! json_encode($setting->tertua) !!};
-                const now = new Date(dateStr).getTime();
-                const min = new Date(tertua).getTime();
-                const max = new Date(termuda).getTime();
-                // var a = ageValidation(date);
-                if (now >= min && now <= max) {
+                const now = new Date(lhr.getFullYear(), lhr.getMonth(), lhr.getDate()).getTime();
+                const min = tertua ? new Date(tertua + 'T00:00:00').getTime() : null;
+                const max = termuda ? new Date(termuda + 'T00:00:00').getTime() : null;
+                if ((min === null || now >= min) && (max === null || now <= max)) {
                     var a = 'Umur memenuhi persyaratan';
                 } else {
                     var a = 'Umur tidak memenuhi persyaratan';

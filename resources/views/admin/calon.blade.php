@@ -203,7 +203,7 @@
                             <td class="pokok-no-animo" title="{{ $item->no_animo }}">{{ $item->no_animo ?? '-' }}</td>
                             <td class="pokok-no-animo">{{ $item->no_online ?: '-' }}</td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>
-                            <td>{{ $item->tgl_lahir ? date('d F Y', strtotime($item->tgl_lahir)) : '-' }}</td>
+                            <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}</td>
                             <td>{{ $item->tem_lahir ?? '-' }}</td>
                             <td>{{ $item->updated_at ? date('d F Y', strtotime($item->updated_at)) : '-' }}</td>
                             <td class="pokok-aksi">

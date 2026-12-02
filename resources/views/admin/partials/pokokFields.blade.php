@@ -42,7 +42,7 @@
                 @else
                     <input type="{{ $name === 'email' ? 'email' : 'text' }}"
                         name="{{ $name }}" id="{{ $name }}"
-                        value="{{ old($name, $pokok->{$name} ?? '') }}"
+                        value="{{ $name === 'tgl_lahir' ? \App\Support\BirthDate::formatOrNull(old($name, $pokok->{$name} ?? null)) : old($name, $pokok->{$name} ?? '') }}"
                         class="form-control @error($name) is-invalid @enderror"
                         @if ($name === 'tgl_lahir') placeholder="dd-mm-yyyy" @endif
                         @if (in_array($name, ['no_animo', 'nama', 'tgl_lahir'])) required @endif>

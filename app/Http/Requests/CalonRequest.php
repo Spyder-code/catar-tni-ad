@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\BirthDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CalonRequest extends FormRequest
@@ -154,5 +155,15 @@ class CalonRequest extends FormRequest
             ];
         }
 
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $tglLahir = $this->input('calon.tgl_lahir');
+            if ($tglLahir !== null && trim((string) $tglLahir) !== '' && BirthDate::parse($tglLahir) === null) {
+                $validator->errors()->add('calon.tgl_lahir', 'Format tanggal lahir tidak valid (gunakan dd-mm-yyyy).');
+            }
+        });
     }
 }

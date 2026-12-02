@@ -41,7 +41,7 @@ class CalonFactory extends Factory
             'nama' => strtoupper($faker->name('male')),
             'agama' => $agama,
             'tem_lahir' => $kabupaten,
-            'tgl_lahir' => $carbonBirth->format('Y-m-d'),
+            'tgl_lahir' => $carbonBirth->format('d-m-Y'),
             'l_hri' => $carbonBirth->format('d'),
             'l_bln' => $carbonBirth->format('m'),
             'l_thn' => $carbonBirth->format('Y'),

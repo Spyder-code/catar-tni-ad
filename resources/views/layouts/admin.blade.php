@@ -344,6 +344,50 @@
             });
         </script>
     @endif
+
+    @if (Auth::guard('web')->check() && in_array(Auth::guard('web')->user()->role, ['admin', 'superadmin'], true))
+        @php
+            $adminSessionMaxSeconds = \App\Http\Middleware\EnforceAdminSessionLifetime::MAX_LIFETIME_SECONDS;
+            $adminAuthStartedAt = (int) session(\App\Http\Middleware\EnforceAdminSessionLifetime::SESSION_KEY, now()->timestamp);
+            $adminRemainingMs = max(0, (($adminAuthStartedAt + $adminSessionMaxSeconds) - now()->timestamp) * 1000);
+        @endphp
+        <form id="admin-auto-logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+            @csrf
+        </form>
+        <script>
+            (function () {
+                var remainingMs = {{ $adminRemainingMs }};
+                var expiresAt = Date.now() + remainingMs;
+                var loggedOut = false;
+
+                function triggerAutoLogout() {
+                    if (loggedOut) {
+                        return;
+                    }
+                    loggedOut = true;
+                    var form = document.getElementById('admin-auto-logout-form');
+                    if (form) {
+                        form.submit();
+                    } else {
+                        window.location.href = @json(route('login.admin'));
+                    }
+                }
+
+                if (remainingMs <= 0) {
+                    triggerAutoLogout();
+                    return;
+                }
+
+                setTimeout(triggerAutoLogout, remainingMs);
+
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden && Date.now() >= expiresAt) {
+                        triggerAutoLogout();
+                    }
+                });
+            })();
+        </script>
+    @endif
 </body>
 
 </html>

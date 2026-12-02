@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Model;
+use Illuminate\Support\Facades\Schema;
 
 class Pokok extends Model
 {
@@ -90,6 +91,42 @@ class Pokok extends Model
     public function validator()
     {
         return $this->belongsTo(User::class, 'validated_by');
+    }
+
+    /**
+     * Determine whether this candidate is already validated with a validation number.
+     */
+    public function isValidatedWithNumber(): bool
+    {
+        $calon = null;
+        if ($this->relationLoaded('calon')) {
+            $calon = $this->calon;
+        } elseif (Schema::hasTable('calon')) {
+            $calon = $this->calon()->first();
+        }
+
+        foreach ([$this->no_online, $calon?->no_online] as $noOnline) {
+            $trimmed = trim((string) $noOnline);
+            if ($trimmed !== '' && preg_match('~^082\.\d+/(?:BA|TA)$~i', $trimmed)) {
+                return true;
+            }
+        }
+
+        $hasValidationMeta = $this->validated_at !== null
+            || $this->validated_by !== null
+            || !empty(trim((string) $this->tanggal_validasi))
+            || ($calon && ($calon->validated_at !== null || $calon->validated_by !== null));
+
+        if ($hasValidationMeta) {
+            foreach ([$this->no_online, $calon?->no_online] as $noOnline) {
+                $trimmed = trim((string) $noOnline);
+                if ($trimmed !== '' && !in_array(strtoupper($trimmed), ['-', 'BELUM-VALIDASI', 'BELUM VALIDASI'], true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     protected $fillable = [

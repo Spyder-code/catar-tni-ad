@@ -30,7 +30,7 @@
                     </div>
                     <div class="col-12 col-md-3">
                         <label for="new-email" class="pokok-filter-label">Email</label>
-                        <input id="new-email" type="email" name="email" class="form-control form-control-sm" value="{{ old('email') }}" required>
+                        <input id="new-email" type="email" name="email" class="form-control form-control-sm" value="{{ old('email') }}" autocomplete="off" required>
                     </div>
                     <div class="col-12 col-md-3">
                         <label for="new-kodim" class="pokok-filter-label">Kodim</label>
@@ -51,11 +51,11 @@
                     </div>
                     <div class="col-12 col-md-3">
                         <label for="new-password" class="pokok-filter-label">Password</label>
-                        <input id="new-password" type="password" name="password" class="form-control form-control-sm" minlength="8" required>
+                        <input id="new-password" type="password" name="password" class="form-control form-control-sm" minlength="8" required autocomplete="new-password">
                     </div>
                     <div class="col-12 col-md-3">
                         <label for="new-password-confirmation" class="pokok-filter-label">Konfirmasi Password</label>
-                        <input id="new-password-confirmation" type="password" name="password_confirmation" class="form-control form-control-sm" minlength="8" required>
+                        <input id="new-password-confirmation" type="password" name="password_confirmation" class="form-control form-control-sm" minlength="8" required autocomplete="new-password-confirmation">
                     </div>
                     <div class="col-12">
                         <label class="pokok-filter-label">Penanggung Jawab / TTD</label>

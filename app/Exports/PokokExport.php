@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Pokok;
+use App\Support\BirthDate;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
@@ -32,7 +33,11 @@ class PokokExport extends StringValueBinder implements FromQuery, WithHeadings, 
     {
         $values = [];
         foreach (array_keys(Pokok::EXCEL_COLUMNS) as $column) {
-            $values[] = $pokok->{$column};
+            $value = $pokok->{$column};
+            if ($column === 'tgl_lahir') {
+                $value = BirthDate::formatOrNull($value);
+            }
+            $values[] = $value;
         }
 
         return array_merge([++$this->number], $values);

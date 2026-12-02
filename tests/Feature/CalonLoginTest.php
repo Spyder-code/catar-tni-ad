@@ -250,4 +250,101 @@ class CalonLoginTest extends TestCase
         $logoutResponse->assertRedirect(route('login'));
         $this->assertFalse(Auth::guard('calon')->check());
     }
+
+    public function test_calon_sudah_tervalidasi_dengan_no_validasi_tidak_bisa_login(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2014_10_12_000000_create_users_table.php');
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_04_145948_create_calons_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        (new \CreateUsersTable)->up();
+        (new \CreatePokoksTable)->up();
+        (new \CreateCalonsTable)->up();
+        (new \CreateSettingsTable)->up();
+        (require database_path('migrations/2026_11_15_000002_make_calon_validation_number_nullable.php'))->up();
+        (require database_path('migrations/2026_11_27_140000_add_validation_tracking_to_calon_and_pokok_tables.php'))->up();
+
+        $expectedMessage = 'Anda sudah tervalidasi, jika ada perbaikan data silahkan hubungi Admin terdekat';
+
+        // 1. Calon tervalidasi via verifikasi admin (Pokok + Calon sama-sama memiliki no_online & validated_at)
+        $pokokValidated = Pokok::create([
+            'id' => 1,
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'no_online' => '082.00001/BA',
+            'nama' => 'Calon Sudah Validasi',
+            'tgl_lahir' => '13-08-2007',
+            'tanggal_validasi' => '02-12-2026',
+            'validated_at' => now(),
+        ]);
+        \App\Models\Calon::create([
+            'id' => 1,
+            'no_online' => '082.00001/BA',
+            'nama' => 'Calon Sudah Validasi',
+            'tgl_lahir' => '13-08-2007',
+            'validated_at' => now(),
+        ]);
+
+        $this->post(route('login.takeUser'), ['no_animo' => 'BA/00001/MOJOKERTO'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('danger', $expectedMessage);
+
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '13-08-2007',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('danger', $expectedMessage);
+        $this->assertFalse(Auth::guard('calon')->check());
+
+        // Tanggal lahir salah tetap ditolak sebagai ketidakcocokan data
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '14-08-2007',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('danger', 'No Animo dan tanggal lahir tidak cocok dengan data kami. Silakan menghubungi admin!');
+
+        // 2. Calon hasil import Excel yang sudah memiliki no_online (no validasi) tanpa record Calon
+        Pokok::create([
+            'id' => 2,
+            'no_animo' => 'TA/00002/MOJOKERTO',
+            'no_online' => '082.00002/TA',
+            'nama' => 'Calon Import Valid',
+            'tgl_lahir' => '10-05-2006',
+            'status' => 'Tervalidasi / Sedang Seleksi',
+            'tanggal_validasi' => '01-12-2026',
+        ]);
+
+        $this->post(route('login.takeUser'), ['no_animo' => 'TA/00002/MOJOKERTO'])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('danger', $expectedMessage);
+
+        $this->post(route('login.calon'), [
+            'no_animo' => 'TA/00002/MOJOKERTO',
+            'tgl_lahir' => '10-05-2006',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('danger', $expectedMessage);
+        $this->assertFalse(Auth::guard('calon')->check());
+
+        // 3. Jika validasi dibatalkan (no_online dikosongkan), calon bisa login kembali
+        $pokokValidated->update([
+            'no_online' => null,
+            'tanggal_validasi' => null,
+            'validated_at' => null,
+        ]);
+        \App\Models\Calon::find(1)->update([
+            'no_online' => null,
+            'validated_at' => null,
+        ]);
+
+        $this->post(route('login.takeUser'), ['no_animo' => 'BA/00001/MOJOKERTO'])
+            ->assertOk();
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '13-08-2007',
+        ])->assertRedirect(route('calon.form'));
+        $this->assertTrue(Auth::guard('calon')->check());
+    }
 }

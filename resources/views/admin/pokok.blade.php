@@ -205,7 +205,7 @@
                             <td class="pokok-created-at">{{ $item->created_at ? date('d-m-Y H:i', strtotime($item->created_at)) : '-' }}</td>
                             @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
                                 <td class="{{ in_array($column, ['no_animo', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column) : '' }}"
-                                    @if (in_array($column, ['no_animo', 'no_online', 'nama'])) title="{{ $item->{$column} ?? '' }}" @endif>{{ $item->{$column} ?? '-' }}</td>
+                                    @if (in_array($column, ['no_animo', 'no_online', 'nama'])) title="{{ $item->{$column} ?? '' }}" @endif>{{ $column === 'tgl_lahir' ? \App\Support\BirthDate::formatDisplay($item->{$column}) : ($item->{$column} ?? '-') }}</td>
                             @endforeach
                             @if (Auth::user()->isSuperadmin())<td class="pokok-aksi">
                                 <div class="pokok-row-actions">

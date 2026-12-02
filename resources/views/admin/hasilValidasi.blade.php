@@ -96,7 +96,7 @@
             <div class="stat-card">
                 <div>
                     <div class="stat-title">Sumber Bintara (BA)</div>
-                    <div class="stat-value text-success">{{ number_format($statistics['bintara'] ?? 0) }}</div>
+                    <div class="stat-value text-warning">{{ number_format($statistics['bintara'] ?? 0) }}</div>
                     <div class="stat-desc">
                         @if ($statistics['total'] > 0)
                             {{ round(($statistics['bintara'] / $statistics['total']) * 100, 1) }}% dari total
@@ -105,7 +105,7 @@
                         @endif
                     </div>
                 </div>
-                <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
                     <i class="fas fa-user-shield"></i>
                 </div>
             </div>
@@ -114,7 +114,7 @@
             <div class="stat-card">
                 <div>
                     <div class="stat-title">Sumber Tamtama (TA)</div>
-                    <div class="stat-value text-info">{{ number_format($statistics['tamtama'] ?? 0) }}</div>
+                    <div class="stat-value text-danger">{{ number_format($statistics['tamtama'] ?? 0) }}</div>
                     <div class="stat-desc">
                         @if ($statistics['total'] > 0)
                             {{ round(($statistics['tamtama'] / $statistics['total']) * 100, 1) }}% dari total
@@ -123,7 +123,7 @@
                         @endif
                     </div>
                 </div>
-                <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
                     <i class="fas fa-users"></i>
                 </div>
             </div>
@@ -341,7 +341,7 @@
                             <td><code>{{ $item->no_kk ?: '-' }}</code></td>
                             <td><code>{{ $item->ktp ?: '-' }}</code></td>
                             <td>{{ $item->tem_lahir ?: ($item->pokok?->tem_lahir ?: '-') }}</td>
-                            <td>{{ $item->tgl_lahir ? date('d F Y', strtotime($item->tgl_lahir)) : ($item->pokok?->tgl_lahir ?: '-') }}</td>
+                            <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir) }}</td>
                             <td>{{ $item->dik ? (strtotime($item->dik) ? date('d-m-Y', strtotime($item->dik)) : $item->dik) : '-' }}</td>
                             <td>{{ $usiaDisplay }}</td>
                             <td>{{ $item->ket_umr ?: '-' }}</td>

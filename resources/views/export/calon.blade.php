@@ -230,7 +230,7 @@
                 <td>{{ $item->nama ?? '-' }}</td>
                 <td>{{ $item->agama ?? '-' }}</td>
                 <td>{{ $item->tem_lahir ?? '-' }}</td>
-                <td>{{ $item->tgl_lahir ?? '-' }}</td>
+                <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}</td>
                 <td>{{ $item->u_hri ?? '-' }}</td>
                 <td>{{ $item->u_bln ?? '-' }}</td>
                 <td>{{ $item->u_thn ?? '-' }}</td>

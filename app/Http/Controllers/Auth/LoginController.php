@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnforceAdminSessionLifetime;
 use App\Models\Pokok;
 use App\Models\Setting;
 use App\Providers\RouteServiceProvider;
+use App\Support\BirthDate;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,6 +63,7 @@ class LoginController extends Controller
 
         if (Auth::guard('web')->attempt([$fieldType => $input['username'], 'password' => $input['password']])) {
             $request->session()->regenerate();
+            $request->session()->put(EnforceAdminSessionLifetime::SESSION_KEY, now()->timestamp);
             Auth::shouldUse('web');
 
             return redirect()->route('home');
@@ -74,15 +77,29 @@ class LoginController extends Controller
     {
         $credentials = $request->validate([
             'no_animo' => 'required|string|max:255',
-            'tgl_lahir' => 'required|date_format:Y-m-d',
+            'tgl_lahir' => [
+                'required',
+                'string',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (BirthDate::parse($value) === null) {
+                        $fail('Format tanggal lahir harus dd-mm-yyyy.');
+                    }
+                },
+            ],
         ]);
 
-        $tgl = date('d-m-Y', strtotime($credentials['tgl_lahir']));
+        $birthDate = BirthDate::parse($credentials['tgl_lahir']);
         $user = Pokok::where('no_animo', trim($credentials['no_animo']))
-            ->where('tgl_lahir', $tgl)->first();
+            ->whereIn('tgl_lahir', [$birthDate->format('d-m-Y'), $birthDate->format('Y-m-d')])
+            ->first();
         if ($user === null) {
             return redirect()->route('login')
                 ->with('danger', 'No Animo dan tanggal lahir tidak cocok dengan data kami. Silakan menghubungi admin!');
+        }
+
+        if ($user->isValidatedWithNumber()) {
+            return redirect()->route('login')
+                ->with('danger', 'Anda sudah tervalidasi, jika ada perbaikan data silahkan hubungi Admin terdekat');
         }
 
         // Clear any existing admin session before authenticating as calon
@@ -91,6 +108,7 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->forget(EnforceAdminSessionLifetime::SESSION_KEY);
 
         Auth::guard('calon')->login($user);
         Auth::shouldUse('calon');
@@ -118,6 +136,12 @@ class LoginController extends Controller
         $data = Pokok::where('no_animo', trim($credentials['no_animo']))->get();
         if ($data->isEmpty()) {
             return back()->withInput()->with('danger', 'No Animo tidak ditemukan dalam data kami.');
+        }
+
+        if ($data->every(fn (Pokok $pokok) => $pokok->isValidatedWithNumber())) {
+            return redirect()->route('login')
+                ->withInput()
+                ->with('danger', 'Anda sudah tervalidasi, jika ada perbaikan data silahkan hubungi Admin terdekat');
         }
 
         $setting = Setting::first();
