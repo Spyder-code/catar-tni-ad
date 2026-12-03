@@ -33,6 +33,7 @@ class HasilValidasiTest extends TestCase
         (new \CreateUsersTable)->up();
         (new \CreatePokoksTable)->up();
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
+        (require database_path('migrations/2026_12_03_000000_add_bisa_batal_validasi_to_users_table.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
         require_once database_path('migrations/update/2022_07_01_045919_update_wali_table.php');
@@ -476,6 +477,57 @@ class HasilValidasiTest extends TestCase
         $cancelSuccess = $this->post(route('calon.verify.cancel', 60), ['persetujuan' => '1']);
         $cancelSuccess->assertSessionHas('success');
         $this->assertNull(Calon::find(60)->no_online);
+    }
+
+    public function test_admin_without_bisa_batal_validasi_cannot_cancel_even_before_deadline(): void
+    {
+        $adminRestricted = $this->makeUser([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0814',
+            'bisa_batal_validasi' => false,
+        ]);
+        $this->actingAs($adminRestricted);
+
+        $this->createPokok([
+            'id' => 61,
+            'no_animo' => 'BA-061',
+            'no_online' => '082.00061/BA',
+            'nama' => 'Calon Uji Izin Batal',
+            'kodim' => 'KODIM 0814',
+            'validated_by' => $adminRestricted->id,
+            'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 61,
+            'no_online' => '082.00061/BA',
+            'nama' => 'Calon Uji Izin Batal',
+            'validated_by' => $adminRestricted->id,
+            'validated_at' => now(),
+        ]);
+
+        // Deadline is in the future, yet admin has bisa_batal_validasi = false
+        DB::table('settings')->where('id', 1)->update([
+            'batas_waktu_batal_validasi' => now()->addHours(2)->format('Y-m-d H:i:s'),
+        ]);
+
+        $response = $this->get(route('calon.hasilValidasi'));
+        $response->assertOk();
+        $response->assertSee('Calon Uji Izin Batal');
+        $response->assertDontSee('Batalkan validasi');
+
+        $cancelAttempt = $this->post(route('calon.verify.cancel', 61), ['persetujuan' => '1']);
+        $cancelAttempt->assertSessionHas('danger');
+        $this->assertSame('082.00061/BA', Calon::find(61)->no_online);
+
+        // Even when admin permission is enabled, deadline expiration still blocks cancellation
+        $adminRestricted->update(['bisa_batal_validasi' => true]);
+        DB::table('settings')->where('id', 1)->update([
+            'batas_waktu_batal_validasi' => now()->subMinute()->format('Y-m-d H:i:s'),
+        ]);
+
+        $this->get(route('calon.hasilValidasi'))->assertOk()->assertDontSee('Batalkan validasi');
+        $this->post(route('calon.verify.cancel', 61), ['persetujuan' => '1'])->assertSessionHas('danger');
+        $this->assertSame('082.00061/BA', Calon::find(61)->no_online);
     }
 
     public function test_admin_validator_column_and_filter_in_hasil_validasi(): void

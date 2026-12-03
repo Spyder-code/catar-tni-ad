@@ -321,18 +321,45 @@
                 'Kabupaten Situbondo', 'Kabupaten Sumenep', 'Kabupaten Trenggalek',
                 'Kabupaten Tuban', 'Kabupaten Tulungagung',
             ];
-            $selectedKab = old('calon.kab', $calon?->kab);
+            $selectedKabRaw = trim((string) old('calon.kab', $calon?->kab ?? ''));
+            $matchedDaftarKab = null;
+            foreach ($daftarKab as $item) {
+                if (strcasecmp($selectedKabRaw, $item) === 0) {
+                    $matchedDaftarKab = $item;
+                    break;
+                }
+            }
+            $isExplicitLainya = in_array(strtolower($selectedKabRaw), ['lainya', 'lainnya'], true);
+            $isCustomKab = $selectedKabRaw !== '' && $matchedDaftarKab === null && !$isExplicitLainya;
+            $isLainya = $isExplicitLainya || $isCustomKab;
+            $customKabValue = old('calon.kab_lainya', $isCustomKab ? $selectedKabRaw : '');
         @endphp
         <select name="calon[kab]" id="select-kab" class="form-select select2">
             <option value="">Pilih Kabupaten/Kota</option>
             @foreach ($daftarKab as $item)
-                <option value="{{ $item }}" {{ $selectedKab == $item ? 'selected' : '' }}>{{ $item }}</option>
+                <option value="{{ $item }}" {{ $matchedDaftarKab === $item ? 'selected' : '' }}>{{ $item }}</option>
             @endforeach
-            @if ($selectedKab && !in_array($selectedKab, $daftarKab))
-                <option value="{{ $selectedKab }}" selected>{{ $selectedKab }}</option>
-            @endif
-            <option value="Lainya" {{ $selectedKab == 'Lainya' || $selectedKab == 'Lainnya' ? 'selected' : '' }}>Lainya</option>
+            <option value="Lainya" {{ $isLainya ? 'selected' : '' }}>Lainya</option>
         </select>
+    </div>
+</div>
+<div class="form-group row" id="kab-lainya-wrapper" style="{{ $isLainya ? '' : 'display: none;' }}">
+    <div class="col-12">
+        <label for="input-kab-lainya">Tuliskan kabupatenmu selain kabupaten diatas</label>
+        @error('calon.kab_lainya')
+            <div>
+                <strong class="text-danger small">{{ $message }}</strong>
+            </div>
+        @enderror
+        <input @error('calon.kab_lainya') autofocus @enderror
+            type="text"
+            id="input-kab-lainya"
+            name="calon[kab_lainya]"
+            class="form-control validate-symbol"
+            style="text-transform: uppercase"
+            value="{{ $customKabValue }}"
+            placeholder="KABUPATEN SLEMAN"
+            {{ $isLainya ? 'required' : '' }}>
     </div>
 </div>
 <div class="form-group row">

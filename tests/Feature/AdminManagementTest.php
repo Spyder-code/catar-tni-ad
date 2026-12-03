@@ -24,6 +24,7 @@ class AdminManagementTest extends TestCase
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
         (require database_path('migrations/2026_11_14_000002_add_nrp_to_users.php'))->up();
         (require database_path('migrations/2026_11_28_000001_add_pangkat_to_users.php'))->up();
+        (require database_path('migrations/2026_12_03_000000_add_bisa_batal_validasi_to_users_table.php'))->up();
         require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
         (new \CreateSettingsTable)->up();
         require_once database_path('migrations/2021_06_05_022920_create_visitors_table.php');
@@ -126,6 +127,46 @@ class AdminManagementTest extends TestCase
         $this->assertTrue($admin->fresh()->isPenanggungJawab());
         $this->assertSame('Kapten', $admin->fresh()->pangkat);
         $this->assertSame('00987654', $admin->fresh()->nrp);
+    }
+
+    public function test_superadmin_can_configure_bisa_batal_validasi_per_admin(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'superadmin']));
+
+        $page = $this->get(route('admin-management.index'));
+        $page->assertOk()->assertSee('Bisa Batalkan Validasi');
+
+        $deniedPayload = $this->adminData('cantcancel', '0');
+        $deniedPayload['bisa_batal_validasi'] = '0';
+        unset($deniedPayload['nrp'], $deniedPayload['pangkat']);
+
+        $this->post(route('admin-management.store'), $deniedPayload)
+            ->assertRedirect(route('admin-management.index'));
+
+        $admin = User::where('username', 'cantcancel')->firstOrFail();
+        $this->assertFalse($admin->canBatalValidasi());
+
+        // Toggle from Tidak ('0') -> Ya ('1')
+        $enablePayload = [
+            'name' => $admin->name,
+            'username' => $admin->username,
+            'email' => $admin->email,
+            'kodim' => $admin->kodim,
+            'penanggung_jawab' => '0',
+            'bisa_batal_validasi' => '1',
+        ];
+        $this->put(route('admin-management.update', $admin), $enablePayload)
+            ->assertRedirect(route('admin-management.index'));
+
+        $this->assertTrue($admin->fresh()->canBatalValidasi());
+
+        // Toggle from Ya ('1') -> Tidak ('0')
+        $disablePayload = $enablePayload;
+        $disablePayload['bisa_batal_validasi'] = '0';
+        $this->put(route('admin-management.update', $admin), $disablePayload)
+            ->assertRedirect(route('admin-management.index'));
+
+        $this->assertFalse($admin->fresh()->canBatalValidasi());
     }
 
     public function test_superadmin_can_update_admin_password_from_management(): void

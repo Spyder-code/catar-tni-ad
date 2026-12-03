@@ -243,22 +243,26 @@ class HomeController extends Controller
         $statsQuery = (clone $baseQuery);
         $applyDateFilter($statsQuery);
 
+        $statsRow = (clone $statsQuery)
+            ->leftJoin('pokok as stat_pokok', 'stat_pokok.id', '=', 'calon.id')
+            ->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE
+                    WHEN UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%CATA%' OR UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%TAMTAMA%' THEN 1
+                    WHEN UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%CABA%' OR UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%BINTARA%' THEN 0
+                    WHEN UPPER(COALESCE(stat_pokok.no_animo, '')) LIKE 'TA%' THEN 1
+                    WHEN UPPER(COALESCE(stat_pokok.no_animo, '')) LIKE 'BA%' THEN 0
+                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                    ELSE 0
+                END) as tamtama
+            ")
+            ->first();
+        $totalStats = (int) ($statsRow->total ?? 0);
+        $tamtamaStats = (int) ($statsRow->tamtama ?? 0);
         $statistics = [
-            'total' => (clone $statsQuery)->count(),
-            'bintara' => (clone $statsQuery)->where(function ($q) {
-                $q->where('calon.no_online', 'like', '%/BA')
-                    ->orWhereHas('pokok', function ($p) {
-                        $p->where('no_animo', 'like', 'BA%')
-                            ->orWhere('jenis_pendaftaran', 'like', '%BA%');
-                    });
-            })->count(),
-            'tamtama' => (clone $statsQuery)->where(function ($q) {
-                $q->where('calon.no_online', 'like', '%/TA')
-                    ->orWhereHas('pokok', function ($p) {
-                        $p->where('no_animo', 'like', 'TA%')
-                            ->orWhere('jenis_pendaftaran', 'like', '%TA%');
-                    });
-            })->count(),
+            'total' => $totalStats,
+            'bintara' => $totalStats - $tamtamaStats,
+            'tamtama' => $tamtamaStats,
         ];
 
         $query = (clone $baseQuery);
@@ -280,14 +284,31 @@ class HomeController extends Controller
         }
 
         if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
-            $suffix = $request->query('jenis') === 'CABA' ? '/BA' : '/TA';
-            $prefix = $request->query('jenis') === 'CABA' ? 'BA' : 'TA';
-            $query->where(function ($q) use ($suffix, $prefix) {
-                $q->where('calon.no_online', 'like', '%' . $suffix)
-                    ->orWhereHas('pokok', function ($pokok) use ($prefix) {
-                        $pokok->where('no_animo', 'like', $prefix . '%');
-                    });
-            });
+            $wantTA = $request->query('jenis') === 'CATA';
+            $query->whereRaw("
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CATA%'
+                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%TAMTAMA%'
+                        )
+                    ) THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CABA%'
+                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%BINTARA%'
+                        )
+                    ) THEN 0
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'TA%'
+                    ) THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'BA%'
+                    ) THEN 0
+                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                    ELSE 0
+                END = ?
+            ", [$wantTA ? 1 : 0]);
         }
 
         if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
@@ -353,8 +374,9 @@ class HomeController extends Controller
 
         $setting = Setting::find(1);
         $isBatalValidasiExpired = $setting && $setting->isBatalValidasiExpired();
+        $canBatalValidasi = !$isBatalValidasiExpired && ($request->user()?->canBatalValidasi() ?? false);
 
-        return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'adminValidators', 'statistics', 'setting', 'isBatalValidasiExpired'));
+        return view('admin.hasilValidasi', compact('data', 'sort', 'direction', 'perPage', 'kodims', 'adminValidators', 'statistics', 'setting', 'isBatalValidasiExpired', 'canBatalValidasi'));
     }
 
     public function rekapitulasi(Request $request, RekapitulasiService $rekapitulasiService)
@@ -458,14 +480,31 @@ class HomeController extends Controller
         }
 
         if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
-            $suffix = $request->query('jenis') === 'CABA' ? '/BA' : '/TA';
-            $prefix = $request->query('jenis') === 'CABA' ? 'BA' : 'TA';
-            $query->where(function ($q) use ($suffix, $prefix) {
-                $q->where('calon.no_online', 'like', '%' . $suffix)
-                    ->orWhereHas('pokok', function ($pokok) use ($prefix) {
-                        $pokok->where('no_animo', 'like', $prefix . '%');
-                    });
-            });
+            $wantTA = $request->query('jenis') === 'CATA';
+            $query->whereRaw("
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CATA%'
+                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%TAMTAMA%'
+                        )
+                    ) THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CABA%'
+                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%BINTARA%'
+                        )
+                    ) THEN 0
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'TA%'
+                    ) THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'BA%'
+                    ) THEN 0
+                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                    ELSE 0
+                END = ?
+            ", [$wantTA ? 1 : 0]);
         }
 
         if ($request->filled('kodim') && $request->user()->isSuperadmin()) {

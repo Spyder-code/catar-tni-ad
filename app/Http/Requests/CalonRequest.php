@@ -47,6 +47,7 @@ class CalonRequest extends FormRequest
                 'calon.ds' => 'required',
                 'calon.kec' => 'required',
                 'calon.kab' => 'required',
+                'calon.kab_lainya' => 'nullable|string',
                 'calon.telp' => 'required',
                 'calon.daftar_ke' => 'required',
                 'calon.aspek_tl' => 'required',
@@ -112,6 +113,7 @@ class CalonRequest extends FormRequest
                 'calon.ds' => 'required',
                 'calon.kec' => 'required',
                 'calon.kab' => 'required',
+                'calon.kab_lainya' => 'nullable|string',
                 'calon.telp' => 'required',
                 'calon.daftar_ke' => 'required',
                 'calon.aspek_tl' => 'required',
@@ -164,6 +166,22 @@ class CalonRequest extends FormRequest
             if ($tglLahir !== null && trim((string) $tglLahir) !== '' && BirthDate::parse($tglLahir) === null) {
                 $validator->errors()->add('calon.tgl_lahir', 'Format tanggal lahir tidak valid (gunakan dd-mm-yyyy).');
             }
+
+            $kab = strtolower(trim((string) $this->input('calon.kab', '')));
+            if (in_array($kab, ['lainya', 'lainnya'], true) && trim((string) $this->input('calon.kab_lainya', '')) === '') {
+                $validator->errors()->add('calon.kab_lainya', 'Tuliskan kabupatenmu selain kabupaten diatas.');
+            }
         });
+    }
+
+    public function resolvedKab(): ?string
+    {
+        $kab = trim((string) $this->input('calon.kab', ''));
+        if (in_array(strtolower($kab), ['lainya', 'lainnya'], true)) {
+            $custom = trim((string) $this->input('calon.kab_lainya', ''));
+            return $custom !== '' ? $custom : null;
+        }
+
+        return $kab !== '' ? $kab : null;
     }
 }

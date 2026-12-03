@@ -120,7 +120,7 @@ class AdminSessionAndPageExpiredTest extends TestCase
         $this->assertFalse(Auth::guard('web')->check());
     }
 
-    public function test_calon_session_is_not_affected_by_admin_one_hour_timeout(): void
+    public function test_calon_session_expires_after_one_hour_and_requires_relogin(): void
     {
         $pokok = Pokok::create([
             'no_animo' => 'BA/00001/MOJOKERTO',
@@ -133,10 +133,30 @@ class AdminSessionAndPageExpiredTest extends TestCase
             'tgl_lahir' => '13-08-2007',
         ])->assertRedirect(route('calon.form'));
 
-        $this->travel(65)->minutes();
-        $response = $this->get(route('calon.form'));
-        $response->assertOk();
-        $response->assertDontSee('id="admin-auto-logout-form"', false);
+        $this->assertTrue(Auth::guard('calon')->check());
+        $this->assertNotNull(session(EnforceAdminSessionLifetime::CALON_SESSION_KEY));
+
+        // 59 minutes later: still authenticated even after activity
+        $this->travel(59)->minutes();
+        $okResponse = $this->get(route('calon.form'));
+        $okResponse->assertOk();
+        $okResponse->assertSee('id="calon-auto-logout-form"', false);
+        $okResponse->assertDontSee('id="admin-auto-logout-form"', false);
+        $this->assertTrue(Auth::guard('calon')->check());
+
+        // 2 more minutes (61 minutes total >= 1 hour max): auto logged out & redirected to calon login
+        $this->travel(2)->minutes();
+        $expiredResponse = $this->get(route('calon.form'));
+        $expiredResponse->assertRedirect(route('login'));
+        $expiredResponse->assertSessionHas('danger');
+        $this->assertFalse(Auth::guard('calon')->check());
+
+        // Calon login page is accessible and calon can log in again
+        $this->get(route('login'))->assertOk();
+        $this->post(route('login.calon'), [
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'tgl_lahir' => '13-08-2007',
+        ])->assertRedirect(route('calon.form'));
         $this->assertTrue(Auth::guard('calon')->check());
     }
 

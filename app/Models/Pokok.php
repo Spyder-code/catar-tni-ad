@@ -164,4 +164,33 @@ class Pokok extends Model
         'validated_by',
         'validated_at',
     ];
+
+    /**
+     * Tentukan sumber asli pendaftaran calon ('BA' untuk CABA/Bintara atau 'TA' untuk CATA/Tamtama).
+     */
+    public function resolveSourceType(): string
+    {
+        $jenis = strtoupper(trim((string) ($this->jenis_pendaftaran ?? '')));
+        if (str_contains($jenis, 'CATA') || str_contains($jenis, 'TAMTAMA')) {
+            return 'TA';
+        }
+        if (str_contains($jenis, 'CABA') || str_contains($jenis, 'BINTARA')) {
+            return 'BA';
+        }
+
+        $noAnimo = strtoupper(trim((string) ($this->no_animo ?? '')));
+        if (str_starts_with($noAnimo, 'TA')) {
+            return 'TA';
+        }
+        if (str_starts_with($noAnimo, 'BA')) {
+            return 'BA';
+        }
+
+        $noOnline = strtoupper(trim((string) ($this->no_online ?? '')));
+        if (str_ends_with($noOnline, '/TA')) {
+            return 'TA';
+        }
+
+        return 'BA';
+    }
 }

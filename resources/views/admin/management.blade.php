@@ -57,11 +57,18 @@
                         <label for="new-password-confirmation" class="pokok-filter-label">Konfirmasi Password</label>
                         <input id="new-password-confirmation" type="password" name="password_confirmation" class="form-control form-control-sm" minlength="8" required autocomplete="new-password-confirmation">
                     </div>
-                    <div class="col-12">
+                    <div class="col-12 col-md-6">
                         <label class="pokok-filter-label">Penanggung Jawab / TTD</label>
                         <div class="d-flex align-items-center gap-3 pt-1">
                             <label class="mb-0 fw-bold" style="font-size: 13.5px;"><input type="radio" name="penanggung_jawab" value="1" @checked(old('penanggung_jawab') === '1') required> Ya</label>
                             <label class="mb-0 fw-bold" style="font-size: 13.5px;"><input type="radio" name="penanggung_jawab" value="0" @checked(old('penanggung_jawab', '0') === '0')> Tidak</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="pokok-filter-label">Bisa Batalkan Validasi</label>
+                        <div class="d-flex align-items-center gap-3 pt-1">
+                            <label class="mb-0 fw-bold" style="font-size: 13.5px;"><input type="radio" name="bisa_batal_validasi" value="1" @checked(old('bisa_batal_validasi', '1') === '1') required> Ya</label>
+                            <label class="mb-0 fw-bold" style="font-size: 13.5px;"><input type="radio" name="bisa_batal_validasi" value="0" @checked(old('bisa_batal_validasi') === '0')> Tidak</label>
                         </div>
                     </div>
                 </div>
@@ -85,6 +92,7 @@
                     <th>NRP</th>
                     <th>Kodim</th>
                     <th>Penanggung jawab / TTD</th>
+                    <th>Bisa Batalkan Validasi</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -105,6 +113,13 @@
                         @endif
                     </td>
                     <td>
+                        @if ($admin->canBatalValidasi())
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Ya</span>
+                        @else
+                            <span class="badge bg-light text-dark">Tidak</span>
+                        @endif
+                    </td>
+                    <td>
                         <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-admin-{{ $admin->id }}"><i class="fas fa-edit"></i> Edit</button>
                         <form class="d-inline" action="{{ route('admin-management.destroy', $admin) }}" method="post" onsubmit="return confirm('Hapus admin ini?')">
                             @csrf @method('DELETE')
@@ -112,7 +127,7 @@
                         </form>
                     </td>
                 </tr>
-                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="8">
+                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="9">
                     <form action="{{ route('admin-management.update', $admin) }}" method="post" class="p-3 border rounded bg-light" data-nrp-form>
                         @csrf @method('PUT')
                         <div class="row g-2">
@@ -125,18 +140,25 @@
                             <div class="col-md-6 mb-2"><label class="pokok-filter-label" for="password-{{ $admin->id }}">Password baru (opsional)</label><input class="form-control form-control-sm" type="password" id="password-{{ $admin->id }}" name="password" minlength="8" placeholder="Kosongkan jika tetap"></div>
                             <div class="col-md-6 mb-2"><label class="pokok-filter-label" for="password-confirmation-{{ $admin->id }}">Konfirmasi Password baru (opsional)</label><input class="form-control form-control-sm" type="password" id="password-confirmation-{{ $admin->id }}" name="password_confirmation" minlength="8" placeholder="Kosongkan jika tetap"></div>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="pokok-filter-label mb-0">Penanggung jawab / TTD:</span>
-                                <label class="mb-0 fw-bold"><input type="radio" name="penanggung_jawab" value="1" @checked($admin->isPenanggungJawab()) required> Ya</label>
-                                <label class="mb-0 fw-bold"><input type="radio" name="penanggung_jawab" value="0" @checked(!$admin->isPenanggungJawab())> Tidak</label>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-2 pt-2 border-top">
+                            <div class="d-flex flex-wrap align-items-center gap-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="pokok-filter-label mb-0">Penanggung jawab / TTD:</span>
+                                    <label class="mb-0 fw-bold"><input type="radio" name="penanggung_jawab" value="1" @checked($admin->isPenanggungJawab()) required> Ya</label>
+                                    <label class="mb-0 fw-bold"><input type="radio" name="penanggung_jawab" value="0" @checked(!$admin->isPenanggungJawab())> Tidak</label>
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="pokok-filter-label mb-0">Bisa batalkan validasi:</span>
+                                    <label class="mb-0 fw-bold"><input type="radio" name="bisa_batal_validasi" value="1" @checked($admin->canBatalValidasi()) required> Ya</label>
+                                    <label class="mb-0 fw-bold"><input type="radio" name="bisa_batal_validasi" value="0" @checked(!$admin->canBatalValidasi())> Tidak</label>
+                                </div>
                             </div>
                             <button class="btn btn-sm btn-success text-white" type="submit"><i class="fas fa-save"></i> Simpan Perubahan</button>
                         </div>
                     </form>
                 </td></tr>
             @empty
-                <tr><td colspan="8" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
+                <tr><td colspan="9" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
             @endforelse
             </tbody>
         </table></div>

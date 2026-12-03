@@ -312,9 +312,9 @@
                     <tbody>
                         @forelse ($data as $item)
                         @php
-                            $isTA = str_ends_with((string)$item->no_online, '/TA')
-                                || str_starts_with((string)$item->no_animo, 'TA')
-                                || (isset($item->pokok?->jenis_pendaftaran) && str_contains(strtoupper((string)$item->pokok->jenis_pendaftaran), 'CATA'));
+                            $isTA = $item->pokok
+                                ? $item->pokok->resolveSourceType() === 'TA'
+                                : str_ends_with(strtoupper((string)$item->no_online), '/TA');
                             $sumberLabel = $isTA ? 'TAMTAMA' : 'BINTARA';
                             $sumberBadge = $isTA ? 'badge bg-danger text-white' : 'badge bg-warning text-dark';
                             $tglValidasi = $item->validated_at
@@ -378,7 +378,7 @@
                                                 <i class="fas fa-edit text-warning"></i> Edit
                                             </a>
                                         </li>
-                                        @if (!$isBatalValidasiExpired)
+                                        @if ($canBatalValidasi)
                                         <li>
                                             <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#cancel-validation-modal" data-action="{{ route('calon.verify.cancel', $item->id) }}" data-name="{{ $item->nama }}" data-number="{{ $item->no_online }}">
                                                 <i class="fas fa-undo"></i> Batalkan validasi
@@ -412,7 +412,7 @@
     </div>
 </div>
 
-@if (!$isBatalValidasiExpired)
+@if ($canBatalValidasi)
 <div class="modal fade" id="cancel-validation-modal" tabindex="-1" aria-labelledby="cancel-validation-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

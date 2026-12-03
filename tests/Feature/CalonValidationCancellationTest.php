@@ -27,6 +27,7 @@ class CalonValidationCancellationTest extends TestCase
         (new \CreateUsersTable)->up();
         (new \CreatePokoksTable)->up();
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
+        (require database_path('migrations/2026_12_03_000000_add_bisa_batal_validasi_to_users_table.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
         (new \CreateWalisTable)->up();

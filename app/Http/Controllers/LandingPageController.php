@@ -82,6 +82,15 @@ class LandingPageController extends Controller
             }
         }
 
+        if ($request->filled('status_pendaftaran')) {
+            $validStatuses = array_keys(Setting::statusPendaftaranOptions());
+            if (!in_array($request->input('status_pendaftaran'), $validStatuses, true)) {
+                return back()->with('error', 'Pilihan status pendaftaran tidak valid!')->withInput();
+            }
+        } else {
+            unset($data['status_pendaftaran']);
+        }
+
         // Pastikan tahun_nilai_lama menjadi array (kosong jika tidak ada yang dicentang)
         $data['tahun_nilai_lama'] = $request->input('tahun_nilai_lama', []);
 

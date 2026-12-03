@@ -345,18 +345,37 @@
         </script>
     @endif
 
-    @if (Auth::guard('web')->check() && in_array(Auth::guard('web')->user()->role, ['admin', 'superadmin'], true))
+    @php
+        $autoLogoutConfig = null;
+        if (Auth::guard('web')->check() && in_array(Auth::guard('web')->user()->role, ['admin', 'superadmin'], true)) {
+            $autoLogoutConfig = [
+                'formId' => 'admin-auto-logout-form',
+                'logoutAction' => route('logout'),
+                'loginUrl' => route('login.admin'),
+                'sessionKey' => \App\Http\Middleware\EnforceAdminSessionLifetime::SESSION_KEY,
+            ];
+        } elseif (Auth::guard('calon')->check()) {
+            $autoLogoutConfig = [
+                'formId' => 'calon-auto-logout-form',
+                'logoutAction' => route('logout.calon'),
+                'loginUrl' => route('login'),
+                'sessionKey' => \App\Http\Middleware\EnforceAdminSessionLifetime::CALON_SESSION_KEY,
+            ];
+        }
+    @endphp
+
+    @if ($autoLogoutConfig !== null)
         @php
-            $adminSessionMaxSeconds = \App\Http\Middleware\EnforceAdminSessionLifetime::MAX_LIFETIME_SECONDS;
-            $adminAuthStartedAt = (int) session(\App\Http\Middleware\EnforceAdminSessionLifetime::SESSION_KEY, now()->timestamp);
-            $adminRemainingMs = max(0, (($adminAuthStartedAt + $adminSessionMaxSeconds) - now()->timestamp) * 1000);
+            $sessionMaxSeconds = \App\Http\Middleware\EnforceAdminSessionLifetime::MAX_LIFETIME_SECONDS;
+            $authStartedAt = (int) session($autoLogoutConfig['sessionKey'], now()->timestamp);
+            $remainingMs = max(0, (($authStartedAt + $sessionMaxSeconds) - now()->timestamp) * 1000);
         @endphp
-        <form id="admin-auto-logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+        <form id="{{ $autoLogoutConfig['formId'] }}" action="{{ $autoLogoutConfig['logoutAction'] }}" method="POST" class="d-none">
             @csrf
         </form>
         <script>
             (function () {
-                var remainingMs = {{ $adminRemainingMs }};
+                var remainingMs = {{ $remainingMs }};
                 var expiresAt = Date.now() + remainingMs;
                 var loggedOut = false;
 
@@ -365,11 +384,11 @@
                         return;
                     }
                     loggedOut = true;
-                    var form = document.getElementById('admin-auto-logout-form');
+                    var form = document.getElementById(@json($autoLogoutConfig['formId']));
                     if (form) {
                         form.submit();
                     } else {
-                        window.location.href = @json(route('login.admin'));
+                        window.location.href = @json($autoLogoutConfig['loginUrl']);
                     }
                 }
 

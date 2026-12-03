@@ -58,11 +58,13 @@ class CalonController extends Controller
         $month = $birthDate ? $birthDate->format('m') : null;
         $year = $birthDate ? $birthDate->format('Y') : null;
         $c = array_merge($request->calon, [
+            'kab' => $request->resolvedKab(),
             'tgl_lahir' => $birthDate ? $birthDate->format('d-m-Y') : ($request->calon['tgl_lahir'] ?? null),
             'l_hri' => $day,
             'l_bln' => $month,
             'l_thn' => $year,
         ]);
+        unset($c['kab_lainya']);
         $c['id'] = Auth::guard('calon')->user()->id;
         $existingNoOnline = $check?->no_online ?: Auth::guard('calon')->user()->no_online;
         $c['no_online'] = is_string($existingNoOnline) && trim($existingNoOnline) !== ''

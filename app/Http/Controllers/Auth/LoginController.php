@@ -63,6 +63,7 @@ class LoginController extends Controller
 
         if (Auth::guard('web')->attempt([$fieldType => $input['username'], 'password' => $input['password']])) {
             $request->session()->regenerate();
+            $request->session()->forget(EnforceAdminSessionLifetime::CALON_SESSION_KEY);
             $request->session()->put(EnforceAdminSessionLifetime::SESSION_KEY, now()->timestamp);
             Auth::shouldUse('web');
 
@@ -109,6 +110,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
         $request->session()->forget(EnforceAdminSessionLifetime::SESSION_KEY);
+        $request->session()->put(EnforceAdminSessionLifetime::CALON_SESSION_KEY, now()->timestamp);
 
         Auth::guard('calon')->login($user);
         Auth::shouldUse('calon');

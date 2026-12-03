@@ -27,6 +27,7 @@ class User extends Authenticatable
         'pangkat',
         'nrp',
         'penanggung_jawab_kodim',
+        'bisa_batal_validasi',
     ];
 
     /**
@@ -46,6 +47,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'bisa_batal_validasi' => 'boolean',
     ];
 
     public function isSuperadmin(): bool
@@ -57,5 +59,18 @@ class User extends Authenticatable
     {
         return $this->role === 'admin' && $this->kodim !== null
             && $this->penanggung_jawab_kodim === $this->kodim;
+    }
+
+    public function canBatalValidasi(): bool
+    {
+        if ($this->isSuperadmin()) {
+            return true;
+        }
+
+        if ($this->role !== 'admin') {
+            return false;
+        }
+
+        return $this->bisa_batal_validasi === null ? true : (bool) $this->bisa_batal_validasi;
     }
 }

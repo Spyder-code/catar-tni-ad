@@ -23,14 +23,20 @@ class CalonVerificationController extends Controller
 
         $validatorKodim = $this->resolveValidatorKodimLabel($calon, $pokok);
         $isValidated = $this->isAlreadyValidated($calon, $pokok) || $request->query('from') === 'hasil-validasi';
+        $setting = Setting::find(1);
+        $sourceType = $this->resolveValidationType($pokok);
+        $isValidationBlocked = $setting ? !$setting->canValidateSource($sourceType) : false;
+        $validationBlockedMessage = $isValidationBlocked ? $setting->validationBlockedMessage($sourceType) : null;
 
         return view('calon.formulir', [
-            'calon' => $calon, 'pokok' => $pokok, 'setting' => Setting::find(1),
+            'calon' => $calon, 'pokok' => $pokok, 'setting' => $setting,
             'pendidikan' => $calon->pendidikan, 'wali' => $calon->wali,
             'nilai' => $calon->t2020, 'nilai2019' => $calon->t2019,
             'status' => 1, 'adminReview' => true,
             'validatorKodim' => $validatorKodim,
             'isValidated' => $isValidated,
+            'isValidationBlocked' => $isValidationBlocked,
+            'validationBlockedMessage' => $validationBlockedMessage,
         ]);
     }
 
@@ -62,11 +68,14 @@ class CalonVerificationController extends Controller
         $alreadyValidated = false;
         $existingNumber = null;
         $validatorKodim = null;
+        $blockedMessage = null;
 
-        $pokokMeta = Pokok::select(['id', 'jenis_pendaftaran', 'no_animo'])->findOrFail($calon->id);
-        $type = $this->resolveValidationType($pokokMeta);
+        $pokokMeta = Pokok::select(['id', 'jenis_pendaftaran', 'no_animo', 'no_online'])->findOrFail($calon->id);
+        $sourceType = $this->resolveValidationType($pokokMeta);
+        $setting = Setting::find(1);
+        $type = $setting ? $setting->resolveTargetValidationType($sourceType) : $sourceType;
 
-        DB::transaction(function () use ($request, $calon, $type, &$assignedNumber, &$alreadyValidated, &$existingNumber, &$validatorKodim) {
+        DB::transaction(function () use ($request, $calon, $setting, $sourceType, $type, &$assignedNumber, &$alreadyValidated, &$existingNumber, &$validatorKodim, &$blockedMessage) {
             $calon = Calon::whereKey($calon->id)->lockForUpdate()->firstOrFail();
             $pokok = Pokok::whereKey($calon->id)->lockForUpdate()->firstOrFail();
 
@@ -74,6 +83,11 @@ class CalonVerificationController extends Controller
                 $alreadyValidated = true;
                 $existingNumber = $this->resolveExistingValidationNumber($calon, $pokok) ?: $calon->no_online ?: $pokok->no_online;
                 $validatorKodim = $this->resolveValidatorKodimLabel($calon, $pokok);
+                return;
+            }
+
+            if ($setting && !$setting->canValidateSource($sourceType)) {
+                $blockedMessage = $setting->validationBlockedMessage($sourceType);
                 return;
             }
 
@@ -86,7 +100,7 @@ class CalonVerificationController extends Controller
 
             $this->save($request, $calon);
 
-            $existing = $this->resolveExistingValidationNumber($calon, $pokok);
+            $existing = $this->resolveExistingValidationNumber($calon, $pokok, $type);
             if ($existing !== null) {
                 $assignedNumber = $existing;
                 $now = now();
@@ -135,6 +149,10 @@ class CalonVerificationController extends Controller
             $assignedNumber = $number;
         }, 5);
 
+        if ($blockedMessage !== null) {
+            return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with('danger', $blockedMessage);
+        }
+
         if ($alreadyValidated) {
             return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with([
                 'danger' => "Data calon ini sudah divalidasi oleh {$validatorKodim} dengan nomor validasi {$existingNumber}.",
@@ -150,11 +168,7 @@ class CalonVerificationController extends Controller
         $msg = "Calon berhasil divalidasi dengan nomor validasi {$assignedNumber}.";
 
         $calon->refresh();
-        $isTamtama = $type === 'TA'
-            || str_ends_with((string) $assignedNumber, '/TA')
-            || (isset($calon->pokok?->jenis_pendaftaran) && str_contains(strtoupper((string) $calon->pokok->jenis_pendaftaran), 'CATA'))
-            || (isset($calon->pokok?->jenis_pendaftaran) && str_contains(strtoupper((string) $calon->pokok->jenis_pendaftaran), 'TAMTAMA'));
-        $sumber = $isTamtama ? 'TAMTAMA' : 'BINTARA';
+        $sumber = $sourceType === 'TA' ? 'TAMTAMA' : 'BINTARA';
 
         return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with([
             'success' => $msg,
@@ -169,6 +183,10 @@ class CalonVerificationController extends Controller
     public function cancel(Request $request, Calon $calon)
     {
         $this->authorizeCalon($request, $calon);
+        if (!$request->user()?->canBatalValidasi()) {
+            return redirect()->back(fallback: route('calon'))->with('danger', 'Anda tidak memiliki izin untuk membatalkan validasi.');
+        }
+
         $request->validate(['persetujuan' => 'accepted']);
 
         $setting = Setting::find(1);
@@ -176,7 +194,11 @@ class CalonVerificationController extends Controller
             return redirect()->back(fallback: route('calon'))->with('danger', 'Batas waktu pembatalan validasi telah berakhir.');
         }
 
-        $type = $this->resolveValidationType($calon->pokok ?? Pokok::find($calon->id));
+        $type = str_ends_with(strtoupper((string) $calon->no_online), '/TA')
+            ? 'TA'
+            : (str_ends_with(strtoupper((string) $calon->no_online), '/BA')
+                ? 'BA'
+                : $this->resolveValidationType($calon->pokok ?? Pokok::find($calon->id)));
 
         DB::transaction(function () use ($calon, $type) {
             // Samakan urutan penguncian dengan submit() (validation_counters -> calon -> pokok)
@@ -209,19 +231,20 @@ class CalonVerificationController extends Controller
             return 'BA';
         }
 
-        return strtoupper((string) $pokok->jenis_pendaftaran) === 'CATA'
-            || str_starts_with(strtoupper((string) $pokok->no_animo), 'TA')
-            ? 'TA'
-            : 'BA';
+        return $pokok->resolveSourceType();
     }
 
-    private function resolveExistingValidationNumber(Calon $calon, Pokok $pokok): ?string
+    private function resolveExistingValidationNumber(Calon $calon, Pokok $pokok, ?string $targetType = null): ?string
     {
-        if ($calon->no_online && preg_match('~^082\.\d{5}/(?:BA|TA)$~', $calon->no_online)) {
+        $pattern = $targetType
+            ? '~^082\.\d{5}/' . preg_quote($targetType, '~') . '$~'
+            : '~^082\.\d{5}/(?:BA|TA)$~';
+
+        if ($calon->no_online && preg_match($pattern, $calon->no_online)) {
             return $calon->no_online;
         }
 
-        if ($pokok->no_online && preg_match('~^082\.\d{5}/(?:BA|TA)$~', $pokok->no_online)) {
+        if ($pokok->no_online && preg_match($pattern, $pokok->no_online)) {
             $conflictInCalon = Calon::where('no_online', $pokok->no_online)
                 ->where('id', '!=', $calon->id)
                 ->exists();
@@ -279,6 +302,7 @@ class CalonVerificationController extends Controller
         $data = $request->validated();
         $personal = array_intersect_key($request->input('calon', []), array_flip($calon->getFillable()));
         unset($personal['no_online']);
+        $personal['kab'] = $request->resolvedKab();
         $birthDate = BirthDate::parse($personal['tgl_lahir'] ?? null);
         if ($birthDate) {
             $personal['tgl_lahir'] = $birthDate->format('d-m-Y');

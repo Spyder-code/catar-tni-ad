@@ -91,13 +91,19 @@
                         <div class="alert alert-warning d-flex justify-content-between align-items-center" role="alert">
                             <div>
                                 <i class="fas fa-info-circle me-1"></i>
-                                <strong>Status: Belum Validasi</strong> &mdash; Silakan cek data, perbaiki jika perlu, lalu klik <strong>Validasi</strong>.
+                                <strong>Status: Belum Validasi</strong> &mdash; Silakan cek data, perbaiki jika perlu, lalu klik <strong>{{ ($isValidationBlocked ?? false) ? 'Update' : 'Validasi' }}</strong>.
                                 @if ($status == 1 && $calon->updated_at)
                                     &bull; Terakhir diedit: {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
                                 @endif
                             </div>
                             <span class="badge bg-warning text-dark">BELUM VALIDASI</span>
                         </div>
+                        @if ($isValidationBlocked ?? false)
+                            <div class="alert alert-danger d-flex align-items-center" role="alert">
+                                <i class="fas fa-ban me-2"></i>
+                                <div>{{ $validationBlockedMessage }}</div>
+                            </div>
+                        @endif
                     @elseif ($status == 1)
                         <div class="alert alert-success" role="alert">
                             Terakhir di edit {{ date('d/m/Y H:i', strtotime($calon->updated_at)) }}
@@ -195,7 +201,7 @@
                                 <button type="submit" class="btn btn-success me-2">
                                     <i class="fas fa-save me-1"></i> Update
                                 </button>
-                                @if (!$isCalonValidated)
+                                @if (!$isCalonValidated && !($isValidationBlocked ?? false))
                                     <button type="submit" formaction="{{ route('calon.verify.submit', $calon->id) }}" formmethod="post" class="btn btn-primary me-2" onclick="return confirm('Apakah Anda yakin ingin memvalidasi calon ini?')">
                                         <i class="fas fa-check-circle me-1"></i> Validasi
                                     </button>
@@ -224,6 +230,16 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="{{ asset('js/umur1.js') }}"></script>
     <script>
+        function syncKabLainya() {
+            const val = ($('#select-kab').val() || '').toString().trim().toLowerCase();
+            const isLainya = val === 'lainya' || val === 'lainnya';
+            $('#kab-lainya-wrapper').toggle(isLainya);
+            $('#input-kab-lainya').prop('required', isLainya);
+            if (!isLainya) {
+                $('#input-kab-lainya').val('');
+            }
+        }
+
         $(document).ready(function() {
             if ($('#select-kab').length && typeof $.fn.select2 !== 'undefined') {
                 $('#select-kab').select2({
@@ -239,6 +255,9 @@
                     }
                 });
             }
+
+            $('#select-kab').on('change', syncKabLainya);
+            syncKabLainya();
         });
 
         // flatpickr init
@@ -310,6 +329,11 @@
             calonForm.addEventListener('submit', function(event) {
                 event.preventDefault();
                 syncNilaiSections();
+                syncKabLainya();
+                const kabLainyaInput = document.getElementById('input-kab-lainya');
+                if (kabLainyaInput && kabLainyaInput.required) {
+                    kabLainyaInput.value = kabLainyaInput.value.trim();
+                }
                 const invalid = calonForm.querySelector(':invalid');
                 if (invalid) {
                     const panel = invalid.closest('.accordion-collapse');

@@ -41,6 +41,7 @@ class AdminManagementController extends Controller
                 'pangkat' => $data['pangkat'] ?? null,
                 'nrp' => $data['nrp'] ?? null,
                 'penanggung_jawab_kodim' => $data['penanggung_jawab'] === '1' ? $data['kodim'] : null,
+                'bisa_batal_validasi' => ($data['bisa_batal_validasi'] ?? '1') === '1',
             ]);
         });
 
@@ -69,6 +70,9 @@ class AdminManagementController extends Controller
                 'nrp' => $data['nrp'] ?? null,
                 'penanggung_jawab_kodim' => $data['penanggung_jawab'] === '1' ? $data['kodim'] : null,
             ];
+            if (array_key_exists('bisa_batal_validasi', $data) && $data['bisa_batal_validasi'] !== null) {
+                $changes['bisa_batal_validasi'] = $data['bisa_batal_validasi'] === '1';
+            }
             if (!empty($data['password'])) {
                 $changes['password'] = Hash::make($data['password']);
             }
@@ -105,6 +109,7 @@ class AdminManagementController extends Controller
             'password' => $passwordRules,
             'kodim' => ['required', 'string', 'max:255'],
             'penanggung_jawab' => ['required', Rule::in(['0', '1'])],
+            'bisa_batal_validasi' => ['nullable', Rule::in(['0', '1'])],
             'pangkat' => [Rule::requiredIf($request->input('penanggung_jawab') === '1'), 'nullable', 'string', 'max:50'],
             'nrp' => [Rule::requiredIf($request->input('penanggung_jawab') === '1'), 'nullable', 'string', 'max:50'],
         ]);

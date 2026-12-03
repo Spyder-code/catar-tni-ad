@@ -154,6 +154,30 @@
                                     </td>
                                 </tr>
                                 <tr>
+                                    <td>
+                                        Handle Pendaftaran
+                                        <br><small class="text-muted">Mengatur status pembukaan/penutupan validasi pendaftaran untuk sumber CABA dan CATA.</small>
+                                    </td>
+                                    <td>
+                                        @php
+                                            $currentStatusPendaftaran = old('status_pendaftaran', $landingPage->getStatusPendaftaranMode());
+                                        @endphp
+                                        <div class="p-3 border rounded bg-light">
+                                            @foreach (\App\Models\Setting::statusPendaftaranOptions() as $value => $option)
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="radio" name="status_pendaftaran"
+                                                        id="status_pendaftaran_{{ $value }}" value="{{ $value }}"
+                                                        {{ $currentStatusPendaftaran === $value ? 'checked' : '' }}>
+                                                    <label class="form-check-label" for="status_pendaftaran_{{ $value }}">
+                                                        <strong>{{ $option['label'] }}</strong>
+                                                        <br><small class="text-muted">{{ $option['description'] }}</small>
+                                                    </label>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
                                     <td>KET UMUR</td>
                                     <td>
                                         <label for="perlihatkan">
