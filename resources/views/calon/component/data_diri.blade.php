@@ -8,7 +8,7 @@
     <div class="col-sm">
         <label>No Animo</label>
         <input type="text" class="form-control"
-            value="{{ $pokok?->no_animo ?: ($calon?->no_animo ?? '') }}"
+            value="{{ $pokok?->effectiveNoAnimo() ?: ($calon?->no_animo ?? '') }}"
             placeholder="-" disabled>
     </div>
 </div>

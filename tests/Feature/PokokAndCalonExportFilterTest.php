@@ -41,12 +41,14 @@ class PokokAndCalonExportFilterTest extends TestCase
         (new \CreateSettingsTable)->up();
         (require database_path('migrations/2026_11_27_140000_add_validation_tracking_to_calon_and_pokok_tables.php'))->up();
         (require database_path('migrations/2026_11_27_160000_add_batas_waktu_batal_validasi_to_settings_table.php'))->up();
+        (require database_path('migrations/2026_12_08_000000_add_no_animo_baru_to_pokok_table.php'))->up();
 
         DB::table('settings')->insert(['id' => 1]);
 
         Pokok::create([
             'id' => 1,
             'no_animo' => 'BA/00001',
+            'no_animo_baru' => 'BA/90001',
             'no_online' => '082.00001/BA',
             'nama' => 'Calon Tervalidasi',
             'kodim' => 'KODIM 0814',
@@ -132,7 +134,12 @@ class PokokAndCalonExportFilterTest extends TestCase
 
         // Export Semua Calon
         $this->post(route('calon.data.exportAll'));
-        Excel::assertDownloaded('calon.xlsx');
+        Excel::assertDownloaded('calon.xlsx', function (DataExport $export) {
+            $html = $export->view()->render();
+            $this->assertStringContainsString('<td>no_animo_baru</td>', $html);
+            $this->assertStringContainsString('<td>BA/90001</td>', $html);
+            return true;
+        });
 
         // Export by Filter (validasi = belum)
         $this->post(route('calon.data.exportFilter', ['validasi' => 'belum']));
@@ -144,13 +151,16 @@ class PokokAndCalonExportFilterTest extends TestCase
             return true;
         });
 
-        // Export CSV Semua
+        // Export CSV Semua (mengikuti format CSV lama tanpa no_animo_baru)
         $this->post(route('calon.data.exportCsvAll'));
         Excel::assertDownloaded('calon.csv', function (CalonExport $export) {
             $view = $export->view();
             $this->assertSame('export.calon', $view->name());
             $this->assertSame(['delimiter' => ';'], $export->getCsvSettings());
             $this->assertCount(2, $view->getData()['data']);
+            $html = $view->render();
+            $this->assertStringNotContainsString('<td>no_animo_baru</td>', $html);
+            $this->assertStringNotContainsString('<td>BA/90001</td>', $html);
             return true;
         });
 
@@ -186,5 +196,110 @@ class PokokAndCalonExportFilterTest extends TestCase
         $responseCalonCsv = $this->from(route('calon'))->post(route('calon.data.exportCsvFilter', ['q' => 'NONEXISTENT']));
         $responseCalonCsv->assertRedirect(route('calon'));
         $responseCalonCsv->assertSessionHas('danger', 'Tidak ada data calon sesuai filter untuk diexport.');
+    }
+
+    public function test_pokok_and_calon_jenis_filters_and_exports_follow_no_validasi(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin, 'web');
+
+        // Pendaftar awal CABA yang mendapat nomor validasi CATA (/TA)
+        Pokok::create([
+            'id' => 10,
+            'no_animo' => 'BA/00010',
+            'no_online' => '082.00010/TA',
+            'nama' => 'Pokok Caba Jadi Cata',
+            'jenis_pendaftaran' => 'CABA PK PRIA',
+            'kodim' => 'KODIM 0814',
+            'status' => 'Tervalidasi / Sedang Seleksi',
+            'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 10,
+            'no_online' => '082.00010/TA',
+            'nama' => 'Pokok Caba Jadi Cata',
+            'tgl_lahir' => '2005-03-03',
+            'tem_lahir' => 'Jombang',
+            'validated_at' => now(),
+        ]);
+
+        // Pendaftar awal CATA yang mendapat nomor validasi CABA (/BA)
+        Pokok::create([
+            'id' => 11,
+            'no_animo' => 'TA/00011',
+            'no_online' => '082.00011/BA',
+            'nama' => 'Pokok Cata Jadi Caba',
+            'jenis_pendaftaran' => 'CATA PK PRIA',
+            'kodim' => 'KODIM 0814',
+            'status' => 'Tervalidasi / Sedang Seleksi',
+            'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 11,
+            'no_online' => '082.00011/BA',
+            'nama' => 'Pokok Cata Jadi Caba',
+            'tgl_lahir' => '2005-04-04',
+            'tem_lahir' => 'Jombang',
+            'validated_at' => now(),
+        ]);
+
+        // Filter Data Pokok mengikuti no_online (/TA -> CATA, /BA -> CABA), belum validasi tetap ikut no_animo
+        $this->get(route('pokok', ['jenis' => 'CATA']))
+            ->assertOk()
+            ->assertSee('Pokok Caba Jadi Cata')
+            ->assertSee('Calon Belum Validasi')
+            ->assertDontSee('Pokok Cata Jadi Caba')
+            ->assertDontSee('Calon Tervalidasi');
+
+        $this->get(route('pokok', ['jenis' => 'CABA']))
+            ->assertOk()
+            ->assertSee('Pokok Cata Jadi Caba')
+            ->assertSee('Calon Tervalidasi')
+            ->assertDontSee('Pokok Caba Jadi Cata')
+            ->assertDontSee('Calon Belum Validasi');
+
+        // Filter Data Calon mengikuti no_online
+        $this->get(route('calon', ['jenis' => 'CATA']))
+            ->assertOk()
+            ->assertSee('Pokok Caba Jadi Cata')
+            ->assertSee('Calon Belum Validasi')
+            ->assertDontSee('Pokok Cata Jadi Caba')
+            ->assertDontSee('Calon Tervalidasi');
+
+        $this->get(route('calon', ['jenis' => 'CABA']))
+            ->assertOk()
+            ->assertSee('Pokok Cata Jadi Caba')
+            ->assertSee('Calon Tervalidasi')
+            ->assertDontSee('Pokok Caba Jadi Cata')
+            ->assertDontSee('Calon Belum Validasi');
+
+        Excel::fake();
+
+        $this->post(route('pokok.exportFilter', ['jenis' => 'CATA']));
+        Excel::assertDownloaded('data-pokok.xlsx', function (PokokExport $export) {
+            $names = $export->query()->pluck('nama')->all();
+            $this->assertContains('Pokok Caba Jadi Cata', $names);
+            $this->assertContains('Calon Belum Validasi', $names);
+            $this->assertNotContains('Pokok Cata Jadi Caba', $names);
+            return true;
+        });
+
+        $this->post(route('calon.data.exportFilter', ['jenis' => 'CABA']));
+        Excel::assertDownloaded('calon_filter.xlsx', function (DataExport $export) {
+            $names = $export->view()->getData()['data']->pluck('nama')->all();
+            $this->assertContains('Pokok Cata Jadi Caba', $names);
+            $this->assertContains('Calon Tervalidasi', $names);
+            $this->assertNotContains('Pokok Caba Jadi Cata', $names);
+            return true;
+        });
+
+        $this->post(route('calon.data.exportCsvFilter', ['jenis' => 'CATA']));
+        Excel::assertDownloaded('calon_filter.csv', function (CalonExport $export) {
+            $names = $export->view()->getData()['data']->pluck('nama')->all();
+            $this->assertContains('Pokok Caba Jadi Cata', $names);
+            $this->assertContains('Calon Belum Validasi', $names);
+            $this->assertNotContains('Pokok Cata Jadi Caba', $names);
+            return true;
+        });
     }
 }

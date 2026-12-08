@@ -312,9 +312,14 @@
                     <tbody>
                         @forelse ($data as $item)
                         @php
-                            $isTA = $item->pokok
-                                ? $item->pokok->resolveSourceType() === 'TA'
-                                : str_ends_with(strtoupper((string)$item->no_online), '/TA');
+                            $noOnlineUpper = strtoupper(trim((string) $item->no_online));
+                            if (str_ends_with($noOnlineUpper, '/TA')) {
+                                $isTA = true;
+                            } elseif (str_ends_with($noOnlineUpper, '/BA')) {
+                                $isTA = false;
+                            } else {
+                                $isTA = $item->pokok ? $item->pokok->resolveSourceType() === 'TA' : false;
+                            }
                             $sumberLabel = $isTA ? 'TAMTAMA' : 'BINTARA';
                             $sumberBadge = $isTA ? 'badge bg-danger text-white' : 'badge bg-warning text-dark';
                             $tglValidasi = $item->validated_at

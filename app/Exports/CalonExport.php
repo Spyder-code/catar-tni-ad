@@ -21,7 +21,8 @@ class CalonExport implements FromView, WithCustomCsvSettings
         $data = Calon::with(['pendidikan', 'wali', 't2020', 't2019', 'pokok'])
             ->whereIn('id', $this->data)
             ->get();
-        return view('export.calon', compact('data'));
+        $includeNewAnimo = false;
+        return view('export.calon', compact('data', 'includeNewAnimo'));
     }
 
     public function getCsvSettings(): array

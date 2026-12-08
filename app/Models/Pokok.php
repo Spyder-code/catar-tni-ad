@@ -24,26 +24,58 @@ class Pokok extends Model
         'kodam' => 'KODAM', 'kodim' => 'KODIM', 'koramil' => 'KORAMIL',
         'babinsa' => 'BABINSA', 'status' => 'STATUS',
         'tanggal_validasi' => 'TANGGAL VALIDASI',
+        'no_animo_baru' => 'NO ANIMO BARU',
     ];
 
     protected $table = 'pokok';
 
     public function scopeFiltered($query, array $filters)
     {
+        $hasNewAnimoColumn = Schema::hasColumn('pokok', 'no_animo_baru');
         $search = trim($filters['q'] ?? '');
         if ($search !== '') {
-            $query->where(function ($query) use ($search) {
-                foreach (['no_animo', 'no_online', 'nama', 'nik', 'email',
-                    'no_telp_wa', 'no_hp_ortu', 'tem_lahir', 'nama_sekolah',
-                    'kodim', 'kdpanda'] as $column) {
+            $searchColumns = ['no_animo', 'no_online', 'nama', 'nik', 'email',
+                'no_telp_wa', 'no_hp_ortu', 'tem_lahir', 'nama_sekolah',
+                'kodim', 'kdpanda'];
+            if ($hasNewAnimoColumn) {
+                $searchColumns[] = 'no_animo_baru';
+            }
+            $query->where(function ($query) use ($search, $searchColumns) {
+                foreach ($searchColumns as $column) {
                     $query->orWhere($column, 'like', '%' . $search . '%');
                 }
             });
         }
 
         if (in_array($filters['jenis'] ?? null, ['CABA', 'CATA'], true)) {
-            $prefix = $filters['jenis'] === 'CABA' ? 'BA' : 'TA';
-            $query->where('no_animo', 'like', $prefix . '%');
+            $wantTA = $filters['jenis'] === 'CATA';
+            $hasCalonTable = Schema::hasTable('calon');
+            $calonExistsBranches = $hasCalonTable
+                ? "
+                    WHEN EXISTS (
+                        SELECT 1 FROM calon c WHERE c.id = pokok.id AND UPPER(COALESCE(c.no_online, '')) LIKE '%/TA'
+                    ) THEN 1
+                    WHEN EXISTS (
+                        SELECT 1 FROM calon c WHERE c.id = pokok.id AND UPPER(COALESCE(c.no_online, '')) LIKE '%/BA'
+                    ) THEN 0
+                "
+                : '';
+            $animoExpr = $hasNewAnimoColumn
+                ? "COALESCE(NULLIF(pokok.no_animo_baru, ''), pokok.no_animo)"
+                : 'pokok.no_animo';
+
+            $query->whereRaw("
+                CASE
+                    {$calonExistsBranches}
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/TA' THEN 1
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/BA' THEN 0
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'TA%' THEN 1
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'BA%' THEN 0
+                    WHEN UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%CATA%' OR UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%TAMTAMA%' THEN 1
+                    WHEN UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%CABA%' OR UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%BINTARA%' THEN 0
+                    ELSE NULL
+                END = ?
+            ", [$wantTA ? 1 : 0]);
         }
 
         if (($filters['validasi'] ?? null) === 'sudah') {
@@ -131,6 +163,7 @@ class Pokok extends Model
 
     protected $fillable = [
         'no_animo',
+        'no_animo_baru',
         'no_online',
         'nama',
         'nik',
@@ -166,6 +199,16 @@ class Pokok extends Model
     ];
 
     /**
+     * Ambil nomor animo aktif (utamakan no_animo_baru bila sudah terisi, tanpa menghapus no_animo lama).
+     */
+    public function effectiveNoAnimo(): ?string
+    {
+        $newAnimo = trim((string) ($this->no_animo_baru ?? ''));
+
+        return $newAnimo !== '' ? $newAnimo : $this->no_animo;
+    }
+
+    /**
      * Tentukan sumber asli pendaftaran calon ('BA' untuk CABA/Bintara atau 'TA' untuk CATA/Tamtama).
      */
     public function resolveSourceType(): string
@@ -178,7 +221,7 @@ class Pokok extends Model
             return 'BA';
         }
 
-        $noAnimo = strtoupper(trim((string) ($this->no_animo ?? '')));
+        $noAnimo = strtoupper(trim((string) ($this->effectiveNoAnimo() ?? '')));
         if (str_starts_with($noAnimo, 'TA')) {
             return 'TA';
         }

@@ -71,6 +71,7 @@
             <th>TIK-TOK</th>
             <th>TWITTER</th>
             <th>HAL KHUSUS</th>
+            <th>NO ANIMO BARU</th>
         </tr>
     </thead>
     <tbody>
@@ -196,6 +197,7 @@
                 <td>{{ $item->tiktok ?: '-' }}</td>
                 <td>{{ $item->twiter ?: '-' }}</td>
                 <td>-</td>
+                <td style="mso-number-format:'\@';">{{ $item->pokok?->no_animo_baru ?: '-' }}</td>
             </tr>
         @endforeach
     </tbody>

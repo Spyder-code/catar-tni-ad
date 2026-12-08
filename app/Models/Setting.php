@@ -62,7 +62,7 @@ class Setting extends Model
             ],
             self::STATUS_CABA_TUTUP_TERKECUALI => [
                 'label' => 'Pendaftaran CABA ditutup terkecuali',
-                'description' => 'Semua bisa validasi namun nomor validasi ikut format CATA (/TA) walaupun sumbernya CABA.',
+                'description' => 'Semua bisa validasi namun nomor validasi, sumber, dan perhitungan rekapitulasi ikut format CATA (/TA) walaupun pendaftar CABA.',
             ],
             self::STATUS_CATA_TUTUP_TOTAL => [
                 'label' => 'Pendaftaran CATA ditutup total',
@@ -70,7 +70,7 @@ class Setting extends Model
             ],
             self::STATUS_CATA_TUTUP_TERKECUALI => [
                 'label' => 'Pendaftaran CATA ditutup terkecuali',
-                'description' => 'Semua bisa validasi namun nomor validasi ikut format CABA (/BA) walaupun sumbernya CATA.',
+                'description' => 'Semua bisa validasi namun nomor validasi, sumber, dan perhitungan rekapitulasi ikut format CABA (/BA) walaupun pendaftar CATA.',
             ],
         ];
     }

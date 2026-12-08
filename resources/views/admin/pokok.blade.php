@@ -115,8 +115,8 @@
                     <label for="filter-jenis" class="pokok-filter-label">Jenis</label>
                     <select name="jenis" id="filter-jenis" class="form-control form-control-sm">
                         <option value="">Semua jenis</option>
-                        <option value="CABA" @selected(($filters['jenis'] ?? '') === 'CABA')>CABA (No Animo BA)</option>
-                        <option value="CATA" @selected(($filters['jenis'] ?? '') === 'CATA')>CATA (No Animo TA)</option>
+                        <option value="CABA" @selected(($filters['jenis'] ?? '') === 'CABA')>CABA (Bintara)</option>
+                        <option value="CATA" @selected(($filters['jenis'] ?? '') === 'CATA')>CATA (Tamtama)</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
@@ -188,7 +188,7 @@
                             </a>
                         </th>
                         @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
-                            <th class="{{ in_array($column, ['no_animo', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column) : '' }}">
+                            <th class="{{ in_array($column, ['no_animo', 'no_animo_baru', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column === 'no_animo_baru' ? 'no_animo' : $column) : '' }}">
                                 <a href="{{ request()->fullUrlWithQuery(['sort' => $column, 'direction' => ($sort === $column && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan {{ $label }}">
                                     <span>{{ $label }}</span>
                                     <span class="sort-icon text-muted">@if ($sort === $column){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
@@ -204,8 +204,8 @@
                             <td class="pokok-no">{{ ($data->firstItem() ?? 1) + $loop->index }}</td>
                             <td class="pokok-created-at">{{ $item->created_at ? date('d-m-Y H:i', strtotime($item->created_at)) : '-' }}</td>
                             @foreach (\App\Models\Pokok::EXCEL_COLUMNS as $column => $label)
-                                <td class="{{ in_array($column, ['no_animo', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column) : '' }}"
-                                    @if (in_array($column, ['no_animo', 'no_online', 'nama'])) title="{{ $item->{$column} ?? '' }}" @endif>{{ $column === 'tgl_lahir' ? \App\Support\BirthDate::formatDisplay($item->{$column}) : ($item->{$column} ?? '-') }}</td>
+                                <td class="{{ in_array($column, ['no_animo', 'no_animo_baru', 'no_online', 'nama']) ? 'pokok-' . str_replace('_', '-', $column === 'no_animo_baru' ? 'no_animo' : $column) : '' }}"
+                                    @if (in_array($column, ['no_animo', 'no_animo_baru', 'no_online', 'nama'])) title="{{ $item->{$column} ?? '' }}" @endif>{{ $column === 'tgl_lahir' ? \App\Support\BirthDate::formatDisplay($item->{$column}) : ($item->{$column} ?? '-') }}</td>
                             @endforeach
                             @if (Auth::user()->isSuperadmin())<td class="pokok-aksi">
                                 <div class="pokok-row-actions">
@@ -219,7 +219,7 @@
                             </td>@endif
                         </tr>
                     @empty
-                        <tr><td colspan="{{ Auth::user()->isSuperadmin() ? 32 : 31 }}" class="text-center py-4">Tidak ada data untuk filter ini.</td></tr>
+                        <tr><td colspan="{{ count(\App\Models\Pokok::EXCEL_COLUMNS) + (Auth::user()->isSuperadmin() ? 3 : 2) }}" class="text-center py-4">Tidak ada data untuk filter ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

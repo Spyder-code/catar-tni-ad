@@ -48,6 +48,36 @@ class CalonLoginTest extends TestCase
         $this->assertSame('BA/00001/MOJOKERTO', Auth::guard('calon')->user()->no_animo);
     }
 
+    public function test_login_accepts_no_animo_baru_when_available(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
+        require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
+        (new \CreatePokoksTable)->up();
+        (new \CreateSettingsTable)->up();
+        (require database_path('migrations/2026_12_08_000000_add_no_animo_baru_to_pokok_table.php'))->up();
+
+        Pokok::create([
+            'no_animo' => 'BA/00001/MOJOKERTO',
+            'no_animo_baru' => 'TA/00099/MOJOKERTO',
+            'nama' => 'Calon Ganti Animo',
+            'tgl_lahir' => '13-08-2007',
+        ]);
+
+        $lookup = $this->post(route('login.takeUser'), ['no_animo' => 'TA/00099/MOJOKERTO']);
+        $lookup->assertOk();
+        $lookup->assertSee('TA/00099/MOJOKERTO');
+
+        $this->post(route('login.calon'), [
+            'no_animo' => 'TA/00099/MOJOKERTO',
+            'tgl_lahir' => '2007-08-13',
+        ])->assertRedirect(route('calon.form'));
+        $this->assertTrue(Auth::guard('calon')->check());
+    }
+
     public function test_calon_belum_logout_tidak_bisa_membuka_halaman_login_dan_dialihkan_ke_calon_form(): void
     {
         config()->set('database.default', 'sqlite');

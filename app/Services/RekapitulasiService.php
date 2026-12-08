@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Calon;
 use App\Models\Pokok;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class RekapitulasiService
 {
@@ -102,7 +103,7 @@ class RekapitulasiService
         $otherCounts = ['caba' => 0, 'cata' => 0];
 
         $query = Calon::query()
-            ->selectRaw("calon.kab, SUM(CASE WHEN calon.no_online LIKE '%/BA' THEN 1 ELSE 0 END) as caba, SUM(CASE WHEN calon.no_online LIKE '%/TA' THEN 1 ELSE 0 END) as cata")
+            ->selectRaw("calon.kab, SUM(CASE WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/BA' THEN 1 ELSE 0 END) as caba, SUM(CASE WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1 ELSE 0 END) as cata")
             ->where(function ($q) {
                 $q->where('calon.no_online', 'like', '082.%/BA')
                     ->orWhere('calon.no_online', 'like', '082.%/TA');
@@ -169,23 +170,32 @@ class RekapitulasiService
         $totalValidasiCaba = array_sum(array_column($rows, 'caba'));
         $totalValidasiCata = array_sum(array_column($rows, 'cata'));
 
+        $animoExpr = Schema::hasColumn('pokok', 'no_animo_baru')
+            ? "COALESCE(NULLIF(pokok.no_animo_baru, ''), pokok.no_animo)"
+            : 'pokok.no_animo';
+
         $pokokSummary = Pokok::query()
+            ->leftJoin('calon as rekap_calon', 'rekap_calon.id', '=', 'pokok.id')
             ->selectRaw("
                 COUNT(*) as total,
                 SUM(CASE
-                    WHEN UPPER(COALESCE(no_animo, '')) LIKE 'BA%' THEN 1
-                    WHEN UPPER(COALESCE(no_animo, '')) LIKE 'TA%' THEN 0
-                    WHEN UPPER(COALESCE(no_online, '')) LIKE '%/BA' THEN 1
-                    WHEN UPPER(COALESCE(no_online, '')) LIKE '%/TA' THEN 0
-                    WHEN UPPER(COALESCE(jenis_pendaftaran, '')) LIKE '%CABA%' OR UPPER(COALESCE(jenis_pendaftaran, '')) LIKE '%BINTARA%' THEN 1
+                    WHEN UPPER(COALESCE(rekap_calon.no_online, '')) LIKE '%/BA' THEN 1
+                    WHEN UPPER(COALESCE(rekap_calon.no_online, '')) LIKE '%/TA' THEN 0
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/BA' THEN 1
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/TA' THEN 0
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'BA%' THEN 1
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'TA%' THEN 0
+                    WHEN UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%CABA%' OR UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%BINTARA%' THEN 1
                     ELSE 0
                 END) as caba,
                 SUM(CASE
-                    WHEN UPPER(COALESCE(no_animo, '')) LIKE 'TA%' THEN 1
-                    WHEN UPPER(COALESCE(no_animo, '')) LIKE 'BA%' THEN 0
-                    WHEN UPPER(COALESCE(no_online, '')) LIKE '%/TA' THEN 1
-                    WHEN UPPER(COALESCE(no_online, '')) LIKE '%/BA' THEN 0
-                    WHEN UPPER(COALESCE(jenis_pendaftaran, '')) LIKE '%CATA%' OR UPPER(COALESCE(jenis_pendaftaran, '')) LIKE '%TAMTAMA%' THEN 1
+                    WHEN UPPER(COALESCE(rekap_calon.no_online, '')) LIKE '%/TA' THEN 1
+                    WHEN UPPER(COALESCE(rekap_calon.no_online, '')) LIKE '%/BA' THEN 0
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/TA' THEN 1
+                    WHEN UPPER(COALESCE(pokok.no_online, '')) LIKE '%/BA' THEN 0
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'TA%' THEN 1
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'BA%' THEN 0
+                    WHEN UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%CATA%' OR UPPER(COALESCE(pokok.jenis_pendaftaran, '')) LIKE '%TAMTAMA%' THEN 1
                     ELSE 0
                 END) as cata
             ")

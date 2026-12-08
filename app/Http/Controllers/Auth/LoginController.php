@@ -11,6 +11,7 @@ use App\Support\BirthDate;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class LoginController extends Controller
 {
@@ -90,7 +91,7 @@ class LoginController extends Controller
         ]);
 
         $birthDate = BirthDate::parse($credentials['tgl_lahir']);
-        $user = Pokok::where('no_animo', trim($credentials['no_animo']))
+        $user = $this->pokokByAnimoQuery(trim($credentials['no_animo']))
             ->whereIn('tgl_lahir', [$birthDate->format('d-m-Y'), $birthDate->format('Y-m-d')])
             ->first();
         if ($user === null) {
@@ -135,7 +136,7 @@ class LoginController extends Controller
             'no_animo' => 'required|string|max:255',
         ]);
 
-        $data = Pokok::where('no_animo', trim($credentials['no_animo']))->get();
+        $data = $this->pokokByAnimoQuery(trim($credentials['no_animo']))->get();
         if ($data->isEmpty()) {
             return back()->withInput()->with('danger', 'No Animo tidak ditemukan dalam data kami.');
         }
@@ -149,6 +150,18 @@ class LoginController extends Controller
         $setting = Setting::first();
 
         return view('auth.takeUser', compact('data', 'setting'));
+    }
+
+    private function pokokByAnimoQuery(string $noAnimo)
+    {
+        if (!Schema::hasColumn('pokok', 'no_animo_baru')) {
+            return Pokok::where('no_animo', $noAnimo);
+        }
+
+        return Pokok::where(function ($query) use ($noAnimo) {
+            $query->where('no_animo_baru', $noAnimo)
+                ->orWhere('no_animo', $noAnimo);
+        });
     }
 
 }

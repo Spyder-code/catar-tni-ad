@@ -46,6 +46,7 @@ class HasilValidasiTest extends TestCase
         (require database_path('migrations/2026_11_15_000002_make_calon_validation_number_nullable.php'))->up();
         (require database_path('migrations/2026_11_27_140000_add_validation_tracking_to_calon_and_pokok_tables.php'))->up();
         (require database_path('migrations/2026_11_27_160000_add_batas_waktu_batal_validasi_to_settings_table.php'))->up();
+        (require database_path('migrations/2026_12_08_000000_add_no_animo_baru_to_pokok_table.php'))->up();
 
         DB::table('settings')->insert(['id' => 1]);
     }
@@ -334,6 +335,7 @@ class HasilValidasiTest extends TestCase
         $this->createPokok([
             'id' => 50,
             'no_animo' => 'TA-050',
+            'no_animo_baru' => 'TA-050-BARU',
             'no_online' => '082.00050/TA',
             'nama' => 'RENDI ARIEL FIRDHAUS',
             'kodim' => 'KODIM 0815/MOJOKERTO',
@@ -374,8 +376,10 @@ class HasilValidasiTest extends TestCase
         $this->assertStringContainsString('<th>TGL_LHR</th>', $html);
         $this->assertStringContainsString('<th>HASIL ASPEK MIN VALIDASI</th>', $html);
         $this->assertStringContainsString('<th>HAL KHUSUS</th>', $html);
+        $this->assertStringContainsString('<th>NO ANIMO BARU</th>', $html);
 
         $this->assertStringContainsString('TGL. 05-10-2026', $html);
+        $this->assertStringContainsString('TA-050-BARU', $html);
         $this->assertStringContainsString('082.00050/TA', $html);
         $this->assertStringContainsString('082.00050', $html);
         $this->assertStringContainsString('KOREM 082/CPYJ', $html);
@@ -694,5 +698,80 @@ class HasilValidasiTest extends TestCase
         $editDirectRes->assertSee('Update');
         $editDirectRes->assertSee('Cetak');
         $editDirectRes->assertDontSee('<i class="fas fa-check-circle me-1"></i> Validasi', false);
+    }
+
+    public function test_hasil_validasi_and_calon_filters_and_export_follow_no_validasi(): void
+    {
+        Excel::fake();
+        $superadmin = $this->makeUser(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+
+        // CABA yang mendapat nomor validasi CATA (/TA)
+        $this->createPokok([
+            'id' => 201,
+            'no_animo' => 'BA/00201',
+            'no_online' => '082.00201/TA',
+            'nama' => 'Caba Nomor TA',
+            'jenis_pendaftaran' => 'CABA',
+            'validated_by' => $superadmin->id,
+            'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 201,
+            'nama' => 'Caba Nomor TA',
+            'no_online' => '082.00201/TA',
+            'validated_by' => $superadmin->id,
+            'validated_at' => now(),
+        ]);
+
+        // CATA yang mendapat nomor validasi CABA (/BA)
+        $this->createPokok([
+            'id' => 202,
+            'no_animo' => 'TA/00202',
+            'no_online' => '082.00202/BA',
+            'nama' => 'Cata Nomor BA',
+            'jenis_pendaftaran' => 'CATA',
+            'validated_by' => $superadmin->id,
+            'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 202,
+            'nama' => 'Cata Nomor BA',
+            'no_online' => '082.00202/BA',
+            'validated_by' => $superadmin->id,
+            'validated_at' => now(),
+        ]);
+
+        // Filter CATA pada Hasil Validasi & Calon mengikuti no_validasi (/TA)
+        $this->get(route('calon.hasilValidasi', ['jenis' => 'CATA']))
+            ->assertOk()
+            ->assertSee('Caba Nomor TA')
+            ->assertDontSee('Cata Nomor BA');
+
+        $this->get(route('calon', ['jenis' => 'CATA']))
+            ->assertOk()
+            ->assertSee('Caba Nomor TA')
+            ->assertDontSee('Cata Nomor BA');
+
+        // Filter CABA pada Hasil Validasi & Calon mengikuti no_validasi (/BA)
+        $this->get(route('calon.hasilValidasi', ['jenis' => 'CABA']))
+            ->assertOk()
+            ->assertSee('Cata Nomor BA')
+            ->assertDontSee('Caba Nomor TA');
+
+        $this->get(route('calon', ['jenis' => 'CABA']))
+            ->assertOk()
+            ->assertSee('Cata Nomor BA')
+            ->assertDontSee('Caba Nomor TA');
+
+        // Export filter CATA mengikuti no_validasi (/TA)
+        $this->post(route('calon.hasilValidasi.exportFilter', ['jenis' => 'CATA']));
+        Excel::matchByRegex();
+        Excel::assertDownloaded('/^hasil_validasi_filter_.*\.xlsx$/', function (\App\Exports\HasilValidasiExport $export) {
+            $data = $export->view()->getData()['data'];
+            $this->assertCount(1, $data);
+            $this->assertSame('Caba Nomor TA', $data->first()->nama);
+            return true;
+        });
     }
 }

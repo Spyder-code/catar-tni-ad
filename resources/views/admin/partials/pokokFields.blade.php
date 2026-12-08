@@ -29,6 +29,7 @@
         'babinsa' => 'Babinsa',
         'status' => 'Status',
         'tanggal_validasi' => 'Tanggal Validasi',
+        'no_animo_baru' => 'No Animo Baru',
     ];
 @endphp
 

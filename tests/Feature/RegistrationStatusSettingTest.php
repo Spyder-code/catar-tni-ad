@@ -214,7 +214,7 @@ class RegistrationStatusSettingTest extends TestCase
         $this->assertSame('082.00001/TA', Calon::find(2)->no_online);
     }
 
-    public function test_caba_ditutup_terkecuali_uses_ta_format_ignores_ba_number_and_keeps_jenis_pendaftaran_sumber(): void
+    public function test_caba_ditutup_terkecuali_uses_ta_format_ignores_ba_number_and_follows_validation_number_for_sumber_and_rekapitulasi(): void
     {
         Setting::findOrFail(1)->update(['status_pendaftaran' => Setting::STATUS_CABA_TUTUP_TERKECUALI]);
         $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814']);
@@ -232,19 +232,36 @@ class RegistrationStatusSettingTest extends TestCase
         $res->assertSessionHasNoErrors();
         $popup = session('validated_popup');
         $this->assertSame('082.00002/TA', $popup['no_validasi']);
-        $this->assertSame('BINTARA', $popup['sumber']);
+        $this->assertSame('TAMTAMA', $popup['sumber']);
 
         $this->assertSame('082.00002/TA', Calon::find(11)->no_online);
         $this->assertSame('082.00002/TA', Pokok::find(11)->no_online);
 
-        // Hasil Validasi follows jenis_pendaftaran (BINTARA) for Sumber badge & stats
+        // Hasil Validasi follows no_validasi (TAMTAMA / CATA) for Sumber badge, stats, and filter
         $hasil = $this->get(route('calon.hasilValidasi'));
         $hasil->assertOk();
         $stats = $hasil->viewData('statistics');
         $this->assertSame(2, $stats['total']);
-        $this->assertSame(1, $stats['bintara']);
-        $this->assertSame(1, $stats['tamtama']);
-        $hasil->assertSee('<span class="badge bg-warning text-dark">BINTARA</span>', false);
+        $this->assertSame(0, $stats['bintara']);
+        $this->assertSame(2, $stats['tamtama']);
+        $hasil->assertSee('<span class="badge bg-danger text-white">TAMTAMA</span>', false);
+        $hasil->assertDontSee('<span class="badge bg-warning text-dark">BINTARA</span>', false);
+
+        $hasilCata = $this->get(route('calon.hasilValidasi', ['jenis' => 'CATA']));
+        $hasilCata->assertOk();
+        $this->assertSame(2, $hasilCata->viewData('data')->total());
+
+        $hasilCaba = $this->get(route('calon.hasilValidasi', ['jenis' => 'CABA']));
+        $hasilCaba->assertOk();
+        $this->assertSame(0, $hasilCaba->viewData('data')->total());
+
+        // Rekapitulasi counts CABA with /TA validation number as CATA in both validasi and pokok totals
+        $rekap = $this->get(route('rekapitulasi'));
+        $rekap->assertOk();
+        $this->assertSame(['caba' => 0, 'cata' => 2, 'total' => 2], $rekap->viewData('validasiTotals'));
+        $this->assertSame(['caba' => 0, 'cata' => 2, 'total' => 2], $rekap->viewData('pokokTotals'));
+        $jombang = collect($rekap->viewData('rows'))->firstWhere('wilayah', 'Kodim 0814/Jombang');
+        $this->assertSame(['wilayah' => 'Kodim 0814/Jombang', 'caba' => 0, 'cata' => 2], $jombang);
     }
 
     public function test_cata_ditutup_total_blocks_only_cata_validation_while_caba_works(): void
@@ -274,7 +291,7 @@ class RegistrationStatusSettingTest extends TestCase
         $this->assertSame('082.00001/BA', Calon::find(1)->no_online);
     }
 
-    public function test_cata_ditutup_terkecuali_uses_ba_format_ignores_ta_number_and_keeps_jenis_pendaftaran_sumber(): void
+    public function test_cata_ditutup_terkecuali_uses_ba_format_ignores_ta_number_and_follows_validation_number_for_sumber_and_rekapitulasi(): void
     {
         Setting::findOrFail(1)->update(['status_pendaftaran' => Setting::STATUS_CATA_TUTUP_TERKECUALI]);
         $admin = User::factory()->create(['role' => 'admin', 'kodim' => 'KODIM 0814']);
@@ -292,19 +309,36 @@ class RegistrationStatusSettingTest extends TestCase
         $res->assertSessionHasNoErrors();
         $popup = session('validated_popup');
         $this->assertSame('082.00002/BA', $popup['no_validasi']);
-        $this->assertSame('TAMTAMA', $popup['sumber']);
+        $this->assertSame('BINTARA', $popup['sumber']);
 
         $this->assertSame('082.00002/BA', Calon::find(21)->no_online);
         $this->assertSame('082.00002/BA', Pokok::find(21)->no_online);
 
-        // Cancel & verify Hasil Validasi follows jenis_pendaftaran (TAMTAMA)
+        // Hasil Validasi follows no_validasi (BINTARA / CABA) for Sumber badge, stats, and filter
         $hasil = $this->get(route('calon.hasilValidasi'));
         $hasil->assertOk();
         $stats = $hasil->viewData('statistics');
         $this->assertSame(2, $stats['total']);
-        $this->assertSame(1, $stats['bintara']);
-        $this->assertSame(1, $stats['tamtama']);
-        $hasil->assertSee('<span class="badge bg-danger text-white">TAMTAMA</span>', false);
+        $this->assertSame(2, $stats['bintara']);
+        $this->assertSame(0, $stats['tamtama']);
+        $hasil->assertSee('<span class="badge bg-warning text-dark">BINTARA</span>', false);
+        $hasil->assertDontSee('<span class="badge bg-danger text-white">TAMTAMA</span>', false);
+
+        $hasilCaba = $this->get(route('calon.hasilValidasi', ['jenis' => 'CABA']));
+        $hasilCaba->assertOk();
+        $this->assertSame(2, $hasilCaba->viewData('data')->total());
+
+        $hasilCata = $this->get(route('calon.hasilValidasi', ['jenis' => 'CATA']));
+        $hasilCata->assertOk();
+        $this->assertSame(0, $hasilCata->viewData('data')->total());
+
+        // Rekapitulasi counts CATA with /BA validation number as CABA in both validasi and pokok totals
+        $rekap = $this->get(route('rekapitulasi'));
+        $rekap->assertOk();
+        $this->assertSame(['caba' => 2, 'cata' => 0, 'total' => 2], $rekap->viewData('validasiTotals'));
+        $this->assertSame(['caba' => 2, 'cata' => 0, 'total' => 2], $rekap->viewData('pokokTotals'));
+        $jombang = collect($rekap->viewData('rows'))->firstWhere('wilayah', 'Kodim 0814/Jombang');
+        $this->assertSame(['wilayah' => 'Kodim 0814/Jombang', 'caba' => 2, 'cata' => 0], $jombang);
 
         // Cancelling CATA that received /BA frees 082.00002/BA for reuse
         $this->post(route('calon.verify.cancel', 21), ['persetujuan' => '1'])->assertSessionHas('success');

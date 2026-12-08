@@ -74,10 +74,10 @@ class HomeController extends Controller
 
         if (in_array($sort, $allowedSortColumns, true)) {
             if ($sort === 'no_animo') {
-                $query->orderBy(
-                    Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1),
-                    $direction
-                );
+                $animoSelect = Schema::hasColumn('pokok', 'no_animo_baru')
+                    ? Pokok::selectRaw("COALESCE(NULLIF(no_animo_baru, ''), no_animo)")->whereColumn('pokok.id', 'calon.id')->limit(1)
+                    : Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1);
+                $query->orderBy($animoSelect, $direction);
                 $query->orderByDesc('calon.id');
             } else {
                 $query->orderBy('calon.' . $sort, $direction);
@@ -176,16 +176,13 @@ class HomeController extends Controller
                     ->orWhere('calon.ktp', 'like', '%' . $search . '%')
                     ->orWhereHas('pokok', function ($pokok) use ($search) {
                         $pokok->where('no_animo', 'like', '%' . $search . '%');
+                        if (Schema::hasColumn('pokok', 'no_animo_baru')) {
+                            $pokok->orWhere('no_animo_baru', 'like', '%' . $search . '%');
+                        }
                     });
             });
         }
-        $jenis = $request->input('jenis');
-        if (in_array($jenis, ['CABA', 'CATA'], true)) {
-            $prefix = $jenis === 'CABA' ? 'BA' : 'TA';
-            $query->whereHas('pokok', function ($pokok) use ($prefix) {
-                $pokok->where('no_animo', 'like', $prefix . '%');
-            });
-        }
+        $this->applyCalonJenisFilter($query, $request->input('jenis'));
         $validasi = $request->input('validasi');
         if ($validasi === 'sudah') {
             $query->where(function ($q) {
@@ -243,16 +240,21 @@ class HomeController extends Controller
         $statsQuery = (clone $baseQuery);
         $applyDateFilter($statsQuery);
 
+        $hasNewAnimoColumn = Schema::hasColumn('pokok', 'no_animo_baru');
+        $animoExpr = $hasNewAnimoColumn
+            ? "COALESCE(NULLIF(stat_pokok.no_animo_baru, ''), stat_pokok.no_animo)"
+            : 'stat_pokok.no_animo';
+
         $statsRow = (clone $statsQuery)
             ->leftJoin('pokok as stat_pokok', 'stat_pokok.id', '=', 'calon.id')
             ->selectRaw("
                 COUNT(*) as total,
                 SUM(CASE
+                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/BA' THEN 0
                     WHEN UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%CATA%' OR UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%TAMTAMA%' THEN 1
                     WHEN UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%CABA%' OR UPPER(COALESCE(stat_pokok.jenis_pendaftaran, '')) LIKE '%BINTARA%' THEN 0
-                    WHEN UPPER(COALESCE(stat_pokok.no_animo, '')) LIKE 'TA%' THEN 1
-                    WHEN UPPER(COALESCE(stat_pokok.no_animo, '')) LIKE 'BA%' THEN 0
-                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                    WHEN UPPER(COALESCE({$animoExpr}, '')) LIKE 'TA%' THEN 1
                     ELSE 0
                 END) as tamtama
             ")
@@ -276,6 +278,9 @@ class HomeController extends Controller
                     ->orWhere('calon.ktp', 'like', '%' . $search . '%')
                     ->orWhereHas('pokok', function ($pokok) use ($search) {
                         $pokok->where('no_animo', 'like', '%' . $search . '%');
+                        if (Schema::hasColumn('pokok', 'no_animo_baru')) {
+                            $pokok->orWhere('no_animo_baru', 'like', '%' . $search . '%');
+                        }
                     })
                     ->orWhereHas('validator', function ($validator) use ($search) {
                         $validator->where('name', 'like', '%' . $search . '%');
@@ -283,33 +288,7 @@ class HomeController extends Controller
             });
         }
 
-        if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
-            $wantTA = $request->query('jenis') === 'CATA';
-            $query->whereRaw("
-                CASE
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
-                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CATA%'
-                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%TAMTAMA%'
-                        )
-                    ) THEN 1
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
-                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CABA%'
-                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%BINTARA%'
-                        )
-                    ) THEN 0
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'TA%'
-                    ) THEN 1
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'BA%'
-                    ) THEN 0
-                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
-                    ELSE 0
-                END = ?
-            ", [$wantTA ? 1 : 0]);
-        }
+        $this->applyCalonJenisFilter($query, $request->query('jenis'));
 
         if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
             $query->whereHas('pokok', function ($pokok) use ($request) {
@@ -334,10 +313,10 @@ class HomeController extends Controller
 
         if (in_array($sort, $allowedSortColumns, true)) {
             if ($sort === 'no_animo') {
-                $query->orderBy(
-                    Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1),
-                    $direction
-                );
+                $animoSelect = Schema::hasColumn('pokok', 'no_animo_baru')
+                    ? Pokok::selectRaw("COALESCE(NULLIF(no_animo_baru, ''), no_animo)")->whereColumn('pokok.id', 'calon.id')->limit(1)
+                    : Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1);
+                $query->orderBy($animoSelect, $direction);
                 $query->orderByDesc('calon.id');
             } elseif ($sort === 'validated_by') {
                 $query->orderBy(
@@ -475,37 +454,14 @@ class HomeController extends Controller
                     ->orWhere('calon.ktp', 'like', '%' . $search . '%')
                     ->orWhereHas('pokok', function ($pokok) use ($search) {
                         $pokok->where('no_animo', 'like', '%' . $search . '%');
+                        if (Schema::hasColumn('pokok', 'no_animo_baru')) {
+                            $pokok->orWhere('no_animo_baru', 'like', '%' . $search . '%');
+                        }
                     });
             });
         }
 
-        if (in_array($request->query('jenis'), ['CABA', 'CATA'], true)) {
-            $wantTA = $request->query('jenis') === 'CATA';
-            $query->whereRaw("
-                CASE
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
-                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CATA%'
-                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%TAMTAMA%'
-                        )
-                    ) THEN 1
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
-                            UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CABA%'
-                            OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%BINTARA%'
-                        )
-                    ) THEN 0
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'TA%'
-                    ) THEN 1
-                    WHEN EXISTS (
-                        SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_animo, '')) LIKE 'BA%'
-                    ) THEN 0
-                    WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
-                    ELSE 0
-                END = ?
-            ", [$wantTA ? 1 : 0]);
-        }
+        $this->applyCalonJenisFilter($query, $request->query('jenis'));
 
         if ($request->filled('kodim') && $request->user()->isSuperadmin()) {
             $query->whereHas('pokok', function ($pokok) use ($request) {
@@ -536,6 +492,49 @@ class HomeController extends Controller
 
         $name = 'hasil_validasi_filter_' . date('Ymd_His') . '.xlsx';
         return Excel::download(new HasilValidasiExport($calon), $name);
+    }
+
+    private function applyCalonJenisFilter($query, ?string $jenis): void
+    {
+        if (!in_array($jenis, ['CABA', 'CATA'], true)) {
+            return;
+        }
+
+        $wantTA = $jenis === 'CATA';
+        $animoExpr = Schema::hasColumn('pokok', 'no_animo_baru')
+            ? "COALESCE(NULLIF(p.no_animo_baru, ''), p.no_animo)"
+            : 'p.no_animo';
+        $query->whereRaw("
+            CASE
+                WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/TA' THEN 1
+                WHEN UPPER(COALESCE(calon.no_online, '')) LIKE '%/BA' THEN 0
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_online, '')) LIKE '%/TA'
+                ) THEN 1
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE(p.no_online, '')) LIKE '%/BA'
+                ) THEN 0
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE({$animoExpr}, '')) LIKE 'TA%'
+                ) THEN 1
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND UPPER(COALESCE({$animoExpr}, '')) LIKE 'BA%'
+                ) THEN 0
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                        UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CATA%'
+                        OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%TAMTAMA%'
+                    )
+                ) THEN 1
+                WHEN EXISTS (
+                    SELECT 1 FROM pokok p WHERE p.id = calon.id AND (
+                        UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%CABA%'
+                        OR UPPER(COALESCE(p.jenis_pendaftaran, '')) LIKE '%BINTARA%'
+                    )
+                ) THEN 0
+                ELSE NULL
+            END = ?
+        ", [$wantTA ? 1 : 0]);
     }
 
     private function hasilValidasiQuery(Request $request)
@@ -708,6 +707,10 @@ class HomeController extends Controller
 
         $data = $request->all();
         $data['no_online'] = $request->input('no_online');
+        if (array_key_exists('no_animo_baru', $data)) {
+            $trimmedNewAnimo = trim((string) $data['no_animo_baru']);
+            $data['no_animo_baru'] = $trimmedNewAnimo === '' ? null : $trimmedNewAnimo;
+        }
         if (array_key_exists('tgl_lahir', $data)) {
             $data['tgl_lahir'] = BirthDate::formatOrNull($data['tgl_lahir']);
         }

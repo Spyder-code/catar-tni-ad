@@ -242,4 +242,65 @@ class RekapitulasiTest extends TestCase
             str_contains($exportResponse->headers->get('content-disposition', ''), 'rekapitulasi_validasi')
         );
     }
+
+    public function test_rekapitulasi_follows_no_validasi_when_caba_converted_to_cata_and_cata_to_caba(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin']);
+
+        // 1. Pendaftar CABA divalidasi menjadi nomor CATA (/TA) -> dihitung sebagai CATA
+        Pokok::create([
+            'id' => 201,
+            'no_animo' => 'BA-201',
+            'jenis_pendaftaran' => 'CABA PK PRIA',
+            'no_online' => '082.00201/TA',
+            'nama' => 'CABA Jadi CATA',
+        ]);
+        Calon::create([
+            'id' => 201,
+            'no_online' => '082.00201/TA',
+            'nama' => 'CABA Jadi CATA',
+            'kab' => 'Kab. Jombang',
+        ]);
+
+        // 2. Pendaftar CATA divalidasi menjadi nomor CABA (/BA) -> dihitung sebagai CABA
+        Pokok::create([
+            'id' => 202,
+            'no_animo' => 'TA-202',
+            'jenis_pendaftaran' => 'CATA PK PRIA',
+            'no_online' => '082.00202/BA',
+            'nama' => 'CATA Jadi CABA',
+        ]);
+        Calon::create([
+            'id' => 202,
+            'no_online' => '082.00202/BA',
+            'nama' => 'CATA Jadi CABA',
+            'kab' => 'Kota Surabaya',
+        ]);
+
+        // 3. Belum divalidasi: tetap mengikuti no_animo / jenis_pendaftaran di pokokTotals
+        Pokok::create([
+            'id' => 203,
+            'no_animo' => 'BA-203',
+            'jenis_pendaftaran' => 'CABA PK PRIA',
+            'no_online' => null,
+            'nama' => 'Belum Validasi CABA',
+        ]);
+        Pokok::create([
+            'id' => 204,
+            'no_animo' => 'TA-204',
+            'jenis_pendaftaran' => 'CATA PK PRIA',
+            'no_online' => null,
+            'nama' => 'Belum Validasi CATA',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('rekapitulasi'));
+        $response->assertOk();
+
+        $byWilayah = collect($response->viewData('rows'))->keyBy('wilayah');
+        $this->assertSame(['wilayah' => 'Kodim 0814/Jombang', 'caba' => 0, 'cata' => 1], $byWilayah['Kodim 0814/Jombang']);
+        $this->assertSame(['wilayah' => 'Kodim 0830/Surabaya', 'caba' => 1, 'cata' => 0], $byWilayah['Kodim 0830/Surabaya']);
+
+        $this->assertSame(['caba' => 1, 'cata' => 1, 'total' => 2], $response->viewData('validasiTotals'));
+        $this->assertSame(['caba' => 2, 'cata' => 2, 'total' => 4], $response->viewData('pokokTotals'));
+    }
 }

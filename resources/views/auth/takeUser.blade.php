@@ -109,7 +109,7 @@
                                     <td class="text-white fw-bolder" style="font-size: 1.15rem;">{{ $loop->iteration }}</td>
                                     <td>
                                         <span class="badge bg-dark border border-warning px-3 py-2 font-monospace" style="letter-spacing: 0.5px; font-size: 1.05rem; color: #fde047;">
-                                            {{ $item->no_animo }}
+                                            {{ $item->effectiveNoAnimo() }}
                                         </span>
                                     </td>
                                     <td>
@@ -148,7 +148,7 @@
                             </div>
                             <div class="mb-3">
                                 <span class="badge bg-dark border border-warning px-3 py-2 font-monospace text-warning" style="font-size: 1.05rem;">
-                                    <i class="fas fa-id-card me-2"></i> {{ $item->no_animo }}
+                                    <i class="fas fa-id-card me-2"></i> {{ $item->effectiveNoAnimo() }}
                                 </span>
                             </div>
                             <button type="button" class="btn btn-portal-primary w-100 py-3"
@@ -178,7 +178,7 @@
         aria-labelledby="exampleModal-{{ $item->id }}Label" aria-hidden="true">
         <form action="{{ route('login.calon') }}" method="POST" class="modal-dialog modal-dialog-centered text-start">
             @csrf
-            <input type="hidden" name="no_animo" value="{{ $item->no_animo }}">
+            <input type="hidden" name="no_animo" value="{{ $item->effectiveNoAnimo() }}">
             <div class="modal-content modal-content-portal">
                 <div class="modal-header">
                     <div class="d-flex align-items-center gap-2">

@@ -168,7 +168,8 @@ class CalonVerificationController extends Controller
         $msg = "Calon berhasil divalidasi dengan nomor validasi {$assignedNumber}.";
 
         $calon->refresh();
-        $sumber = $sourceType === 'TA' ? 'TAMTAMA' : 'BINTARA';
+        $isTamtama = str_ends_with(strtoupper((string) $assignedNumber), '/TA') || $type === 'TA';
+        $sumber = $isTamtama ? 'TAMTAMA' : 'BINTARA';
 
         return redirect()->back(fallback: route('calon.verify.show', $calon->id))->with([
             'success' => $msg,

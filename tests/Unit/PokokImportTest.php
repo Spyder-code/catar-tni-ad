@@ -18,6 +18,7 @@ class PokokImportTest extends TestCase
 
         require_once database_path('migrations/2020_06_10_171053_create_pokoks_table.php');
         (new \CreatePokoksTable)->up();
+        (require database_path('migrations/2026_12_08_000000_add_no_animo_baru_to_pokok_table.php'))->up();
     }
 
     public function test_import_maps_excel_columns_without_using_its_row_number_as_id(): void
@@ -203,5 +204,85 @@ class PokokImportTest extends TestCase
             1, null, null, 'CALON TANPA KUNCI NULL',
         ];
         $this->assertNull($import->model($rowNullKeys));
+    }
+
+    public function test_updates_no_animo_baru_by_no_online_and_uses_it_for_subsequent_imports_without_overwriting_old_no_animo(): void
+    {
+        $existing = Pokok::create([
+            'no_animo' => 'BA/00100/MOJOKERTO',
+            'no_online' => '082.00100/BA',
+            'nama' => 'Calon Ganti Animo',
+            'status' => 'Tervalidasi / Sedang Seleksi',
+            'tanggal_validasi' => '01-12-2026 08:00',
+        ]);
+
+        // Import pertama: no_animo_baru (kolom 30) terisi, sistem mencocokkan no_online
+        // dan mengisi no_animo_baru tanpa mengubah no_animo lama (histori).
+        $import1 = new PokokImport;
+        $rowWithNewAnimo = array_fill(0, 31, null);
+        $rowWithNewAnimo[0] = 1;
+        $rowWithNewAnimo[1] = 'TA/00999/MOJOKERTO';
+        $rowWithNewAnimo[2] = '082.00100/BA';
+        $rowWithNewAnimo[28] = 'Tervalidasi / Sedang Seleksi';
+        $rowWithNewAnimo[29] = '02-12-2026 09:00';
+        $rowWithNewAnimo[30] = 'TA/00999/MOJOKERTO';
+
+        $this->assertNull($import1->model($rowWithNewAnimo));
+        $this->assertSame(1, Pokok::count());
+        $this->assertSame(1, $import1->getUpdatedCount());
+        $this->assertSame(0, $import1->getCreatedCount());
+
+        $existing->refresh();
+        $this->assertSame('BA/00100/MOJOKERTO', $existing->no_animo);
+        $this->assertSame('TA/00999/MOJOKERTO', $existing->no_animo_baru);
+        $this->assertSame('082.00100/BA', $existing->no_online);
+        $this->assertSame('02-12-2026 09:00', $existing->tanggal_validasi);
+
+        // Import selanjutnya: kolom no_animo di Excel memakai no_animo_baru,
+        // kolom no_animo_baru kosong -> tetap update baris yang sama tanpa membuat data ganda.
+        $import2 = new PokokImport;
+        $rowSubsequent = array_fill(0, 31, null);
+        $rowSubsequent[0] = 1;
+        $rowSubsequent[1] = 'TA/00999/MOJOKERTO';
+        $rowSubsequent[2] = '082.00100/BA';
+        $rowSubsequent[28] = 'Tervalidasi / Selesai';
+        $rowSubsequent[29] = '03-12-2026 10:15';
+
+        $this->assertNull($import2->model($rowSubsequent));
+        $this->assertSame(1, Pokok::count());
+        $this->assertSame(1, $import2->getUpdatedCount());
+        $this->assertSame(0, $import2->getCreatedCount());
+
+        $existing->refresh();
+        $this->assertSame('BA/00100/MOJOKERTO', $existing->no_animo);
+        $this->assertSame('TA/00999/MOJOKERTO', $existing->no_animo_baru);
+        $this->assertSame('Tervalidasi / Selesai', $existing->status);
+        $this->assertSame('03-12-2026 10:15', $existing->tanggal_validasi);
+
+        // Bila file lama dengan no_animo lama & no_online sama diimport ulang, harus diskip (tidak double).
+        $import3 = new PokokImport;
+        $rowLegacy = array_fill(0, 31, null);
+        $rowLegacy[1] = 'BA/00100/MOJOKERTO';
+        $rowLegacy[2] = '082.00100/BA';
+        $this->assertNull($import3->model($rowLegacy));
+        $this->assertSame(1, Pokok::count());
+        $this->assertSame(1, $import3->getSkippedCount());
+    }
+
+    public function test_creates_new_pokok_with_no_animo_baru_when_no_online_not_found(): void
+    {
+        $import = new PokokImport;
+        $row = array_fill(0, 31, null);
+        $row[0] = 1;
+        $row[1] = 'BA/00200/MOJOKERTO';
+        $row[2] = '082.00200/BA';
+        $row[3] = 'CALON BARU';
+        $row[30] = 'TA/00200/MOJOKERTO';
+
+        $model = $import->model($row);
+        $this->assertInstanceOf(Pokok::class, $model);
+        $this->assertSame('BA/00200/MOJOKERTO', $model->no_animo);
+        $this->assertSame('TA/00200/MOJOKERTO', $model->no_animo_baru);
+        $this->assertSame(1, $import->getCreatedCount());
     }
 }

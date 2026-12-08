@@ -219,6 +219,9 @@
             <td>face</td>
             <td>tiktok</td>
             <td>twiter</td>
+            @if ($includeNewAnimo ?? true)
+                <td>no_animo_baru</td>
+            @endif
         </tr>
     </thead>
     <tbody>
@@ -454,6 +457,9 @@
                 <td>{{ $item->face ?? '-' }} </td>
                 <td>{{ $item->tiktok ?? '-' }} </td>
                 <td>{{ $item->twiter ?? '-' }} </td>
+                @if ($includeNewAnimo ?? true)
+                    <td>{{ $item->pokok?->no_animo_baru ?? '-' }}</td>
+                @endif
             </tr>
         @endforeach
     </tbody>

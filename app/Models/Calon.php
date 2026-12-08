@@ -104,19 +104,19 @@ class Calon extends Model
     public function getNoAnimoAttribute(): ?string
     {
         if ($this->relationLoaded('pokok') && $this->pokok) {
-            return $this->pokok->no_animo;
+            return $this->pokok->effectiveNoAnimo();
         }
         if ($this->pokok) {
-            return $this->pokok->no_animo;
+            return $this->pokok->effectiveNoAnimo();
         }
         if (!empty($this->no_online)) {
-            $animo = Pokok::where('no_online', $this->no_online)->value('no_animo');
+            $animo = Pokok::where('no_online', $this->no_online)->first()?->effectiveNoAnimo();
             if ($animo) {
                 return $animo;
             }
         }
         if (!empty($this->ktp)) {
-            $animo = Pokok::where('nik', $this->ktp)->value('no_animo');
+            $animo = Pokok::where('nik', $this->ktp)->first()?->effectiveNoAnimo();
             if ($animo) {
                 return $animo;
             }
