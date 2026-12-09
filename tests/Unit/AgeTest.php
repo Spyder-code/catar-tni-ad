@@ -10,7 +10,7 @@ use Tests\TestCase;
 class AgeTest extends TestCase
 {
     #[DataProvider('ageCases')]
-    public function test_between_matches_calendar_difference(string $birth, string $reference, int $years, int $months, int $days): void
+    public function test_between_uses_31_day_borrow_convention(string $birth, string $reference, int $years, int $months, int $days): void
     {
         $this->assertSame(
             ['years' => $years, 'months' => $months, 'days' => $days],
@@ -21,19 +21,19 @@ class AgeTest extends TestCase
     public static function ageCases(): array
     {
         return [
-            'akhir bulan ke bulan 28 hari' => ['2005-01-31', '2026-03-30', 21, 1, 27],
-            'akhir bulan ke awal bulan' => ['2005-01-31', '2026-03-01', 21, 0, 29],
+            'kasus user 29-05-2003 s.d. 06-03-2026' => ['2003-05-29', '2026-03-06', 22, 9, 8],
+            'format d-m-Y' => ['29-05-2003', '06-03-2026', 22, 9, 8],
+            'format d/m/Y' => ['29/05/2003', '06/03/2026', 22, 9, 8],
+            'akhir bulan ke bulan 28 hari' => ['2005-01-31', '2026-03-30', 21, 1, 30],
+            'akhir bulan ke awal bulan' => ['2005-01-31', '2026-03-01', 21, 1, 1],
             '31 desember' => ['2004-12-31', '2026-09-01', 21, 8, 1],
             '31 agustus' => ['2005-08-31', '2026-09-01', 21, 0, 1],
             '31 maret ke 30 april' => ['2005-03-31', '2026-04-30', 21, 0, 30],
-            '31 maret ke 1 mei' => ['2005-03-31', '2026-05-01', 21, 1, 0],
+            '31 maret ke 1 mei' => ['2005-03-31', '2026-05-01', 21, 1, 1],
             '30 juni ke 1 agustus' => ['2005-06-30', '2026-08-01', 21, 1, 2],
             '29 februari ke 28 februari' => ['2004-02-29', '2026-02-28', 21, 11, 30],
             '29 februari ke 1 september' => ['2004-02-29', '2026-09-01', 22, 6, 3],
             '30 januari ke 28 februari' => ['2005-01-30', '2026-02-28', 21, 0, 29],
-            'data live 7528' => ['2003-05-29', '2026-03-06', 22, 9, 5],
-            'format d-m-Y' => ['29-05-2003', '06-03-2026', 22, 9, 5],
-            'format d/m/Y' => ['29/05/2003', '06/03/2026', 22, 9, 5],
         ];
     }
 

@@ -9,6 +9,9 @@ class Age
     /**
      * Hitung selisih tahun/bulan/hari antara tanggal lahir dan tanggal acuan (DIK).
      *
+     * Konvensi yang dipakai aplikasi (sama dengan formula umur lama): bila
+     * tanggal acuan lebih kecil dari tanggal lahir, hari meminjam 31 hari.
+     *
      * @return array{years:int,months:int,days:int}|null
      */
     public static function between(mixed $birthDate, mixed $referenceDate): ?array
@@ -20,12 +23,29 @@ class Age
             return null;
         }
 
-        $diff = $birth->diff($reference);
+        $years = $reference->year - $birth->year;
+        $months = $reference->month - $birth->month;
+        $days = $reference->day - $birth->day;
+
+        if ($months < 0) {
+            $years--;
+            $months += 12;
+        }
+
+        if ($days < 0) {
+            $months--;
+            $days += 31;
+
+            if ($months < 0) {
+                $months = 11;
+                $years--;
+            }
+        }
 
         return [
-            'years' => (int) $diff->y,
-            'months' => (int) $diff->m,
-            'days' => (int) $diff->d,
+            'years' => $years,
+            'months' => $months,
+            'days' => $days,
         ];
     }
 

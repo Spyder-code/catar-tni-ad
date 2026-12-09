@@ -1,9 +1,8 @@
 /**
  * Perhitungan umur calon pada tanggal DIK (TMT pendidikan).
  *
- * Selisih hari meminjam jumlah hari pada bulan yang sebenarnya (28/29/30/31),
- * bukan selalu 31 hari, sehingga hasilnya sama dengan PHP DateTime::diff /
- * tepat untuk tanggal lahir akhir bulan.
+ * Konvensi yang dipakai aplikasi (sama dengan formula umur lama): bila tanggal
+ * acuan lebih kecil dari tanggal lahir, hari meminjam 31 hari.
  */
 
 function parseDateValue(value) {
@@ -40,40 +39,32 @@ function parseDateValue(value) {
         : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
-function daysInMonth(year, month) {
-    // month 1-12; new Date(y, month, 0) = hari terakhir bulan ke-(month)
-    var normalizedYear = year + Math.floor((month - 1) / 12);
-    var normalizedMonth = ((month - 1) % 12 + 12) % 12 + 1;
-
-    return new Date(normalizedYear, normalizedMonth, 0).getDate();
-}
-
 function calculateAge(lahir, dik) {
     var dob = parseDateValue(lahir);
     var reference = parseDateValue(dik);
 
-    if (!dob || !reference) {
+    if (!dob || !reference || reference.getTime() < dob.getTime()) {
         return null;
     }
 
-    var monthsTotal = (reference.getFullYear() - dob.getFullYear()) * 12
-        + (reference.getMonth() - dob.getMonth());
+    var years = reference.getFullYear() - dob.getFullYear();
+    var months = reference.getMonth() - dob.getMonth();
     var days = reference.getDate() - dob.getDate();
-    var month = reference.getMonth() + 1;
-    var year = reference.getFullYear();
 
-    while (days < 0) {
-        monthsTotal--;
-        month--;
-        if (month <= 0) {
-            month += 12;
-            year--;
-        }
-        days += daysInMonth(year, month);
+    if (months < 0) {
+        years--;
+        months += 12;
     }
 
-    var years = Math.floor(monthsTotal / 12);
-    var months = monthsTotal - (years * 12);
+    if (days < 0) {
+        months--;
+        days += 31;
+
+        if (months < 0) {
+            months = 11;
+            years--;
+        }
+    }
 
     return { years: years, months: months, days: days };
 }
