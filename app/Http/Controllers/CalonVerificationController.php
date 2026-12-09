@@ -7,6 +7,7 @@ use App\Models\Calon;
 use App\Models\Pokok;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Age;
 use App\Support\BirthDate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -309,6 +310,19 @@ class CalonVerificationController extends Controller
             $personal['tgl_lahir'] = $birthDate->format('d-m-Y');
             $personal += ['l_hri' => $birthDate->format('d'), 'l_bln' => $birthDate->format('m'), 'l_thn' => $birthDate->format('Y')];
         }
+
+        // Umur selalu dihitung ulang di server berdasarkan tanggal lahir dan DIK pada setting.
+        $setting = Setting::find(1);
+        $personal['dik'] = $setting?->dik;
+        $age = Age::between($birthDate, $setting?->dik);
+        if ($age) {
+            $personal['u_thn'] = (string) $age['years'];
+            $personal['u_bln'] = (string) $age['months'];
+            $personal['u_hri'] = (string) $age['days'];
+            $personal['umr'] = Age::label($age);
+            $personal['ket_umr'] = Age::requirementLabel($birthDate, $setting);
+        }
+
         $calon->update($personal);
 
         foreach (['pendidikan' => 'pendidikan', 'wali' => 'wali', 'nilai' => 't2020', 'nilai2019' => 't2019'] as $input => $relation) {

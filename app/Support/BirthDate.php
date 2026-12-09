@@ -79,6 +79,16 @@ class BirthDate
     }
 
     /**
+     * Format a birth date into d/m/Y (dd/mm/yyyy), returning null if empty.
+     */
+    public static function formatDmySlash(mixed $value): ?string
+    {
+        $parsed = self::parse($value);
+
+        return $parsed ? $parsed->format('d/m/Y') : null;
+    }
+
+    /**
      * Format a birth date into Y-m-d for SQL date columns.
      */
     public static function formatYmd(mixed $value): ?string

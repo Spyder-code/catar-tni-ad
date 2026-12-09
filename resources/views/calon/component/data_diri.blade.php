@@ -76,9 +76,10 @@
             placeholder="17-08-2005">
     </div>
     <div class="col-sm">
-        <label>DIK</label>
-        <input type="date" id="dik" name="calon[dik]" readonly class="form-control"
-            value="{{ $dik }}" placeholder="2024-01-15">
+        <label>DIK <small>(DD/MM/YYYY)</small></label>
+        <input type="text" class="form-control" value="{{ \App\Support\BirthDate::formatDmySlash($dik) ?? '-' }}"
+            placeholder="dd/mm/yyyy" readonly>
+        <input type="hidden" id="dik" name="calon[dik]" value="{{ \App\Support\BirthDate::formatYmd($dik) }}">
     </div>
 </div>
 @if ($setting->lihat_umur == 1)

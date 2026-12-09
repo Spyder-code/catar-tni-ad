@@ -1,85 +1,96 @@
-function ageCalculator(lahir,dik) {
-    //collect input from HTML form and convert into date format
-    var dob = new Date(lahir);
+/**
+ * Perhitungan umur calon pada tanggal DIK (TMT pendidikan).
+ *
+ * Selisih hari meminjam jumlah hari pada bulan yang sebenarnya (28/29/30/31),
+ * bukan selalu 31 hari, sehingga hasilnya sama dengan PHP DateTime::diff /
+ * tepat untuk tanggal lahir akhir bulan.
+ */
 
-    //extract the year, month, and date from user date input
-    var dobYear = dob.getYear();
-    var dobMonth = dob.getMonth();
-    var dobDate = dob.getDate();
-
-    //get the current date from the system
-    var now = new Date(dik);
-    //extract the year, month, and date from current date
-    var currentYear = now.getYear();
-    var currentMonth = now.getMonth();
-    var currentDate = now.getDate();
-
-    //declare a variable to collect the age in year, month, and days
-    var age = {};
-    var ageString = "";
-
-    //get years
-    yearAge = currentYear - dobYear;
-
-    //get months
-    if (currentMonth >= dobMonth)
-      //get months when current month is greater
-        var monthAge = currentMonth - dobMonth;
-    else {
-        yearAge--;
-        var monthAge = 12 + currentMonth - dobMonth;
+function parseDateValue(value) {
+    if (value instanceof Date) {
+        return isNaN(value.getTime())
+            ? null
+            : new Date(value.getFullYear(), value.getMonth(), value.getDate());
     }
 
-    //get days
-    if (currentDate >= dobDate)
-      //get days when the current date is greater
-        var dateAge = currentDate - dobDate;
-    else {
-        monthAge--;
-        var dateAge = 31 + currentDate - dobDate;
-        if (monthAge < 0) {
-            monthAge = 11;
-            yearAge--;
-        }
+    if (value === null || value === undefined) {
+        return null;
     }
-    //group the age in a single variable
-    age = {
-    years: yearAge,
-    months: monthAge,
-    days: dateAge
-    };
 
+    var text = String(value).trim();
+    if (text === '' || text === '-') {
+        return null;
+    }
 
-    if ( (age.years > 0) && (age.months > 0) && (age.days > 0) )
-        ageString = age.years + " Tahun, " + age.months + " Bulan, dan " + age.days + " hari.";
-    else if ( (age.years == 0) && (age.months == 0) && (age.days > 0) )
-        ageString = "Only " + age.days + " hari!";
-    //when current month dan date is same as birth date dan month
-    else if ( (age.years > 0) && (age.months == 0) && (age.days == 0) )
-        ageString = age.years +  " Tahun.";
-    else if ( (age.years > 0) && (age.months > 0) && (age.days == 0) )
-        ageString = age.years + " Tahun dan " + age.months + " Bulan.";
-    else if ( (age.years == 0) && (age.months > 0) && (age.days > 0) )
-        ageString = age.months + " Bulan dan " + age.days + " hari.";
-    else if ( (age.years > 0) && (age.months == 0) && (age.days > 0) )
-        ageString = age.years + " Tahun, dan" + age.days + " hari.";
-    else if ( (age.years == 0) && (age.months > 0) && (age.days == 0) )
-        ageString = age.months + " Bulan.";
-    //when current date is same as dob(date of birth)
-    else ageString = "Welcome to Earth! <br> It's first day on Earth!";
-    //display the calculated age
+    // Y-m-d
+    var match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (match) {
+        return new Date(+match[1], +match[2] - 1, +match[3]);
+    }
 
-    return [ageString,age];
+    // d-m-Y atau d/m/Y
+    match = text.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (match) {
+        return new Date(+match[3], +match[2] - 1, +match[1]);
+    }
+
+    var parsed = new Date(text);
+    return isNaN(parsed.getTime())
+        ? null
+        : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
-function ageValidation(data) {
-    var year = data.years;
-    var month = data.months;
-    var day = data.days;
+function daysInMonth(year, month) {
+    // month 1-12; new Date(y, month, 0) = hari terakhir bulan ke-(month)
+    var normalizedYear = year + Math.floor((month - 1) / 12);
+    var normalizedMonth = ((month - 1) % 12 + 12) % 12 + 1;
 
-    if ((year<=17 && month<=9) && (year>22 || year==22 && month>0)) {
-        return 'Umur tidak memenuhi persyaratan';
-    }else{
-        return 'Umur memenuhi persyaratan';
+    return new Date(normalizedYear, normalizedMonth, 0).getDate();
+}
+
+function calculateAge(lahir, dik) {
+    var dob = parseDateValue(lahir);
+    var reference = parseDateValue(dik);
+
+    if (!dob || !reference) {
+        return null;
     }
+
+    var monthsTotal = (reference.getFullYear() - dob.getFullYear()) * 12
+        + (reference.getMonth() - dob.getMonth());
+    var days = reference.getDate() - dob.getDate();
+    var month = reference.getMonth() + 1;
+    var year = reference.getFullYear();
+
+    while (days < 0) {
+        monthsTotal--;
+        month--;
+        if (month <= 0) {
+            month += 12;
+            year--;
+        }
+        days += daysInMonth(year, month);
+    }
+
+    var years = Math.floor(monthsTotal / 12);
+    var months = monthsTotal - (years * 12);
+
+    return { years: years, months: months, days: days };
+}
+
+function ageLabel(age) {
+    return age.years + ' Tahun, ' + age.months + ' Bulan, ' + age.days + ' Hari';
+}
+
+/**
+ * @returns {[string|null, {years:number, months:number, days:number}|null]}
+ */
+function ageCalculator(lahir, dik) {
+    var age = calculateAge(lahir, dik);
+
+    if (!age) {
+        return [null, null];
+    }
+
+    return [ageLabel(age), age];
 }

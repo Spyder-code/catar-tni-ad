@@ -103,6 +103,17 @@ class LandingPageController extends Controller
             }
         }
 
+        // DIK tampil dd/mm/yyyy di form, disimpan sebagai Y-m-d.
+        if ($request->filled('dik')) {
+            $dik = BirthDate::formatYmd($request->input('dik'));
+            if ($dik === null) {
+                return back()->with('error', 'Format DIK tidak valid. Gunakan format dd/mm/yyyy.')->withInput();
+            }
+            $data['dik'] = $dik;
+        } else {
+            $data['dik'] = null;
+        }
+
         if ($request->filled('batas_waktu_batal_validasi')) {
             $data['batas_waktu_batal_validasi'] = date('Y-m-d H:i:s', strtotime($request->batas_waktu_batal_validasi));
         } else {

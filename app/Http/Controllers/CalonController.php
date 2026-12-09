@@ -10,6 +10,7 @@ use App\Models\T2020;
 use App\Models\T2019;
 use App\Models\User;
 use App\Models\Wali;
+use App\Support\Age;
 use App\Support\BirthDate;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -57,6 +58,7 @@ class CalonController extends Controller
         $day = $birthDate ? $birthDate->format('d') : null;
         $month = $birthDate ? $birthDate->format('m') : null;
         $year = $birthDate ? $birthDate->format('Y') : null;
+        $setting = Setting::find(1);
         $c = array_merge($request->calon, [
             'kab' => $request->resolvedKab(),
             'tgl_lahir' => $birthDate ? $birthDate->format('d-m-Y') : ($request->calon['tgl_lahir'] ?? null),
@@ -64,6 +66,18 @@ class CalonController extends Controller
             'l_bln' => $month,
             'l_thn' => $year,
         ]);
+
+        // Umur selalu dihitung ulang di server berdasarkan tanggal lahir dan DIK pada setting.
+        $c['dik'] = $setting?->dik;
+        $age = Age::between($birthDate, $setting?->dik);
+        if ($age) {
+            $c['u_thn'] = (string) $age['years'];
+            $c['u_bln'] = (string) $age['months'];
+            $c['u_hri'] = (string) $age['days'];
+            $c['umr'] = Age::label($age);
+            $c['ket_umr'] = Age::requirementLabel($birthDate, $setting);
+        }
+
         unset($c['kab_lainya']);
         $c['id'] = Auth::guard('calon')->user()->id;
         $existingNoOnline = $check?->no_online ?: Auth::guard('calon')->user()->no_online;
@@ -95,7 +109,6 @@ class CalonController extends Controller
         }
 
         $thnLulus = (int)$pen->l_sma;
-        $setting = Setting::first();
         $tahunNilaiLama = $setting && is_array($setting->tahun_nilai_lama)
             ? array_map('intval', $setting->tahun_nilai_lama)
             : [2017, 2018, 2019];

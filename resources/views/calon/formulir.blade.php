@@ -273,6 +273,9 @@
                 }
                 var dik = {!! json_encode($setting->dik) !!};
                 var result = ageCalculator(lhr, dik);
+                if (!result[1]) {
+                    return;
+                }
                 $('#umr').val(result[0]);
                 var date = result[1];
                 var termuda = {!! json_encode($setting->termuda) !!};

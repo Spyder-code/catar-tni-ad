@@ -134,6 +134,9 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         $formRes->assertSee('No Animo');
         $formRes->assertSee('value="BA/00001/MOJOKERTO"', false);
         $formRes->assertSee('placeholder="-" disabled', false);
+        $formRes->assertSee('(DD/MM/YYYY)', false);
+        $formRes->assertSee('value="01/09/2026"', false);
+        $formRes->assertSee('name="calon[dik]" value="2026-09-01"', false);
 
         $payload = $this->validPayload($pokok->id);
         $payload['calon']['nama'] = 'NAMA DIUBAH CALON';
@@ -144,6 +147,11 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         $payload['calon']['suku'] = 'MADURA';
         $payload['calon']['tb'] = '175';
         $payload['calon']['bb'] = '72';
+        // Nilai umur dari client harus diabaikan dan dihitung ulang di server.
+        $payload['calon']['umr'] = '99 Tahun, 99 Bulan, 99 Hari';
+        $payload['calon']['u_thn'] = '99';
+        $payload['calon']['u_bln'] = '99';
+        $payload['calon']['u_hri'] = '99';
 
         $this->post(route('calon.form.store'), $payload)
             ->assertSessionHasNoErrors()
@@ -156,6 +164,14 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         $this->assertSame('2006', $calon->l_thn);
         $this->assertSame('175', $calon->tb);
         $this->assertSame('72', $calon->bb);
+
+        // 2006-09-20 s.d. DIK 2026-09-01 = 19 tahun 11 bulan 12 hari.
+        $this->assertSame('19', $calon->u_thn);
+        $this->assertSame('11', $calon->u_bln);
+        $this->assertSame('12', $calon->u_hri);
+        $this->assertSame('19 Tahun, 11 Bulan, 12 Hari', $calon->umr);
+        $this->assertSame('Umur memenuhi persyaratan', $calon->ket_umr);
+        $this->assertSame('2026-09-01', $calon->dik);
 
         // Pokok must remain untouched
         $pokok->refresh();

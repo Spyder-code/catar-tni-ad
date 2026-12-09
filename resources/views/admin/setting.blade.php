@@ -138,8 +138,15 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td>DIK</td>
-                                    <td><input type="date" name="dik" value="{{ $landingPage->dik }}" class="form-control"></td>
+                                    <td>
+                                        DIK
+                                        <br><small class="text-muted">Tanggal mulai pendidikan (TMT DIK). Format: <b>dd/mm/yyyy</b></small>
+                                    </td>
+                                    <td>
+                                        <input type="text" id="dik" name="dik"
+                                            value="{{ \App\Support\BirthDate::formatYmd($landingPage->dik) }}"
+                                            class="form-control dik-setting" placeholder="dd/mm/yyyy" autocomplete="off">
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td>
@@ -217,6 +224,13 @@
             dateFormat: 'Y-m-d',
             altInput: true,
             altFormat: 'd-m-Y',
+            allowInput: true,
+        });
+
+        flatpickr('.dik-setting', {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd/m/Y',
             allowInput: true,
         });
 
