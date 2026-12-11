@@ -5,29 +5,76 @@
 @section('style')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.5.0/flatpickr.min.css">
 <style>
-    .calon-table {
-        margin-bottom: 0;
-        color: #e2e8f0;
+    /* Daftar calon (>= 768px): flex list yang wrap, bukan tabel overflow.
+       Saat ruang tidak cukup, blok aksi turun ke baris berikutnya. */
+    .calon-list {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        overflow: hidden;
     }
-    .calon-table th {
-        background: rgba(20, 50, 32, 0.7);
-        color: var(--tni-gold-light);
-        font-weight: 700;
-        font-size: 0.8rem;
-        letter-spacing: 0.8px;
-        text-transform: uppercase;
-        border-bottom: 2px solid rgba(197, 155, 39, 0.35);
-        padding: 0.85rem 1rem;
-    }
-    .calon-table td {
-        padding: 0.95rem 1rem;
-        vertical-align: middle;
+    .calon-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding: 1rem;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: transparent;
-        color: #f1f5f9;
+        transition: background 0.2s ease;
     }
-    .calon-table tbody tr:hover td {
+    .calon-row:last-child {
+        border-bottom: 0;
+    }
+    .calon-row:hover {
         background: rgba(255, 255, 255, 0.04);
+    }
+    .calon-row-info {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+    .calon-row-index {
+        flex: 0 0 auto;
+        width: 2.25rem;
+        height: 2.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(197, 155, 39, 0.18);
+        border: 1px solid rgba(197, 155, 39, 0.4);
+        color: var(--tni-gold-light);
+        font-weight: 800;
+    }
+    .calon-row-body {
+        min-width: 0;
+    }
+    .calon-row-name {
+        font-size: 1.1rem;
+        font-weight: 800;
+        line-height: 1.25;
+        color: #ffffff;
+        overflow-wrap: anywhere;
+    }
+    .calon-row-sub {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #fef08a;
+    }
+    .calon-animo {
+        padding: 0.4rem 0.75rem;
+        font-size: 1rem;
+        letter-spacing: 0.5px;
+        color: #fde047;
+    }
+    .calon-row-action {
+        flex: 1 1 190px;
+        display: flex;
+        justify-content: flex-end;
+    }
+    .calon-row-action .btn {
+        white-space: nowrap;
     }
     .calon-mobile-card {
         background: rgba(20, 50, 32, 0.5);
@@ -92,43 +139,35 @@
                     </div>
                 @endif
 
-                <!-- Desktop Table View (>= 768px) -->
-                <div class="d-none d-md-block table-responsive rounded-3 overflow-hidden border border-secondary border-opacity-50 mb-3">
-                    <table class="table calon-table">
-                        <thead>
-                            <tr>
-                                <th scope="col" style="width: 50px;">#</th>
-                                <th scope="col">No Animo</th>
-                                <th scope="col">Nama Calon</th>
-                                <th scope="col" class="text-end">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($data as $item)
-                                <tr>
-                                    <td class="text-white fw-bolder" style="font-size: 1.15rem;">{{ $loop->iteration }}</td>
-                                    <td>
-                                        <span class="badge bg-dark border border-warning px-3 py-2 font-monospace" style="letter-spacing: 0.5px; font-size: 1.05rem; color: #fde047;">
-                                            {{ $item->effectiveNoAnimo() }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="fw-bolder text-white" style="font-size: 1.15rem;">{{ $item->nama }}</div>
-                                        <div class="text-white fw-bold" style="font-size: 0.95rem; color: #fef08a !important;">Calon Prajurit TNI AD</div>
-                                    </td>
-                                    <td class="text-end">
-                                        <button type="button" class="btn btn-portal-primary py-2 px-4"
-                                            style="font-size: 1.05rem; font-weight: 900;"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#exampleModal-{{ $item->id }}">
-                                            <span>Verifikasi & Masuk</span>
-                                            <i class="fas fa-arrow-right ms-2"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <!-- Desktop / Tablet List View (>= 768px) — wrap, tanpa scroll horizontal -->
+                <div class="d-none d-md-block mb-3">
+                    <div class="calon-list">
+                        @foreach ($data as $item)
+                            <div class="calon-row">
+                                <div class="calon-row-info">
+                                    <span class="calon-row-index">{{ $loop->iteration }}</span>
+                                    <div class="calon-row-body">
+                                        <div class="calon-row-name">{{ $item->nama }}</div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                            <span class="badge bg-dark border border-warning font-monospace calon-animo">
+                                                {{ $item->effectiveNoAnimo() }}
+                                            </span>
+                                            <span class="calon-row-sub">Calon Prajurit TNI AD</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="calon-row-action">
+                                    <button type="button" class="btn btn-portal-primary py-2 px-4"
+                                        style="font-size: 1.05rem; font-weight: 900;"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#exampleModal-{{ $item->id }}">
+                                        <span>Verifikasi &amp; Masuk</span>
+                                        <i class="fas fa-arrow-right ms-2"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
 
                 <!-- Mobile Card View (< 768px) -->

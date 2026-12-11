@@ -193,20 +193,20 @@
                     </select>
                 </div>
                 <div class="col-6 col-md-3">
-                    <label for="validasi-admin" class="pokok-filter-label">Nama Admin Validasi</label>
+                    <label for="validasi-admin" class="pokok-filter-label">Username Admin Validasi</label>
                     <select id="validasi-admin" name="admin_id" class="form-control form-control-sm">
                         <option value="">Semua Admin</option>
                         @foreach ($adminValidators as $adminUser)
                             <option value="{{ $adminUser->id }}" @selected(request('admin_id') == $adminUser->id || request('admin') == $adminUser->id)>
-                                {{ $adminUser->name }}@if ($adminUser->kodim) ({{ $adminUser->kodim }})@endif
+                                {{ $adminUser->username }}@if ($adminUser->kodim) ({{ $adminUser->kodim }})@endif
                             </option>
                         @endforeach
                     </select>
                 </div>
                 @else
                 <div class="col-6 col-md-3">
-                    <label for="validasi-admin" class="pokok-filter-label">Nama Admin Validasi</label>
-                    <input id="validasi-admin" type="text" class="form-control form-control-sm bg-light" value="{{ Auth::user()->name }}" readonly>
+                    <label for="validasi-admin" class="pokok-filter-label">Username Admin Validasi</label>
+                    <input id="validasi-admin" type="text" class="form-control form-control-sm bg-light" value="{{ Auth::user()->username }}" readonly>
                 </div>
                 @endif
                 <div class="col-12 col-md-auto d-flex gap-2 ms-auto">
@@ -217,7 +217,7 @@
         </div>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-            <p class="mb-0 text-muted">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} calon tervalidasi.@if (!Auth::user()->isSuperadmin()) Validator: <strong>{{ Auth::user()->name }}</strong>.@endif</p>
+            <p class="mb-0 text-muted">Menampilkan {{ $data->firstItem() ?? 0 }}–{{ $data->lastItem() ?? 0 }} dari {{ $data->total() }} calon tervalidasi.@if (!Auth::user()->isSuperadmin()) Validator: <strong>{{ Auth::user()->username }}</strong>.@endif</p>
             <div class="d-flex align-items-center gap-2">
                 <label for="calon-per-page" class="mb-0 text-muted" style="font-size: .82rem; font-weight: 600; white-space: nowrap;">Tampilkan:</label>
                 <select id="calon-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px;" onchange="window.location.href=this.value">
@@ -256,8 +256,8 @@
                                 </a>
                             </th>
                             <th>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_by', 'direction' => ($sort === 'validated_by' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Nama Admin Validasi">
-                                    <span>Nama Admin Validasi</span>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_by', 'direction' => ($sort === 'validated_by' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Username Admin Validasi">
+                                    <span>Username Admin Validasi</span>
                                     <span class="sort-icon text-muted">@if ($sort === 'validated_by'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
                                 </a>
                             </th>
@@ -325,7 +325,7 @@
                             $tglValidasi = $item->validated_at
                                 ? date('d-m-Y H:i', strtotime($item->validated_at))
                                 : ($item->pokok?->tanggal_validasi ?: '-');
-                            $petugasName = $item->validator?->name ?? ($item->pokok?->validator?->name ?? '-');
+                            $petugasUsername = $item->validator?->username ?? ($item->pokok?->validator?->username ?? '-');
                             $usiaDisplay = $item->umr ?: ($item->u_thn ? $item->u_thn . ' Thn ' . $item->u_bln . ' Bln ' . $item->u_hri . ' Hri' : '-');
                         @endphp
                         <tr>
@@ -333,7 +333,7 @@
                             <td class="calon-check">
                                 <input type="checkbox" name="calon[]" value="{{ $item->id }}" style="height: 18px; width: 18px" class="form-check calon-item">
                             </td>
-                            <td class="pokok-no-animo" title="{{ $item->no_animo }}">{{ $item->no_animo ?? '-' }}</td>
+                            <td class="pokok-no-animo" title="{{ $item->pokok?->no_animo }}">{{ $item->pokok?->no_animo ?? '-' }}</td>
                             <td class="pokok-no-animo">
                                 <span class="fw-bold text-primary">{{ $item->no_online ?: '-' }}</span>
                             </td>
@@ -341,7 +341,7 @@
                                 <span class="{{ $sumberBadge }}">{{ $sumberLabel }}</span>
                             </td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>
-                            <td><span class="fw-bold text-dark">{{ $petugasName }}</span></td>
+                            <td><span class="fw-bold text-dark">{{ $petugasUsername }}</span></td>
                             <td>{{ $tglValidasi }}</td>
                             <td><code>{{ $item->no_kk ?: '-' }}</code></td>
                             <td><code>{{ $item->ktp ?: '-' }}</code></td>

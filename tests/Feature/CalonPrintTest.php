@@ -42,6 +42,7 @@ class CalonPrintTest extends TestCase
         (new \CreateT2020STable)->up();
         (new \CreateT2019STable)->up();
         (new \CreateSettingsTable)->up();
+        (require database_path('migrations/2026_11_27_140000_add_validation_tracking_to_calon_and_pokok_tables.php'))->up();
         (require database_path('migrations/2026_11_15_000002_make_calon_validation_number_nullable.php'))->up();
         DB::table('settings')->insert(['id' => 1]);
 
@@ -191,6 +192,7 @@ class CalonPrintTest extends TestCase
         $admin = User::factory()->create([
             'role' => 'admin',
             'kodim' => 'KODIM 0814/JOMBANG',
+            'penanggung_jawab_kodim' => 'KODIM 0814/JOMBANG',
             'name' => 'Budi Santoso',
             'pangkat' => 'Kapten',
             'nrp' => '21980123450987',
@@ -234,7 +236,7 @@ class CalonPrintTest extends TestCase
         $response->assertSee('81.99');
         $response->assertSee('Pekerjaan');
         $response->assertSee('Alamat (Kode Pos)');
-        $response->assertSee('Ds Mojorejo Kec Jetis Kab/kota Mojokerto');
+        $response->assertSee('Ds Mojorejo Kec Jetis Kab/Kota Mojokerto');
         $response->assertSee('Orang Tua/Wali *)');
         $response->assertSee('Karjono');
         $response->assertSee('Dsn.pantesrejo Ds.mojorejo Rt.01 Rw.04 Kec.jetis Kab.mojokerto');
@@ -260,13 +262,143 @@ class CalonPrintTest extends TestCase
         $this->get(route('calon.print', 2))->assertOk();
     }
 
+    public function test_signature_follows_validating_admin_kodim(): void
+    {
+        User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0814/JOMBANG',
+            'penanggung_jawab_kodim' => 'KODIM 0814/JOMBANG',
+            'name' => 'Penanggung Jawab Jombang',
+            'pangkat' => 'Serka',
+            'nrp' => '21140000000001',
+        ]);
+
+        $mojokertoAdmin = User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0815/MOJOKERTO',
+            'penanggung_jawab_kodim' => 'KODIM 0815/MOJOKERTO',
+            'name' => 'Penanggung Jawab Mojokerto',
+            'pangkat' => 'Serda',
+            'nrp' => '21150000000002',
+        ]);
+
+        // Calon 1 terdaftar di Kodim Jombang, tetapi divalidasi admin Kodim Mojokerto.
+        Calon::find(1)->update(['validated_by' => $mojokertoAdmin->id, 'validated_at' => now()]);
+        Pokok::find(1)->update(['validated_by' => $mojokertoAdmin->id, 'validated_at' => now()]);
+
+        $this->actingAs($mojokertoAdmin);
+        $response = $this->get(route('calon.print', 1));
+
+        $response->assertOk();
+        $response->assertSee('Penanggung Jawab Mojokerto');
+        $response->assertSee('Serda NRP 21150000000002');
+        $response->assertDontSee('Penanggung Jawab Jombang');
+    }
+
+    public function test_place_follows_validating_admin_kodim_city(): void
+    {
+        $lamonganAdmin = User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0812/LAMONGAN',
+            'penanggung_jawab_kodim' => 'KODIM 0812/LAMONGAN',
+            'name' => 'Penanggung Jawab Lamongan',
+            'pangkat' => 'Serma',
+            'nrp' => '21120000000004',
+        ]);
+
+        // Kodim calon Jombang, tetapi divalidasi admin Lamongan.
+        Calon::find(1)->update([
+            'kab' => 'Kab/kota Mojokerto',
+            'validated_by' => $lamonganAdmin->id,
+            'validated_at' => now(),
+        ]);
+        Pokok::find(1)->update(['validated_by' => $lamonganAdmin->id, 'validated_at' => now()]);
+
+        $this->actingAs($lamonganAdmin);
+        $this->get(route('calon.print', 1))->assertOk()
+            ->assertSee('Lamongan, ')
+            ->assertDontSee('Kab/kota Mojokerto, ');
+    }
+
+    public function test_signature_shows_dash_when_kodim_has_no_pj(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'kodim' => 'KODIM 0815/MOJOKERTO',
+            'penanggung_jawab_kodim' => null,
+            'name' => 'Admin Mojokerto',
+            'pangkat' => 'Serda',
+            'nrp' => '21150000000003',
+        ]);
+
+        Calon::find(1)->update(['validated_by' => $admin->id, 'validated_at' => now()]);
+        Pokok::find(1)->update(['validated_by' => $admin->id, 'validated_at' => now()]);
+
+        $this->actingAs($admin);
+        $this->get(route('calon.print', 1))->assertOk()
+            ->assertSee('<div class="sig-name">-</div>', false)
+            ->assertDontSee('Serda NRP 21150000000003');
+    }
+
+    public function test_data_fields_are_title_cased_except_dik_umum(): void
+    {
+        Pokok::find(1)->update([
+            'tem_lahir' => 'MOJOKERTO',
+            'suku' => 'JAWA',
+            'agama' => 'ISLAM',
+            'jur' => 'TEKNIK ELEKTRO INDUSTRI',
+            'jenis_sekolah' => 'SMK',
+            'ortu1' => 'KARJONO',
+            'alamat_o' => 'DSN.PANTESREJO DS.MOJOREJO RT.01 RW.04 KEC.JETIS KAB.MOJOKERTO',
+        ]);
+        Calon::find(1)->update([
+            'nama' => 'RENDI ARIEL FIRDHAUS',
+            'tem_lahir' => 'MOJOKERTO',
+            'suku' => 'JAWA',
+            'agama' => 'ISLAM',
+            'alamat' => 'DS MOJOREJO KEC JETIS KAB/KOTA MOJOKERTO',
+        ]);
+        Pendidikan::where('calon_id', 1)->update([
+            'sma' => 'SMK NEGERI 1 MOJOKERTO',
+            'jur' => 'TEKNIK ELEKTRO INDUSTRI',
+        ]);
+        Wali::where('calon_id', 1)->update([
+            'ayah' => 'KARJONO',
+            'o_alamat' => 'DSN.PANTESREJO DS.MOJOREJO RT.01 RW.04 KEC.JETIS KAB.MOJOKERTO',
+        ]);
+
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $this->actingAs($superadmin);
+
+        $response = $this->get(route('calon.print', 1));
+        $response->assertOk();
+
+        // Nomor 1-12 tampil Capitalize Each Word.
+        $response->assertSee('Rendi Ariel Firdhaus');
+        $response->assertDontSee('RENDI ARIEL FIRDHAUS');
+        $response->assertSee('Mojokerto, ');
+        $response->assertSee('Jawa');
+        $response->assertSee('Islam');
+        $response->assertSee('TEKNIK ELEKTRO INDUSTRI');
+        $response->assertSee('Karjono');
+        $response->assertSee('Ds Mojorejo Kec Jetis Kab/Kota Mojokerto');
+        $response->assertSee('Dsn.pantesrejo Ds.mojorejo Rt.01 Rw.04 Kec.jetis Kab.mojokerto');
+
+        // Dik Umum & Jurusan dikecualikan, tetap mengikuti data asli (SMK/SMA & kode jurusan).
+        $response->assertSee('SMK');
+        $response->assertDontSee('Smk');
+        $response->assertDontSee('Teknik Elektro Industri');
+    }
+
     public function test_superadmin_can_print_any_calon(): void
     {
         $superadmin = User::factory()->create(['role' => 'superadmin']);
         $this->actingAs($superadmin);
 
         $this->get(route('calon.print', 1))->assertOk()->assertSee('Rendi Ariel Firdhaus');
-        $this->get(route('calon.print', 2))->assertOk()->assertSee('Calon Bojonegoro');
+        // Kodim calon 2 belum punya admin/PJ -> TTD harus jelas menampilkan "-".
+        $this->get(route('calon.print', 2))->assertOk()->assertSee('Calon Bojonegoro')
+            ->assertSee('<div class="sig-name">-</div>', false);
     }
 
     public function test_admin_can_update_calon_after_validation_and_keep_no_online(): void

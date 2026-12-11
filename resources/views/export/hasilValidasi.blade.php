@@ -72,6 +72,7 @@
             <th>TWITTER</th>
             <th>HAL KHUSUS</th>
             <th>NO ANIMO BARU</th>
+            <th>ASPEK_TL</th>
         </tr>
     </thead>
     <tbody>
@@ -132,7 +133,7 @@
                 <td style="mso-number-format:'\@';">{{ $noDaftar1 }}</td>
                 <td style="mso-number-format:'\@';">{{ $noDaftar2 }}</td>
                 <td>KOREM 082/CPYJ</td>
-                <td>{{ strtoupper($item->pokok?->jalur_pendaftaran ?: 'REGULER') }}</td>
+                <td>REGULER</td>
                 <td>PRIA</td>
                 <td>{{ strtoupper($item->nama ?: ($item->pokok?->nama ?: '-')) }}</td>
                 <td>{{ strtoupper($item->tem_lahir ?: ($item->pokok?->tem_lahir ?: '-')) }}</td>
@@ -140,7 +141,7 @@
                 <td>{{ $item->tb ?: ($item->pokok?->tb ?: '-') }}</td>
                 <td>{{ $item->bb ?: ($item->pokok?->bb ?: '-') }}</td>
                 <td>MS</td>
-                <td>{{ ($item->aspek_tl && $item->aspek_tl !== '-') ? $item->aspek_tl : '' }}</td>
+                <td></td>
                 <td>{{ strtoupper($item->agama ?: ($item->pokok?->agama ?: '-')) }}</td>
                 <td>{{ strtoupper($item->suku ?: ($item->pokok?->suku ?: '-')) }}</td>
                 <td>{{ $dikum }}</td>
@@ -198,6 +199,7 @@
                 <td>{{ $item->twiter ?: '-' }}</td>
                 <td>-</td>
                 <td style="mso-number-format:'\@';">{{ $item->pokok?->no_animo_baru ?: '-' }}</td>
+                <td>{{ ($item->aspek_tl && $item->aspek_tl !== '-') ? $item->aspek_tl : '' }}</td>
             </tr>
         @endforeach
     </tbody>

@@ -22,6 +22,7 @@ use App\Support\BirthDate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
@@ -74,9 +75,7 @@ class HomeController extends Controller
 
         if (in_array($sort, $allowedSortColumns, true)) {
             if ($sort === 'no_animo') {
-                $animoSelect = Schema::hasColumn('pokok', 'no_animo_baru')
-                    ? Pokok::selectRaw("COALESCE(NULLIF(no_animo_baru, ''), no_animo)")->whereColumn('pokok.id', 'calon.id')->limit(1)
-                    : Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1);
+                $animoSelect = Pokok::select('no_animo')->whereColumn('pokok.id', 'calon.id')->limit(1);
                 $query->orderBy($animoSelect, $direction);
                 $query->orderByDesc('calon.id');
             } else {
@@ -118,12 +117,45 @@ class HomeController extends Controller
         $nilai = $calon->t2020 ?? T2020::where('calon_id', $calon->id)->first();
         $setting = Setting::find(1);
 
-        $kodim = $pokok?->kodim;
-        $petugas = User::where('penanggung_jawab_kodim', $kodim)->first()
-            ?? User::where('kodim', $kodim)->whereNotNull('nrp')->first()
-            ?? User::whereNotNull('nrp')->first();
+        // Penanda tangan & tempat mengikuti kodim admin yang memvalidasi calon ini.
+        // Admin yang tampil hanya yang ditetapkan sebagai penanggung jawab (PJ)
+        // untuk kodim tersebut; jika belum ada PJ, TTD menampilkan "-".
+        $kodimTtd = $this->resolveKodimPenandatangan($calon, $pokok);
+        $petugas = $kodimTtd ? User::where('penanggung_jawab_kodim', $kodimTtd)->first() : null;
+        $kotaTtd = $this->kotaDariKodim($kodimTtd);
 
-        return view('calon.pdf', compact('pendidikan', 'setting', 'wali', 'nilai', 'calon', 'pokok', 'petugas'));
+        return view('calon.pdf', compact('pendidikan', 'setting', 'wali', 'nilai', 'calon', 'pokok', 'petugas', 'kotaTtd'));
+    }
+
+    /**
+     * Kodim acuan TTD: kodim admin yang memvalidasi, fallback kodim calon.
+     */
+    private function resolveKodimPenandatangan(Calon $calon, ?Pokok $pokok): ?string
+    {
+        $validatorId = $calon->validated_by ?: $pokok?->validated_by;
+        $validator = $validatorId ? User::find($validatorId) : null;
+
+        $kodim = trim((string) ($validator?->kodim ?: $pokok?->kodim));
+
+        return $kodim !== '' ? $kodim : null;
+    }
+
+    /**
+     * Ambil nama kota dari string kodim, mis. "KODIM 0812/LAMONGAN" -> "Lamongan".
+     */
+    private function kotaDariKodim(?string $kodim): ?string
+    {
+        $kodim = trim((string) $kodim);
+        if ($kodim === '') {
+            return null;
+        }
+
+        $kota = str_contains($kodim, '/')
+            ? substr($kodim, strrpos($kodim, '/') + 1)
+            : preg_replace('/^KODIM\s*\d*\s*/i', '', $kodim);
+        $kota = trim((string) $kota);
+
+        return $kota !== '' ? ucwords(strtolower($kota)) : null;
     }
 
     public function calonDestroy(Request $request)
@@ -320,7 +352,7 @@ class HomeController extends Controller
                 $query->orderByDesc('calon.id');
             } elseif ($sort === 'validated_by') {
                 $query->orderBy(
-                    User::select('name')->whereColumn('users.id', 'calon.validated_by')->limit(1),
+                    User::select('username')->whereColumn('users.id', 'calon.validated_by')->limit(1),
                     $direction
                 );
                 $query->orderByDesc('calon.id');
@@ -348,7 +380,7 @@ class HomeController extends Controller
                   ->orWhereIn('id', function ($sub) {
                       $sub->select('validated_by')->from('calon')->whereNotNull('validated_by');
                   });
-            })->orderBy('name')->get()
+            })->orderBy('username')->get()
             : collect([$request->user()]);
 
         $setting = Setting::find(1);
@@ -724,21 +756,117 @@ class HomeController extends Controller
             'file' => 'required|mimes:csv,xls,xlsx'
         ]);
 
-        if ($request->file('file')) {
-            $import = new PokokImport;
-            Excel::import($import, $request->file);
-
-            return back()->with(
-                'success',
-                sprintf(
-                    'Import berhasil (%d data baru, %d data diperbarui)',
-                    $import->getCreatedCount(),
-                    $import->getUpdatedCount()
-                )
-            );
-        } else {
+        if (! $request->file('file')) {
             return back()->with('danger', 'Import gagal');
         }
+
+        $import = new PokokImport;
+
+        try {
+            Excel::import($import, $request->file('file'));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('danger', sprintf(
+                'Import gagal setelah %d baris diproses (%d baru, %d diperbarui). Penyebab: %s',
+                $import->getReadCount(),
+                $import->getCreatedCount(),
+                $import->getUpdatedCount(),
+                $e->getMessage()
+            ));
+        }
+
+        $skipped = $import->getSkippedCount();
+
+        $summary = [
+            'rows' => $import->getReadCount(),
+            'created' => $import->getCreatedCount(),
+            'updated' => $import->getUpdatedCount(),
+            'skipped' => $skipped,
+            'blank' => $import->getBlankCount(),
+            'reasons' => collect($import->getSkipReasonCounts())
+                ->map(fn ($count, $reason) => [
+                    'reason' => $reason,
+                    'label' => PokokImport::SKIP_LABELS[$reason] ?? $reason,
+                    'count' => $count,
+                ])
+                ->sortByDesc('count')
+                ->values()
+                ->all(),
+        ];
+
+        if ($skipped > 0) {
+            $summary['report'] = $this->writePokokImportReport($import->getSkippedRows());
+        }
+
+        Log::info('Import data pokok selesai', $summary + ['userId' => Auth::id()]);
+
+        $message = sprintf(
+            'Import selesai — %d baris dibaca: %d baru, %d diperbarui, %d dilewati',
+            $summary['rows'],
+            $summary['created'],
+            $summary['updated'],
+            $summary['skipped']
+        );
+
+        return back()->with('success', $message)->with('import_summary', $summary);
+    }
+
+    /**
+     * Simpan daftar baris yang dilewati ke file CSV agar bisa diperiksa/diperbaiki.
+     *
+     * @param  list<array{row: int|null, no_animo: string|null, no_online: string|null, nama: string|null, alasan: string}>  $rows
+     */
+    protected function writePokokImportReport(array $rows): ?string
+    {
+        if ($rows === []) {
+            return null;
+        }
+
+        $file = 'import-pokok-' . now()->format('Ymd-His') . '.csv';
+        $path = 'import-reports/' . $file;
+
+        $stream = fopen('php://temp', 'r+');
+        fputcsv($stream, ['BARIS EXCEL', 'NO ANIMO', 'NO VALIDASI', 'NAMA', 'ALASAN']);
+        foreach ($rows as $row) {
+            fputcsv($stream, [
+                $row['row'] ?? '',
+                $row['no_animo'] ?? '',
+                $row['no_online'] ?? '',
+                $row['nama'] ?? '',
+                $row['alasan'] ?? '',
+            ]);
+        }
+        rewind($stream);
+        $csv = stream_get_contents($stream);
+        fclose($stream);
+
+        try {
+            Storage::disk('local')->put($path, $csv);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return $file;
+    }
+
+    /**
+     * Unduh laporan baris yang dilewati pada import data pokok terakhir.
+     */
+    public function downloadPokokImportReport(string $file)
+    {
+        if (! preg_match('/^import-pokok-\d{8}-\d{6}\.csv$/', $file)) {
+            abort(404);
+        }
+
+        $disk = Storage::disk('local');
+        $path = 'import-reports/' . $file;
+
+        abort_unless($disk->exists($path), 404);
+
+        return response()->download($disk->path($path), $file, ['Content-Type' => 'text/csv']);
     }
 
     public function pokokDestroy()

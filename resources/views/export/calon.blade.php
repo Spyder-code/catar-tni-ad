@@ -2,7 +2,7 @@
     <thead>
         <tr>
             <td>id_calon</td>
-            <td>no_online</td>
+            <td>no_animo</td>
             <td>KTP</td>
             <td>nama</td>
             <td>agama</td>
@@ -228,7 +228,7 @@
         @foreach ($data as $item)
             <tr>
                 <td>{{ $item->id ?? '-' }}</td>
-                <td>{{ $item->no_online ?? '-' }}</td>
+                <td>{{ $item->pokok?->no_animo ?? '-' }}</td>
                 <td>{{ $item->ktp ?? '-' }}</td>
                 <td>{{ $item->nama ?? '-' }}</td>
                 <td>{{ $item->agama ?? '-' }}</td>

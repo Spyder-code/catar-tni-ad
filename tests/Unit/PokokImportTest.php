@@ -5,6 +5,9 @@ namespace Tests\Unit;
 use App\Imports\PokokImport;
 use App\Models\Pokok;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class PokokImportTest extends TestCase
@@ -216,8 +219,9 @@ class PokokImportTest extends TestCase
             'tanggal_validasi' => '01-12-2026 08:00',
         ]);
 
-        // Import pertama: no_animo_baru (kolom 30) terisi, sistem mencocokkan no_online
-        // dan mengisi no_animo_baru tanpa mengubah no_animo lama (histori).
+        // Import pertama: no_online cocok, no_animo Excel (TA/00999) berbeda dari
+        // no_animo lama di database (BA/00100) -> no_animo_baru diisi TA/00999 tanpa
+        // mengubah no_animo lama (histori). Kolom ke-30 (no_animo_baru) tidak dipakai lagi.
         $import1 = new PokokImport;
         $rowWithNewAnimo = array_fill(0, 31, null);
         $rowWithNewAnimo[0] = 1;
@@ -225,7 +229,7 @@ class PokokImportTest extends TestCase
         $rowWithNewAnimo[2] = '082.00100/BA';
         $rowWithNewAnimo[28] = 'Tervalidasi / Sedang Seleksi';
         $rowWithNewAnimo[29] = '02-12-2026 09:00';
-        $rowWithNewAnimo[30] = 'TA/00999/MOJOKERTO';
+        $rowWithNewAnimo[30] = 'DIABAIKAN/XXX';
 
         $this->assertNull($import1->model($rowWithNewAnimo));
         $this->assertSame(1, Pokok::count());
@@ -259,17 +263,23 @@ class PokokImportTest extends TestCase
         $this->assertSame('Tervalidasi / Selesai', $existing->status);
         $this->assertSame('03-12-2026 10:15', $existing->tanggal_validasi);
 
-        // Bila file lama dengan no_animo lama & no_online sama diimport ulang, harus diskip (tidak double).
+        // Bila file lama dengan no_animo lama & no_online sama diimport ulang,
+        // baris yang sama di-update (tidak membuat data ganda).
         $import3 = new PokokImport;
         $rowLegacy = array_fill(0, 31, null);
         $rowLegacy[1] = 'BA/00100/MOJOKERTO';
         $rowLegacy[2] = '082.00100/BA';
         $this->assertNull($import3->model($rowLegacy));
         $this->assertSame(1, Pokok::count());
-        $this->assertSame(1, $import3->getSkippedCount());
+        $this->assertSame(1, $import3->getUpdatedCount());
+        $this->assertSame(0, $import3->getSkippedCount());
+
+        // no_animo_baru hasil perbandingan sebelumnya tidak berubah.
+        $existing->refresh();
+        $this->assertSame('TA/00999/MOJOKERTO', $existing->no_animo_baru);
     }
 
-    public function test_creates_new_pokok_with_no_animo_baru_when_no_online_not_found(): void
+    public function test_creates_new_pokok_ignoring_no_animo_baru_excel_column(): void
     {
         $import = new PokokImport;
         $row = array_fill(0, 31, null);
@@ -277,12 +287,189 @@ class PokokImportTest extends TestCase
         $row[1] = 'BA/00200/MOJOKERTO';
         $row[2] = '082.00200/BA';
         $row[3] = 'CALON BARU';
-        $row[30] = 'TA/00200/MOJOKERTO';
+        $row[30] = 'TA/00200/MOJOKERTO'; // kolom no_animo_baru tidak lagi dipakai
 
         $model = $import->model($row);
         $this->assertInstanceOf(Pokok::class, $model);
         $this->assertSame('BA/00200/MOJOKERTO', $model->no_animo);
-        $this->assertSame('TA/00200/MOJOKERTO', $model->no_animo_baru);
+        $this->assertNull($model->no_animo_baru);
         $this->assertSame(1, $import->getCreatedCount());
+    }
+
+    public function test_skip_report_records_reason_for_every_dropped_row(): void
+    {
+        $ownerOnline = Pokok::create([
+            'no_animo' => 'BA/00300/MOJOKERTO',
+            'no_online' => '082.00300/BA',
+            'nama' => 'PEMILIK NOMOR VALIDASI',
+        ]);
+        $ownerAnimo = Pokok::create([
+            'no_animo' => 'BA/00350/MOJOKERTO',
+            'no_online' => '082.00350/BA',
+            'nama' => 'PEMILIK NOMOR ANIMO',
+        ]);
+
+        $import = new PokokImport;
+
+        // Baris 1: nomor validasi baru -> tersimpan.
+        $rowCreated = array_fill(0, 31, null);
+        $rowCreated[1] = 'BA/00301/MOJOKERTO';
+        $rowCreated[2] = '082.00301/BA';
+        $rowCreated[3] = 'CALON BARU';
+
+        $this->assertInstanceOf(Pokok::class, $import->model($rowCreated));
+
+        // Duplikat no_animo di file yang sama.
+        $rowDuplicate = array_fill(0, 31, null);
+        $rowDuplicate[1] = 'BA/00301/MOJOKERTO';
+        $rowDuplicate[2] = '082.00302/BA';
+        $rowDuplicate[3] = 'CALON DUPLIKAT';
+
+        $this->assertNull($import->model($rowDuplicate));
+
+        // Nomor validasi sama dengan baris yang baru dibuat tetapi no_animo beda -> bentrok.
+        $rowDuplicateOnline = array_fill(0, 31, null);
+        $rowDuplicateOnline[1] = 'BA/00302/MOJOKERTO';
+        $rowDuplicateOnline[2] = '082.00301/BA';
+        $rowDuplicateOnline[3] = 'CALON DUPLIKAT ONLINE';
+
+        $this->assertNull($import->model($rowDuplicateOnline));
+
+        // No validasi milik record B, tetapi no_animo milik record A -> rebut no_animo, harus skip.
+        $rowConflict = array_fill(0, 31, null);
+        $rowConflict[1] = 'BA/00300/MOJOKERTO';
+        $rowConflict[2] = '082.00350/BA';
+        $rowConflict[3] = 'CALON BENTROK ANIMO';
+
+        $this->assertNull($import->model($rowConflict));
+
+        $reasons = $import->getSkipReasonCounts();
+        $this->assertSame(3, $import->getSkippedCount());
+        $this->assertSame(1, $reasons[PokokImport::SKIP_DUPLICATE_ONLINE]);
+        $this->assertSame(1, $reasons[PokokImport::SKIP_DUPLICATE_ANIMO]);
+        $this->assertSame(1, $reasons[PokokImport::SKIP_ANIMO_CONFLICT]);
+
+        $skipped = collect($import->getSkippedRows());
+        $this->assertCount(3, $skipped);
+
+        $conflict = $skipped->firstWhere('alasan', PokokImport::SKIP_LABELS[PokokImport::SKIP_ANIMO_CONFLICT]);
+        $this->assertSame('CALON BENTROK ANIMO', $conflict['nama']);
+        $this->assertSame('082.00350/BA', $conflict['no_online']);
+        $this->assertSame('BA/00300/MOJOKERTO', $conflict['no_animo']);
+
+        // Data pemilik tetap utuh (tidak tertimpa).
+        $this->assertSame('082.00300/BA', $ownerOnline->refresh()->no_online);
+        $this->assertSame('082.00350/BA', $ownerAnimo->refresh()->no_online);
+        $this->assertNull($ownerAnimo->refresh()->no_animo_baru);
+    }
+
+    public function test_fills_columns_that_are_still_empty_on_existing_row(): void
+    {
+        $existing = Pokok::create([
+            'no_animo' => 'BA/00400/MOJOKERTO',
+            'no_online' => null,
+            'nama' => 'NAMA LAMA',
+            'status' => 'Terdaftar Online',
+        ]);
+
+        $import = new PokokImport;
+
+        $row = array_fill(0, 31, null);
+        $row[1] = 'BA/00400/MOJOKERTO';
+        $row[2] = '082.00400/BA';
+        $row[3] = 'NAMA DARI EXCEL';
+        $row[4] = '3523000000000001';
+        $row[9] = 'DSN KARANGREJO KECAMATAN MERAKURAK';
+        $row[26] = 'KORAMIL 0811/02 PALANG';
+        $row[27] = 'SERKA TARKUN';
+        $row[28] = 'Tervalidasi / Sedang Seleksi';
+        $row[29] = '10-10-2026 14:32';
+
+        $this->assertNull($import->model($row));
+        $this->assertSame(1, $import->getUpdatedCount());
+        $this->assertSame(0, $import->getSkippedCount());
+
+        $existing->refresh();
+        // Data lama tidak ditimpa.
+        $this->assertSame('NAMA LAMA', $existing->nama);
+        // Kolom yang kosong terisi dari Excel.
+        $this->assertSame('3523000000000001', $existing->nik);
+        $this->assertSame('DSN KARANGREJO KECAMATAN MERAKURAK', $existing->alamat_c);
+        $this->assertSame('KORAMIL 0811/02 PALANG', $existing->koramil);
+        $this->assertSame('SERKA TARKUN', $existing->babinsa);
+        $this->assertSame('082.00400/BA', $existing->no_online);
+        $this->assertSame('Tervalidasi / Sedang Seleksi', $existing->status);
+        $this->assertSame('10-10-2026 14:32', $existing->tanggal_validasi);
+    }
+
+    public function test_updates_existing_row_when_excel_has_no_animo_but_no_online_matches(): void
+    {
+        $existing = Pokok::create([
+            'no_animo' => 'BA/00500/MOJOKERTO',
+            'no_online' => '082.00500/BA',
+            'nama' => 'CALON TANPA ANIMO DI EXCEL',
+            'status' => 'Terdaftar Online',
+            'tanggal_validasi' => null,
+            'koramil' => null,
+        ]);
+
+        $import = new PokokImport;
+
+        $row = array_fill(0, 31, null);
+        $row[1] = null; // NO ANIMO kosong
+        $row[2] = '082.00500/BA';
+        $row[26] = 'KORAMIL 0809/04 GAMPENGREJO';
+        $row[28] = 'Tervalidasi / Sedang Seleksi';
+        $row[29] = '10-10-2026 14:32';
+
+        $this->assertNull($import->model($row));
+        $this->assertSame(0, $import->getSkippedCount());
+        $this->assertSame(1, $import->getUpdatedCount());
+
+        $existing->refresh();
+        $this->assertSame('Tervalidasi / Sedang Seleksi', $existing->status);
+        $this->assertSame('10-10-2026 14:32', $existing->tanggal_validasi);
+        $this->assertSame('KORAMIL 0809/04 GAMPENGREJO', $existing->koramil);
+        $this->assertSame('CALON TANPA ANIMO DI EXCEL', $existing->nama);
+    }
+
+    public function test_chunk_reading_keeps_deduplication_across_chunk_boundaries(): void
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray(['NO', 'NO ANIMO', 'NO VALIDASI', 'NAMA'], null, 'A1');
+
+        $rows = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $animo = $i === 11 ? 'BA/00001/MOJOKERTO' : sprintf('BA/%05d/MOJOKERTO', $i);
+            $rows[] = [$i, $animo, sprintf('082.%05d/BA', $i), 'CALON ' . $i];
+        }
+        $sheet->fromArray($rows, null, 'A2');
+
+        $path = sys_get_temp_dir() . '/pokok-import-' . uniqid() . '.xlsx';
+        (new Xlsx($spreadsheet))->save($path);
+
+        try {
+            $import = new PokokImport(5);
+            Excel::import($import, $path);
+
+            $this->assertSame(12, $import->getReadCount());
+            $this->assertSame(11, $import->getCreatedCount());
+            $this->assertSame(1, $import->getSkippedCount());
+            $this->assertSame(11, Pokok::count());
+            $this->assertSame(1, $import->getSkipReasonCounts()[PokokImport::SKIP_DUPLICATE_ANIMO]);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_blank_rows_are_counted_separately_from_skipped_rows(): void
+    {
+        $import = new PokokImport;
+
+        $this->assertNull($import->model(array_fill(0, 31, null)));
+        $this->assertSame(1, $import->getBlankCount());
+        $this->assertSame(0, $import->getSkippedCount());
+        $this->assertSame(0, $import->getReadCount());
     }
 }

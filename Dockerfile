@@ -47,6 +47,18 @@ RUN apt-get update && apt-get install -y \
 # Enable rewrite + headers module
 RUN a2enmod rewrite headers
 
+# Limit PHP: import data pokok (~8.000 baris Excel) butuh memori lebih besar.
+# Terukur: file 7.800 baris gagal di memory_limit 128M (PhpSpreadsheet memuat
+# seluruh sheet), sedangkan dengan chunk reading 1.000 baris puncaknya ~82MB.
+# upload_max_filesize 2M juga terlalu kecil untuk file Excel data pokok.
+RUN { \
+        echo 'memory_limit = 256M'; \
+        echo 'upload_max_filesize = 20M'; \
+        echo 'post_max_size = 32M'; \
+        echo 'max_execution_time = 0'; \
+        echo 'max_input_time = 300'; \
+    } > /usr/local/etc/php/conf.d/zz-app-limits.ini
+
 # Tulis virtual host config secara eksplisit (lebih reliable dari sed)
 RUN echo '<VirtualHost *:80>\n\
     DocumentRoot /var/www/html/public\n\

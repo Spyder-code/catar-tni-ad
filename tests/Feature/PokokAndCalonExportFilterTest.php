@@ -160,6 +160,9 @@ class PokokAndCalonExportFilterTest extends TestCase
             $this->assertCount(2, $view->getData()['data']);
             $html = $view->render();
             $this->assertStringNotContainsString('<td>no_animo_baru</td>', $html);
+            // Kolom no_online sekarang berisi no_animo asli (bukan no_animo_baru).
+            $this->assertStringContainsString('<td>no_animo</td>', $html);
+            $this->assertStringContainsString('<td>BA/00001</td>', $html);
             $this->assertStringNotContainsString('<td>BA/90001</td>', $html);
             return true;
         });

@@ -339,7 +339,7 @@ class HasilValidasiTest extends TestCase
             'no_online' => '082.00050/TA',
             'nama' => 'RENDI ARIEL FIRDHAUS',
             'kodim' => 'KODIM 0815/MOJOKERTO',
-            'jalur_pendaftaran' => 'REGULER',
+            'jalur_pendaftaran' => 'CABA',
         ]);
         Calon::create([
             'id' => 50,
@@ -357,6 +357,7 @@ class HasilValidasiTest extends TestCase
             'ktp' => '3516162810050003',
             'no_kk' => '3516162311020707',
             'bpjs' => '0025173058857',
+            'aspek_tl' => 'MATA',
             'validated_by' => $admin->id,
             'validated_at' => '2026-10-05 08:00:00',
         ]);
@@ -375,8 +376,22 @@ class HasilValidasiTest extends TestCase
         $this->assertStringContainsString('<th>TEMPAT_LHR</th>', $html);
         $this->assertStringContainsString('<th>TGL_LHR</th>', $html);
         $this->assertStringContainsString('<th>HASIL ASPEK MIN VALIDASI</th>', $html);
+        $this->assertStringContainsString('<th>KET HASIL ASPEK MIN</th>', $html);
         $this->assertStringContainsString('<th>HAL KHUSUS</th>', $html);
         $this->assertStringContainsString('<th>NO ANIMO BARU</th>', $html);
+        $this->assertStringContainsString('<th>ASPEK_TL</th>', $html);
+        // ASPEK_TL adalah kolom paling akhir
+        $this->assertGreaterThan(
+            strpos($html, '<th>NO ANIMO BARU</th>'),
+            strpos($html, '<th>ASPEK_TL</th>')
+        );
+
+        // SUMBER PENDAFTARAN selalu hardcode REGULER walau jalur pendaftaran CABA
+        $this->assertStringContainsString('<td>REGULER</td>', $html);
+        $this->assertStringNotContainsString('CABA', $html);
+
+        // KET HASIL ASPEK MIN dikosongkan, nilai aspek tidak lulus hanya muncul di kolom ASPEK_TL
+        $this->assertSame(1, substr_count($html, 'MATA'));
 
         $this->assertStringContainsString('TGL. 05-10-2026', $html);
         $this->assertStringContainsString('TA-050-BARU', $html);
@@ -537,8 +552,8 @@ class HasilValidasiTest extends TestCase
     public function test_admin_validator_column_and_filter_in_hasil_validasi(): void
     {
         $superadmin = $this->makeUser(['name' => 'Super Admin', 'role' => 'superadmin']);
-        $adminA = $this->makeUser(['name' => 'Admin Alpha', 'role' => 'admin', 'kodim' => 'KODIM 0814']);
-        $adminB = $this->makeUser(['name' => 'Admin Beta', 'role' => 'admin', 'kodim' => 'KODIM 0815']);
+        $adminA = $this->makeUser(['name' => 'Admin Alpha', 'username' => 'admin_alpha', 'role' => 'admin', 'kodim' => 'KODIM 0814']);
+        $adminB = $this->makeUser(['name' => 'Admin Beta', 'username' => 'admin_beta', 'role' => 'admin', 'kodim' => 'KODIM 0815']);
 
         $this->createPokok([
             'id' => 101, 'no_animo' => 'BA-101', 'no_online' => '082.00101/BA',
@@ -564,9 +579,10 @@ class HasilValidasiTest extends TestCase
         $this->actingAs($superadmin);
         $res = $this->get(route('calon.hasilValidasi'));
         $res->assertOk();
-        $res->assertSee('Nama Admin Validasi');
-        $res->assertSee('Admin Alpha');
-        $res->assertSee('Admin Beta');
+        $res->assertSee('Username Admin Validasi');
+        $res->assertSee('admin_alpha');
+        $res->assertSee('admin_beta');
+        $res->assertDontSee('Admin Alpha');
         $res->assertSee('id="validasi-admin"', false);
 
         // 2. Superadmin filters by admin_id = Admin A
@@ -601,9 +617,9 @@ class HasilValidasiTest extends TestCase
         $this->actingAs($adminA);
         $resAdminA = $this->get(route('calon.hasilValidasi'));
         $resAdminA->assertOk();
-        $resAdminA->assertSee('Nama Admin Validasi');
-        $resAdminA->assertSee('Admin Alpha');
-        $resAdminA->assertDontSee('Admin Beta');
+        $resAdminA->assertSee('Username Admin Validasi');
+        $resAdminA->assertSee('admin_alpha');
+        $resAdminA->assertDontSee('admin_beta');
     }
 
     public function test_sumber_badge_colors_for_tamtama_and_bintara(): void

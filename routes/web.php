@@ -84,6 +84,9 @@ Route::middleware(['auth:web', 'superadmin'])->group(function () {
     Route::delete('/pokok-delete/{pokok}', [App\Http\Controllers\HomeController::class, 'deletePokok'])->name('pokok.delete');
     Route::post('/pokok-create', [App\Http\Controllers\HomeController::class, 'storePokok'])->name('pokok.store');
     Route::post('/pokok', [App\Http\Controllers\HomeController::class, 'importExcelPokok'])->name('pokok.import');
+    Route::get('/pokok/import-report/{file}', [App\Http\Controllers\HomeController::class, 'downloadPokokImportReport'])
+        ->where('file', 'import-pokok-[0-9]{8}-[0-9]{6}\.csv')
+        ->name('pokok.importReport');
     Route::post('/pokok/destroy', [App\Http\Controllers\HomeController::class, 'pokokDestroy'])->name('pokok.destroy');
     Route::resource('admin-management', AdminManagementController::class)->only(['index', 'store', 'update', 'destroy'])
         ->parameters(['admin-management' => 'admin']);

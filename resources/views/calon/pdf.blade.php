@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Surat Pendaftaran - {{ $calon->nama }}</title>
+    <title>Surat Pendaftaran - {{ ucwords(mb_strtolower((string) $calon->nama)) }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -139,10 +139,23 @@
         }
 
         .date-row {
-            text-align: right;
+            display: flex;
+            align-items: flex-start;
             margin-top: 25px;
             margin-bottom: 15px;
             font-size: 11pt;
+        }
+
+        .date-row .date-col {
+            flex: 1;
+        }
+
+        .date-row .date-col-center {
+            flex: 0 0 3.2cm;
+        }
+
+        .date-row .date-col-right {
+            text-align: center;
         }
 
         .signature-row {
@@ -236,6 +249,28 @@
         $wali = $wali ?? ($calon->wali ?? \App\Models\Wali::where('calon_id', $calon->id)->first());
         $nilai = $nilai ?? ($calon->t2020 ?? \App\Models\T2020::where('calon_id', $calon->id)->first());
 
+        // Format Capitalize Each Word untuk isian nomor 1-12 (Dik Umum dikecualikan).
+        $titleCase = function ($value) {
+            $value = trim((string) $value);
+            if ($value === '') {
+                return '-';
+            }
+
+            return preg_replace_callback(
+                '/(^|[\s\/\-])([a-z])/u',
+                fn ($match) => $match[1] . strtoupper($match[2]),
+                mb_strtolower($value, 'UTF-8')
+            );
+        };
+
+        // 1. Nama Calon
+        $namaCalon = $titleCase($calon->nama);
+        // 2. Tempat Lahir
+        $tempatLahir = $titleCase($calon->tem_lahir);
+        // 5. Suku & 6. Agama
+        $suku = $titleCase($calon->suku ?: $pokok?->suku);
+        $agama = $titleCase($calon->agama ?: $pokok?->agama);
+
         // 1. Nomor
         $nomor = $calon->no_online ?: $pokok->no_online ?? '-';
 
@@ -247,7 +282,7 @@
             $pendidikan?->sma ?? ($pendidikan?->nama_sma ?: null),
             $pokok?->jenis_sekolah
         );
-        $jurusan = $pendidikan->jur ?? ($pokok->jur ?? '-');
+        $jurusan = $pendidikan?->jur ?? ($pokok?->jur ?? '-');
         $tahunLulus = $pendidikan->l_sma ?? ($pokok->th_lulus ?? '-');
 
         // 4. Nilai Akhir
@@ -259,6 +294,7 @@
             ($calon->pernah_kerja && $calon->pernah_kerja !== 'Belum'
                 ? $calon->pernah_kerja
                 : '-');
+        $pekerjaan = $titleCase($pekerjaan);
 
         // 6. Alamat
         $alamat = $calon->alamat;
@@ -279,16 +315,18 @@
             $alamat = $pokok->alamat_c;
         }
         $alamat = $alamat ?: '-';
+        $alamat = $titleCase($alamat);
 
         // 7. Orang Tua / Wali
-        $namaOrtu = $wali->ayah ?? ($wali->wali_ayah ?? ($pokok->ortu1 ?? '-'));
-        $alamatOrtu = $wali->o_alamat ?? ($wali->w_alamat ?? ($pokok->alamat_o ?? null));
+        $namaOrtu = $titleCase($wali?->ayah ?? ($wali?->wali_ayah ?? ($pokok?->ortu1 ?? '-')));
+        $alamatOrtu = $wali?->o_alamat ?? ($wali?->w_alamat ?? ($pokok?->alamat_o ?? null));
         if (!$alamatOrtu) {
             $alamatOrtu = $alamat;
         }
+        $alamatOrtu = $titleCase($alamatOrtu);
 
         // 8. Kota & Tanggal Cetak
-        $kota = $calon->kab ?? '-';
+        $kota = $kotaTtd ?: ($calon->kab ?: '-');
         $indonesianMonths = [
             1 => 'Januari',
             2 => 'Februari',
@@ -308,7 +346,8 @@
             $dateObj->format('j') . ' ' . $indonesianMonths[(int) $dateObj->format('n')] . ' ' . $dateObj->format('Y');
 
         // 9. Petugas Pendaftaran
-        $petugasNama = $petugas->name ?? 'Eko Rudy Ardianto';
+        $petugasNama = $petugas->name ?? '-';
+        $petugasNrp = '';
         if ($petugas) {
             $pangkat = trim((string) ($petugas->pangkat ?? ''));
             $nrp = trim((string) ($petugas->nrp ?? ''));
@@ -318,11 +357,7 @@
                 $petugasNrp = 'NRP ' . $nrp;
             } elseif ($pangkat !== '') {
                 $petugasNrp = $pangkat;
-            } else {
-                $petugasNrp = '';
             }
-        } else {
-            $petugasNrp = 'Sertu NRP 31081739430988';
         }
     @endphp
 
@@ -351,13 +386,13 @@
                 <td class="col-no">1.</td>
                 <td class="col-label">Nama Calon</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->nama }}</td>
+                <td class="col-val">{{ $namaCalon }}</td>
             </tr>
             <tr>
                 <td class="col-no">2.</td>
                 <td class="col-label">Tempat, Tanggal Lahir</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->tem_lahir }}, {{ $tglLahirFormatted }}</td>
+                <td class="col-val">{{ $tempatLahir }}, {{ $tglLahirFormatted }}</td>
             </tr>
             <tr>
                 <td class="col-no">3.</td>
@@ -375,13 +410,13 @@
                 <td class="col-no">5.</td>
                 <td class="col-label">Suku</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->suku ?: $pokok->suku ?? '-' }}</td>
+                <td class="col-val">{{ $suku }}</td>
             </tr>
             <tr>
                 <td class="col-no">6.</td>
                 <td class="col-label">Agama</td>
                 <td class="col-colon">:</td>
-                <td class="col-val">{{ $calon->agama ?: $pokok->agama ?? '-' }}</td>
+                <td class="col-val">{{ $agama }}</td>
             </tr>
             <tr>
                 <td class="col-no">7.</td>
@@ -469,9 +504,13 @@
             </tr>
         </table>
 
-        <!-- Date Row -->
+        <!-- Date Row (rata tengah di atas kolom tanda tangan kanan) -->
         <div class="date-row">
-            {{ $kota }}, {{ $tanggalCetak }}
+            <div class="date-col"></div>
+            <div class="date-col date-col-center"></div>
+            <div class="date-col date-col-right">
+                {{ $kota }}, {{ $tanggalCetak }}
+            </div>
         </div>
 
         <!-- Signatures & Photo Box -->
@@ -480,7 +519,7 @@
                 <div style="text-align: center">Tanda Tangan Calon,</div>
                 <br>
                 <div class="sig-space"></div>
-                <div class="sig-name">{{ $calon->nama }}</div>
+                <div class="sig-name">{{ $namaCalon }}</div>
             </div>
             <div class="sig-col sig-center">
                 <div class="photo-box">

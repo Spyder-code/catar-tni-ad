@@ -19,6 +19,17 @@ Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 - **Catatan riwayat**: `resources/views/layouts/user.blade.php` sempat hilang karena tertimpa merge commit `c480d38` (merge `d48b997` + `1f03db7`), sehingga `/home` 500 `View [layouts.user] not found`. File sudah di-restore dari `d48b997` — jangan dihapus dari tree saat merge berikutnya.
 - **Domain lama**: `ajenram82.my.id` sebelumnya dipakai vhost `sipendaf.conf` (container-nya sudah tidak ada). File di-disable menjadi `sipendaf.conf.disabled` di direktori conf.d nginx.
 
+## Import data pokok (Excel)
+
+- **Kolom**: urutan kolom wajib mengikuti `Pokok::EXCEL_COLUMNS` (baris 1 = header, data mulai baris 2). `NO ANIMO` = kolom B, `NO VALIDASI` = C, `STATUS` = AC, `TANGGAL VALIDASI` = AD, `NO ANIMO BARU` = AE.
+- **Kunci pencocokan**: `no_animo` (atau `no_animo_baru` bila sudah terisi) lalu `no_online`; `pokok.no_online` ber-index UNIQUE.
+- **Chunk reading 1.000 baris** (`PokokImport::chunkSize()`): file ~7.800 baris butuh ~82MB. Tanpa chunk, PhpSpreadsheet memuat seluruh sheet dan **gagal di `memory_limit` 128M** (pernah terjadi di produksi: import berhenti di tengah sehingga sebagian baris tidak masuk).
+- **Limit PHP** di-bake lewat `Dockerfile` (`zz-app-limits.ini`): `memory_limit=256M`, `upload_max_filesize=20M`, `post_max_size=32M`.
+- **Baris yang tidak masuk tidak lagi hilang diam-diam**: setiap baris yang dilewati dicatat (nomor baris Excel, NO ANIMO, NO VALIDASI, nama, alasan) lalu ditampilkan sebagai ringkasan di halaman Data Pokok + file CSV `storage/app/import-reports/import-pokok-*.csv` (unduh via rute `pokok.importReport`).
+- **Alasan skip** (`PokokImport::SKIP_LABELS`): `kunci_kosong`, `duplikat_no_animo_di_file`, `no_validasi_bentrok` (nomor validasi sudah dipakai kandidat lain), `sudah_diproses`, `data_tujuan_hilang`.
+- **Update tidak menimpa data lama**: untuk baris yang sudah ada, hanya `no_online`/`status`/`tanggal_validasi`/`no_animo_baru` yang diperbarui, ditambah kolom lain yang masih **kosong** di database (nama, NIK, alamat, koramil, babinsa, dst.). `no_animo` lama tetap sebagai histori.
+- **NO ANIMO kosong** di Excel tetapi `NO VALIDASI` cocok dengan data yang ada → baris diperbarui, bukan dibuang.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
 
 <p align="center">

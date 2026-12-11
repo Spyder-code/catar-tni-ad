@@ -58,6 +58,30 @@
     @if ($message = Session::get('danger'))
         <div class="alert alert-danger mt-3" role="alert">{{ $message }}</div>
     @endif
+    @if ($summary = Session::get('import_summary'))
+        <div class="alert alert-{{ ($summary['skipped'] ?? 0) > 0 ? 'warning' : 'info' }} mt-3" role="alert">
+            <strong>Hasil import:</strong>
+            {{ $summary['rows'] ?? 0 }} baris dibaca —
+            {{ $summary['created'] ?? 0 }} baru,
+            {{ $summary['updated'] ?? 0 }} diperbarui,
+            {{ $summary['skipped'] ?? 0 }} dilewati
+            @if (!empty($summary['blank']))
+                , {{ $summary['blank'] }} baris kosong
+            @endif
+            @if (!empty($summary['reasons']))
+                <ul class="mb-1 mt-2 ps-3">
+                    @foreach ($summary['reasons'] as $reason)
+                        <li>{{ $reason['label'] }}: <strong>{{ $reason['count'] }} baris</strong></li>
+                    @endforeach
+                </ul>
+            @endif
+            @if (!empty($summary['report']))
+                <a href="{{ route('pokok.importReport', ['file' => $summary['report']]) }}" class="btn btn-sm btn-outline-dark mt-1">
+                    <i class="fas fa-download me-1"></i> Unduh laporan baris yang dilewati (CSV)
+                </a>
+            @endif
+        </div>
+    @endif
 
     <div class="white-box mt-3 p-3">
         <div class="pokok-actions">

@@ -200,7 +200,7 @@
                             <td class="calon-check">
                                 <input type="checkbox" name="calon[]" value="{{ $item->id }}" style="height: 18px; width: 18px" class="form-check calon-item">
                             </td>
-                            <td class="pokok-no-animo" title="{{ $item->no_animo }}">{{ $item->no_animo ?? '-' }}</td>
+                            <td class="pokok-no-animo" title="{{ $item->pokok?->no_animo }}">{{ $item->pokok?->no_animo ?? '-' }}</td>
                             <td class="pokok-no-animo">{{ $item->no_online ?: '-' }}</td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>
                             <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}</td>
