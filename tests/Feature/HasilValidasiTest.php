@@ -394,6 +394,8 @@ class HasilValidasiTest extends TestCase
         $this->assertSame(1, substr_count($html, 'MATA'));
 
         $this->assertStringContainsString('TGL. 05-10-2026', $html);
+        // NO. DAFTAR_2 memakai kolom no_animo (bukan no_animo_baru).
+        $this->assertStringContainsString('>TA-050</td>', $html);
         $this->assertStringContainsString('TA-050-BARU', $html);
         $this->assertStringContainsString('082.00050/TA', $html);
         $this->assertStringContainsString('082.00050', $html);
@@ -406,6 +408,57 @@ class HasilValidasiTest extends TestCase
         $this->assertStringContainsString('MS', $html);
         $this->assertStringContainsString('21 TAHUN 4 BULAN 9 HARI', $html);
         $this->assertStringContainsString('KODIM 0815/MOJOKERTO', $html);
+    }
+
+    public function test_hasil_validasi_swaps_tanggal_lahir_and_tgl_validasi_columns(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $this->createPokok([
+            'id' => 81, 'no_animo' => 'BA/00081', 'no_online' => '082.00081/BA',
+            'nama' => 'Calon Urutan Kolom', 'kodim' => 'KODIM 0815',
+            'validated_by' => $admin->id, 'validated_at' => now(),
+        ]);
+        Calon::create([
+            'id' => 81, 'no_online' => '082.00081/BA', 'nama' => 'Calon Urutan Kolom',
+            'tgl_lahir' => '2005-02-03', 'validated_by' => $admin->id, 'validated_at' => now(),
+        ]);
+
+        $html = $this->get(route('calon.hasilValidasi'))->assertOk()->getContent();
+
+        $posTglLahir = strpos($html, '<span>Tanggal lahir</span>');
+        $posNoKk = strpos($html, '<th>No. KK</th>');
+        $posNoKtp = strpos($html, '<th>No KTP (NIK)</th>');
+        $posTempatLahir = strpos($html, '<span>Tempat lahir</span>');
+        $posTglValidasi = strpos($html, '<span>Tgl Validasi</span>');
+
+        // Tanggal lahir kini menggantikan posisi lama Tgl Validasi (setelah admin validator),
+        // dan Tgl Validasi pindah setelah Tempat lahir.
+        $this->assertLessThan($posNoKk, $posTglLahir);
+        $this->assertLessThan($posNoKtp, $posNoKk);
+        $this->assertLessThan($posTempatLahir, $posNoKtp);
+        $this->assertLessThan($posTglValidasi, $posTempatLahir);
+    }
+
+    public function test_no_animo_input_shows_original_no_animo_even_when_no_animo_baru_exists(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin', 'kodim' => 'KODIM 0815']);
+        $this->actingAs($admin);
+
+        $this->createPokok([
+            'id' => 82, 'no_animo' => 'BA/00082/LAMA', 'no_animo_baru' => 'BA/00082/BARU',
+            'nama' => 'Calon Animo', 'kodim' => 'KODIM 0815',
+        ]);
+        Calon::create([
+            'id' => 82, 'nama' => 'Calon Animo', 'tgl_lahir' => '2005-01-01',
+            'ktp' => '3516000000000082',
+        ]);
+
+        $res = $this->get(route('calon.verify.show', 82));
+        $res->assertOk();
+        $res->assertSee('value="BA/00082/LAMA"', false);
+        $res->assertDontSee('value="BA/00082/BARU"', false);
     }
 
     public function test_export_dikum_diekstrak_dari_field_sma_pendidikan(): void

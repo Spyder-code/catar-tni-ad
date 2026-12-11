@@ -57,7 +57,8 @@ class User extends Authenticatable
 
     public function isPenanggungJawab(): bool
     {
-        return $this->role === 'admin' && $this->kodim !== null
+        return in_array($this->role, ['admin', 'superadmin'], true)
+            && $this->kodim !== null
             && $this->penanggung_jawab_kodim === $this->kodim;
     }
 

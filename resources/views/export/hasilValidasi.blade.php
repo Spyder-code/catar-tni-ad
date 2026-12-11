@@ -82,7 +82,8 @@
                     ? date('d-m-Y', strtotime($item->validated_at))
                     : ($item->pokok?->tanggal_validasi ? date('d-m-Y', strtotime($item->pokok->tanggal_validasi)) : date('d-m-Y'));
                 $noDaftar1 = $item->no_online ?: ($item->pokok?->no_online ?: '-');
-                $noDaftar2 = explode('/', (string) $noDaftar1)[0];
+                // NO. DAFTAR_2 wajib memakai kolom no_animo (bukan no_animo_baru).
+                $noDaftar2 = $item->pokok?->no_animo ?: '-';
 
                 $tglLahir = \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir);
 

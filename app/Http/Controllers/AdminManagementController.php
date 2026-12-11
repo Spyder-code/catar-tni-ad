@@ -13,7 +13,7 @@ class AdminManagementController extends Controller
 {
     public function index()
     {
-        $admins = User::where('role', 'admin')->orderBy('kodim')->orderBy('name')->get();
+        $admins = User::whereIn('role', ['admin', 'superadmin'])->orderBy('kodim')->orderBy('name')->get();
         $kodims = Pokok::query()->whereNotNull('kodim')->where('kodim', '!=', '')
             ->distinct()->orderBy('kodim')->pluck('kodim');
 
@@ -50,7 +50,9 @@ class AdminManagementController extends Controller
 
     public function update(Request $request, User $admin)
     {
-        abort_unless($admin->role === 'admin', 404);
+        // Superadmin ikut dikelola di sini agar dapat ditetapkan sebagai
+        // penanggung jawab (PJ/TTD) sebuah Kodim. Role tidak pernah diubah.
+        abort_unless(in_array($admin->role, ['admin', 'superadmin'], true), 404);
         $data = $this->validated($request, $admin);
 
         DB::transaction(function () use ($admin, $data) {

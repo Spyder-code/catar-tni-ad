@@ -86,6 +86,7 @@
             <thead>
                 <tr class="table-dark">
                     <th>Nama</th>
+                    <th>Role</th>
                     <th>Username</th>
                     <th>Email</th>
                     <th>Pangkat</th>
@@ -100,6 +101,13 @@
             @forelse ($admins as $admin)
                 <tr>
                     <td><strong>{{ $admin->name }}</strong></td>
+                    <td>
+                        @if ($admin->isSuperadmin())
+                            <span class="badge bg-primary"><i class="fas fa-user-shield"></i> Superadmin</span>
+                        @else
+                            <span class="badge bg-info text-dark">Admin</span>
+                        @endif
+                    </td>
                     <td>{{ $admin->username }}</td>
                     <td>{{ $admin->email }}</td>
                     <td>{{ $admin->pangkat ?: '—' }}</td>
@@ -121,13 +129,17 @@
                     </td>
                     <td>
                         <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-admin-{{ $admin->id }}"><i class="fas fa-edit"></i> Edit</button>
-                        <form class="d-inline" action="{{ route('admin-management.destroy', $admin) }}" method="post" onsubmit="return confirm('Hapus admin ini?')">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-sm btn-danger text-white" type="submit"><i class="fas fa-trash"></i> Hapus</button>
-                        </form>
+                        @if ($admin->isSuperadmin())
+                            <span class="badge bg-light text-muted border" title="Akun superadmin tidak dapat dihapus dari menu ini"><i class="fas fa-lock"></i> Akun inti</span>
+                        @else
+                            <form class="d-inline" action="{{ route('admin-management.destroy', $admin) }}" method="post" onsubmit="return confirm('Hapus admin ini?')">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-danger text-white" type="submit"><i class="fas fa-trash"></i> Hapus</button>
+                            </form>
+                        @endif
                     </td>
                 </tr>
-                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="9">
+                <tr class="collapse" id="edit-admin-{{ $admin->id }}"><td colspan="10">
                     <form action="{{ route('admin-management.update', $admin) }}" method="post" class="p-3 border rounded bg-light" data-nrp-form>
                         @csrf @method('PUT')
                         <div class="row g-2">
@@ -158,7 +170,7 @@
                     </form>
                 </td></tr>
             @empty
-                <tr><td colspan="9" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
+                <tr><td colspan="10" class="text-center py-4 text-muted">Belum ada admin.</td></tr>
             @endforelse
             </tbody>
         </table></div>

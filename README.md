@@ -30,6 +30,13 @@ Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 - **Update tidak menimpa data lama**: untuk baris yang sudah ada, hanya `no_online`/`status`/`tanggal_validasi`/`no_animo_baru` yang diperbarui, ditambah kolom lain yang masih **kosong** di database (nama, NIK, alamat, koramil, babinsa, dst.). `no_animo` lama tetap sebagai histori.
 - **NO ANIMO kosong** di Excel tetapi `NO VALIDASI` cocok dengan data yang ada → baris diperbarui, bukan dibuang.
 
+## Manajemen admin & hasil validasi
+
+- **Superadmin ikut dikelola di menu Manajemen Admin** (`AdminManagementController`): dapat di-set Kodim + Penanggung Jawab/TTD (`users.penanggung_jawab_kodim`) sehingga namanya dipakai sebagai penanda tangan surat. Role tidak pernah diubah dari menu ini, dan akun superadmin tidak bisa dihapus (hanya admin biasa).
+- **Input No Animo** pada form calon & form validasi admin (`calon/component/data_diri.blade.php`) selalu membaca `pokok.no_animo`, bukan `no_animo_baru`.
+- **Export Excel Hasil Validasi** (`resources/views/export/hasilValidasi.blade.php`): kolom `NO. DAFTAR_2` diisi `pokok.no_animo`; kolom `NO ANIMO BARU` tetap `pokok.no_animo_baru`.
+- **Urutan kolom tabel Hasil Validasi**: Tanggal lahir berada setelah Username Admin Validasi, Tgl Validasi setelah Tempat lahir. Kolom No animo & Nama tampil penuh (tanpa ellipsis).
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
 
 <p align="center">

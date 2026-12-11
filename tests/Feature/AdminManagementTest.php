@@ -306,6 +306,42 @@ class AdminManagementTest extends TestCase
         $response->assertSee('Logout');
     }
 
+    public function test_superadmin_is_listed_and_can_be_assigned_as_penanggung_jawab_without_role_change(): void
+    {
+        $superadmin = User::factory()->create([
+            'role' => 'superadmin',
+            'kodim' => null,
+            'name' => 'Super Admin',
+            'username' => 'rootadmin',
+            'email' => 'rootadmin@example.test',
+        ]);
+        $this->actingAs($superadmin);
+
+        $page = $this->get(route('admin-management.index'));
+        $page->assertOk()->assertSee('rootadmin')->assertSee('Superadmin');
+
+        $payload = [
+            'name' => 'Super Admin',
+            'username' => 'rootadmin',
+            'email' => 'rootadmin@example.test',
+            'kodim' => 'KODIM 0814',
+            'penanggung_jawab' => '1',
+            'bisa_batal_validasi' => '1',
+            'pangkat' => 'Letkol',
+            'nrp' => '11223344',
+        ];
+
+        $this->put(route('admin-management.update', $superadmin), $payload)
+            ->assertRedirect(route('admin-management.index'));
+
+        $superadmin->refresh();
+        $this->assertSame('superadmin', $superadmin->role);
+        $this->assertSame('KODIM 0814', $superadmin->kodim);
+        $this->assertSame('KODIM 0814', $superadmin->penanggung_jawab_kodim);
+        $this->assertTrue($superadmin->isPenanggungJawab());
+        $this->assertTrue($superadmin->canBatalValidasi());
+    }
+
     private function adminData(string $username, string $signer, string $kodim = 'KODIM 0814'): array
     {
         return [

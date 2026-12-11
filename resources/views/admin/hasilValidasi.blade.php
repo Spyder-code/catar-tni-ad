@@ -36,11 +36,9 @@
     .pokok-table tbody td { background: #fff; color: #0f172a; font-weight: 600; }
     .pokok-table .pokok-no { width: 55px; min-width: 55px; max-width: 55px; text-align: center; }
     .pokok-table .calon-check { width: 45px; min-width: 45px; text-align: center; }
-    .pokok-table .pokok-no-animo { width: 190px; min-width: 190px; max-width: 190px; }
-    .pokok-table .pokok-nama { width: 250px; min-width: 250px; max-width: 250px; }
+    .pokok-table .pokok-no-animo { min-width: 150px; }
+    .pokok-table .pokok-nama { min-width: 220px; }
     .pokok-table-note { color: #0f172a; font-size: 14px; font-weight: 700; margin: .55rem 0 0; }
-    .pokok-table tbody .pokok-no-animo,
-    .pokok-table tbody .pokok-nama { overflow: hidden; text-overflow: ellipsis; }
     .pokok-table .pokok-aksi { position: sticky; right: 0; z-index: 1; width: 115px; min-width: 115px; background: #fff; box-shadow: -3px 0 6px rgba(0,0,0,0.12); text-align: center; }
     .pokok-table thead .pokok-aksi { z-index: 3; background: #1e293b; color: #ffffff; }
     .pokok-table tbody td.pokok-aksi.dropdown-open,
@@ -262,9 +260,9 @@
                                 </a>
                             </th>
                             <th>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_at', 'direction' => ($sort === 'validated_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal validasi">
-                                    <span>Tgl Validasi</span>
-                                    <span class="sort-icon text-muted">@if ($sort === 'validated_at'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'tgl_lahir', 'direction' => ($sort === 'tgl_lahir' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal lahir">
+                                    <span>Tanggal lahir</span>
+                                    <span class="sort-icon text-muted">@if ($sort === 'tgl_lahir'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
                                 </a>
                             </th>
                             <th>No. KK</th>
@@ -276,9 +274,9 @@
                                 </a>
                             </th>
                             <th>
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'tgl_lahir', 'direction' => ($sort === 'tgl_lahir' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal lahir">
-                                    <span>Tanggal lahir</span>
-                                    <span class="sort-icon text-muted">@if ($sort === 'tgl_lahir'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
+                                <a href="{{ request()->fullUrlWithQuery(['sort' => 'validated_at', 'direction' => ($sort === 'validated_at' && $direction === 'asc') ? 'desc' : 'asc', 'page' => 1]) }}" title="Urutkan Tanggal validasi">
+                                    <span>Tgl Validasi</span>
+                                    <span class="sort-icon text-muted">@if ($sort === 'validated_at'){!! $direction === 'asc' ? '▲' : '▼' !!}@else<span style="opacity:.35;">⇅</span>@endif</span>
                                 </a>
                             </th>
                             <th>DIK</th>
@@ -342,11 +340,11 @@
                             </td>
                             <td class="pokok-nama" title="{{ $item->nama }}">{{ $item->nama ?? '-' }}</td>
                             <td><span class="fw-bold text-dark">{{ $petugasUsername }}</span></td>
-                            <td>{{ $tglValidasi }}</td>
+                            <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir) }}</td>
                             <td><code>{{ $item->no_kk ?: '-' }}</code></td>
                             <td><code>{{ $item->ktp ?: '-' }}</code></td>
                             <td>{{ $item->tem_lahir ?: ($item->pokok?->tem_lahir ?: '-') }}</td>
-                            <td>{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir) }}</td>
+                            <td>{{ $tglValidasi }}</td>
                             <td>{{ $item->dik ? (strtotime($item->dik) ? date('d-m-Y', strtotime($item->dik)) : $item->dik) : '-' }}</td>
                             <td>{{ $usiaDisplay }}</td>
                             <td>{{ $item->ket_umr ?: '-' }}</td>
