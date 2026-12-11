@@ -60,7 +60,7 @@
             </div>
         @enderror
         <input @error('calon.tem_lahir') autofocus @enderror type="text" style="text-transform: uppercase"
-            name="calon[tem_lahir]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
+            name="calon[tem_lahir]" class="form-control validate-symbol"
             value="{{ old('calon.tem_lahir', $calon?->tem_lahir ?: ($pokok?->tem_lahir ?? '')) }}" placeholder="MOJOKERTO">
     </div>
     <div class="col-sm">
@@ -143,7 +143,7 @@
             </div>
         @enderror
         <input @error('calon.suku') autofocus @enderror type="text" style="text-transform: uppercase"
-            name="calon[suku]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
+            name="calon[suku]" class="form-control validate-symbol"
             value="{{ old('calon.suku', $calon?->suku ?: ($pokok?->suku ?? '')) }}" placeholder="JAWA">
     </div>
     <div class="col-sm">
@@ -154,7 +154,7 @@
             </div>
         @enderror
         <input @error('calon.agama') autofocus @enderror type="text" style="text-transform: uppercase"
-            name="calon[agama]" class="form-control validate-symbol" {{ ($adminReview ?? false) ? '' : 'readonly' }}
+            name="calon[agama]" class="form-control validate-symbol"
             value="{{ old('calon.agama', $calon?->agama ?: ($pokok?->agama ?? '')) }}" placeholder="ISLAM">
     </div>
 </div>

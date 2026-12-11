@@ -396,6 +396,49 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         $this->assertSame('09-03-2005', Calon::find(10)->tgl_lahir);
     }
 
+    public function test_calon_data_diri_allows_editing_every_field_except_locked_identity_fields(): void
+    {
+        $pokok = $this->createPokok([
+            'id' => 90,
+            'no_animo' => 'BA/00090/MOJOKERTO',
+            'nama' => 'CALON UJI EDIT',
+            'tem_lahir' => 'MOJOKERTO',
+            'suku' => 'JAWA',
+            'agama' => 'ISLAM',
+            'tgl_lahir' => '10-05-2005',
+            'kodim' => 'KODIM 0815/MOJOKERTO',
+        ]);
+
+        $this->be($pokok, 'calon');
+        $html = $this->get(route('calon.form'))->assertOk()->getContent();
+
+        // Tetap terkunci untuk calon (identitas dari Data Pokok / hasil hitung server).
+        foreach (['calon[nama]', 'calon[umr]', 'calon[u_hri]', 'calon[u_bln]', 'calon[u_thn]', 'calon[ket_umr]'] as $field) {
+            $this->assertStringContainsString('readonly', $this->inputTag($html, $field), "{$field} harus tetap readonly");
+        }
+
+        // Sisanya editable (tidak readonly) untuk calon.
+        foreach (['calon[tem_lahir]', 'calon[suku]', 'calon[agama]', 'calon[no_kk]', 'calon[ktp]', 'calon[tgl_lahir]', 'calon[tb]', 'calon[bb]', 'calon[alamat]', 'calon[telp]', 'calon[email]', 'calon[hobi]', 'calon[motifasi]'] as $field) {
+            $this->assertStringNotContainsString('readonly', $this->inputTag($html, $field), "{$field} harus editable");
+        }
+    }
+
+    private function inputTag(string $html, string $name): string
+    {
+        $dom = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML($html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $nodes = (new \DOMXPath($dom))->query('//input[@name="' . $name . '"]');
+        if ($nodes === false || $nodes->length === 0) {
+            $this->fail("Input {$name} tidak ditemukan pada form.");
+        }
+
+        return $dom->saveHTML($nodes->item(0));
+    }
+
     private function validPayload(int $pokokId): array
     {
         $payload = [

@@ -34,6 +34,7 @@ Verifikasi cepat: `php artisan route:list` dan `vendor/bin/phpunit`.
 
 - **Superadmin ikut dikelola di menu Manajemen Admin** (`AdminManagementController`): dapat di-set Kodim + Penanggung Jawab/TTD (`users.penanggung_jawab_kodim`) sehingga namanya dipakai sebagai penanda tangan surat. Role tidak pernah diubah dari menu ini, dan akun superadmin tidak bisa dihapus (hanya admin biasa).
 - **Input No Animo** pada form calon & form validasi admin (`calon/component/data_diri.blade.php`) selalu membaca `pokok.no_animo`, bukan `no_animo_baru`.
+- **Data diri calon**: yang terkunci hanya No Validasi, No Animo (disabled), Nama, DIK, serta Umur/Hari/Bulan/Tahun/Keterangan Umur (readonly — dihitung server). Field data diri lain (tempat lahir, suku, agama, KK/KTP, alamat, dll.) editable oleh calon.
 - **Export Excel Hasil Validasi** (`resources/views/export/hasilValidasi.blade.php`): kolom `NO. DAFTAR_2` diisi `pokok.no_animo`; kolom `NO ANIMO BARU` tetap `pokok.no_animo_baru`.
 - **Urutan kolom tabel Hasil Validasi**: Tanggal lahir berada setelah Username Admin Validasi, Tgl Validasi setelah Tempat lahir. Kolom No animo & Nama tampil penuh (tanpa ellipsis).
 
