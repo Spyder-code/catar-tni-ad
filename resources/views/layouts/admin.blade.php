@@ -129,6 +129,24 @@
                             </li>
                             @if (Auth::guard('web')->user()->isSuperadmin())
                             <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('monitoring.belum-ekg') }}" aria-expanded="false">
+                                    <i class="fa fa-heartbeat" aria-hidden="true"></i>
+                                    <span class="hide-menu">Belum EKG</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('monitoring.melengkapi-administrasi') }}" aria-expanded="false">
+                                    <i class="fa fa-file-pdf" aria-hidden="true"></i>
+                                    <span class="hide-menu">Melengkapi Administrasi</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
+                                <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('monitoring.sudah-ekg-belum-panpus') }}" aria-expanded="false">
+                                    <i class="fa fa-clipboard-list" aria-hidden="true"></i>
+                                    <span class="hide-menu">Sudah EKG Belum Panpus</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
                                 <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ route('admin-activity.index') }}" aria-expanded="false">
                                     <i class="fa fa-history" aria-hidden="true"></i>
                                     <span class="hide-menu">Riwayat Aktivitas</span>

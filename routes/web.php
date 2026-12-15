@@ -4,6 +4,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AdminManagementController;
 use App\Http\Controllers\AdminActivityLogController;
 use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\MonitoringController;
+use App\Http\Controllers\StandaloneCalonController;
 use App\Models\Calon;
 use App\Models\LandingPage;
 use App\Models\Pokok;
@@ -91,6 +93,12 @@ Route::middleware(['auth:web', 'superadmin'])->group(function () {
     Route::resource('admin-management', AdminManagementController::class)->only(['index', 'store', 'update', 'destroy'])
         ->parameters(['admin-management' => 'admin']);
     Route::resource('landing-page', LandingPageController::class)->only(['edit', 'update']);
+    Route::get('/monitoring/belum-ekg', [MonitoringController::class, 'belumEkg'])->name('monitoring.belum-ekg');
+    Route::get('/monitoring/melengkapi-administrasi', [MonitoringController::class, 'melengkapiAdministrasi'])->name('monitoring.melengkapi-administrasi');
+    Route::match(['get', 'post'], '/monitoring/melengkapi-administrasi/export', [MonitoringController::class, 'exportMelengkapiAdministrasi'])->name('monitoring.melengkapi-administrasi.export');
+    Route::get('/monitoring/melengkapi-administrasi/{submission}/file', [MonitoringController::class, 'downloadFileKekurangan'])->name('monitoring.melengkapi-administrasi.file');
+    Route::get('/monitoring/sudah-ekg-belum-panpus', [MonitoringController::class, 'sudahEkgBelumPanpus'])->name('monitoring.sudah-ekg-belum-panpus');
+    Route::match(['get', 'post'], '/monitoring/sudah-ekg-belum-panpus/export', [MonitoringController::class, 'exportSudahEkgBelumPanpus'])->name('monitoring.sudah-ekg-belum-panpus.export');
 });
 Route::middleware('auth:web')->group(function () {
     Route::get('/calon/{calon}/verifikasi', [App\Http\Controllers\CalonVerificationController::class, 'show'])->name('calon.verify.show');
@@ -125,3 +133,17 @@ Route::middleware('auth:web')->group(function () {
     Route::put('/profile/password/{id}', [App\Http\Controllers\UserController::class, 'updatePassword'])->name('profile.update.password');
     Route::put('/profile/image/{id}', [App\Http\Controllers\UserController::class, 'updateImage'])->name('profile.update.image');
 });
+
+Route::get('/belum-ekg', [StandaloneCalonController::class, 'showBelumEkg'])->name('portal.belum-ekg');
+Route::post('/belum-ekg/login', [StandaloneCalonController::class, 'loginBelumEkg'])->name('portal.belum-ekg.login');
+Route::post('/belum-ekg', [StandaloneCalonController::class, 'storeBelumEkg'])->name('portal.belum-ekg.store');
+
+Route::get('/melengkapi-administrasi', [StandaloneCalonController::class, 'showMelengkapiAdministrasi'])->name('portal.melengkapi-administrasi');
+Route::post('/melengkapi-administrasi/login', [StandaloneCalonController::class, 'loginMelengkapiAdministrasi'])->name('portal.melengkapi-administrasi.login');
+Route::post('/melengkapi-administrasi', [StandaloneCalonController::class, 'storeMelengkapiAdministrasi'])->name('portal.melengkapi-administrasi.store');
+
+Route::get('/sudah-ekg-belum-panpus', [StandaloneCalonController::class, 'showSudahEkgBelumPanpus'])->name('portal.sudah-ekg-belum-panpus');
+Route::post('/sudah-ekg-belum-panpus/login', [StandaloneCalonController::class, 'loginSudahEkgBelumPanpus'])->name('portal.sudah-ekg-belum-panpus.login');
+Route::post('/sudah-ekg-belum-panpus', [StandaloneCalonController::class, 'storeSudahEkgBelumPanpus'])->name('portal.sudah-ekg-belum-panpus.store');
+
+Route::post('/portal-calon/logout', [StandaloneCalonController::class, 'logout'])->name('portal.logout');
