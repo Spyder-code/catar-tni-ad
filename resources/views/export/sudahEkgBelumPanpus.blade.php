@@ -10,6 +10,7 @@
             <th>TGL EKG AWAL</th>
             <th>TGL EKG PELAKSANAAN</th>
             <th>KETERANGAN</th>
+            <th>TGL SUBMIT</th>
         </tr>
     </thead>
     <tbody>
@@ -27,6 +28,7 @@
                 <td>{{ $item->tanggal_ekg_awal?->format('d-m-Y') ?? '-' }}</td>
                 <td>{{ $item->tanggal_ekg_pelaksanaan?->format('d-m-Y') ?? '-' }}</td>
                 <td>{{ $item->keterangan_ekg }}</td>
+                <td>{{ $item->created_at?->format('d-m-Y H:i') ?? '-' }}</td>
             </tr>
         @endforeach
     </tbody>

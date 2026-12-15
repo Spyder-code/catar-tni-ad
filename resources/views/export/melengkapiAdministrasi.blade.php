@@ -10,6 +10,7 @@
             <th>TGL MASUK PUSAT</th>
             <th>LINK PDF</th>
             <th>KETERANGAN</th>
+            <th>TGL SUBMIT</th>
         </tr>
     </thead>
     <tbody>
@@ -28,6 +29,7 @@
                 <td>{{ $item->tanggal_masuk_pusat?->format('d-m-Y') ?? '-' }}</td>
                 <td><a href="{{ $pdfUrl }}">{{ $pdfUrl }}</a></td>
                 <td>{{ $item->keterangan }}</td>
+                <td>{{ $item->created_at?->format('d-m-Y H:i') ?? '-' }}</td>
             </tr>
         @endforeach
     </tbody>

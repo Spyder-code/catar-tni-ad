@@ -347,6 +347,7 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>TGL EKG AWAL</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG AKHIR</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
+            $this->assertStringContainsString('<th>TGL SUBMIT</th>', $html);
             $this->assertStringContainsString('082.00020/BA', $html);
             $this->assertStringContainsString('Surabaya, 05-05-2005', $html);
             $this->assertStringContainsString('01-12-2026', $html);
@@ -367,6 +368,7 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>TGL MASUK PUSAT</th>', $html);
             $this->assertStringContainsString('<th>LINK PDF</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
+            $this->assertStringContainsString('<th>TGL SUBMIT</th>', $html);
             $this->assertStringContainsString('082.00020/BA', $html);
             $this->assertStringContainsString('Surabaya, 05-05-2005', $html);
             $this->assertStringContainsString('14-12-2026', $html);
@@ -387,6 +389,7 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>TGL EKG AWAL</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG PELAKSANAAN</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
+            $this->assertStringContainsString('<th>TGL SUBMIT</th>', $html);
             $this->assertStringContainsString('082.00020/BA', $html);
             $this->assertStringContainsString('Surabaya, 05-05-2005', $html);
             $this->assertStringContainsString('05-12-2026', $html);
