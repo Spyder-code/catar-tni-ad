@@ -23,7 +23,8 @@ class HasilValidasiExport implements FromView, ShouldAutoSize, WithStyles
     {
         $data = Calon::with(['pendidikan', 'wali', 't2020', 't2019', 'pokok'])
             ->whereIn('id', $this->calonIds)
-            ->orderBy('id')
+            ->orderBy('no_online', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
         $setting = Setting::find(1);
 

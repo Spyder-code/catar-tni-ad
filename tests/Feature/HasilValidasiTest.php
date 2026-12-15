@@ -36,6 +36,7 @@ class HasilValidasiTest extends TestCase
         (require database_path('migrations/2026_12_03_000000_add_bisa_batal_validasi_to_users_table.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         require_once database_path('migrations/update/2022_07_01_045919_update_wali_table.php');
         (new \CreateWalisTable)->up();
         (new \UpdateWaliTable)->up();
@@ -251,6 +252,7 @@ class HasilValidasiTest extends TestCase
         $payload['calon']['nama'] = 'Siswa Baru';
         $payload['calon']['ktp'] = '1122334455667788';
         $payload['calon']['tgl_lahir'] = '2005-05-05';
+        $payload['pendidikan']['dikum'] = 'SMA';
 
         $submitRes = $this->from(route('calon.verify.show', 20))->post(route('calon.verify.submit', 20), $payload);
         $submitRes->assertSessionHasNoErrors()->assertRedirect(route('calon.verify.show', 20));
@@ -842,5 +844,124 @@ class HasilValidasiTest extends TestCase
             $this->assertSame('Caba Nomor TA', $data->first()->nama);
             return true;
         });
+    }
+
+    public function test_hasil_validasi_supports_500_and_1000_per_page_options(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $res500 = $this->get(route('calon.hasilValidasi', ['per_page' => 500]));
+        $res500->assertOk();
+        $res500->assertSee('500 baris');
+        $res500->assertSee('1000 baris');
+        $this->assertSame(500, $res500->viewData('perPage'));
+
+        $res1000 = $this->get(route('calon.hasilValidasi', ['per_page' => 1000]));
+        $res1000->assertOk();
+        $this->assertSame(1000, $res1000->viewData('perPage'));
+    }
+
+    public function test_all_hasil_validasi_export_options_sort_by_no_validasi(): void
+    {
+        Excel::fake();
+        Excel::matchByRegex();
+
+        $admin = $this->makeUser(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $records = [
+            ['id' => 101, 'no_animo' => 'BA-101', 'no_online' => '082.00010/BA', 'nama' => 'Calon Sepuluh'],
+            ['id' => 102, 'no_animo' => 'BA-102', 'no_online' => '082.00002/BA', 'nama' => 'Calon Dua'],
+            ['id' => 103, 'no_animo' => 'TA-103', 'no_online' => '082.00005/TA', 'nama' => 'Calon Lima'],
+        ];
+
+        foreach ($records as $record) {
+            $this->createPokok([
+                'id' => $record['id'],
+                'no_animo' => $record['no_animo'],
+                'no_online' => $record['no_online'],
+                'nama' => $record['nama'],
+                'validated_by' => $admin->id,
+                'validated_at' => now(),
+            ]);
+            Calon::create([
+                'id' => $record['id'],
+                'no_online' => $record['no_online'],
+                'nama' => $record['nama'],
+                'validated_by' => $admin->id,
+                'validated_at' => now(),
+            ]);
+        }
+
+        $expectedOrder = ['082.00002/BA', '082.00005/TA', '082.00010/BA'];
+
+        $this->post(route('calon.hasilValidasi.exportAll'));
+        Excel::assertDownloaded('/^hasil_validasi_semua_.*\.xlsx$/', function (\App\Exports\HasilValidasiExport $export) use ($expectedOrder) {
+            $actualOrder = $export->view()->getData()['data']->pluck('no_online')->all();
+            $this->assertSame($expectedOrder, $actualOrder);
+            return true;
+        });
+
+        $this->post(route('calon.hasilValidasi.exportFilter'));
+        Excel::assertDownloaded('/^hasil_validasi_filter_.*\.xlsx$/', function (\App\Exports\HasilValidasiExport $export) use ($expectedOrder) {
+            $actualOrder = $export->view()->getData()['data']->pluck('no_online')->all();
+            $this->assertSame($expectedOrder, $actualOrder);
+            return true;
+        });
+
+        $this->post(route('calon.hasilValidasi.export'), ['calon' => [101, 102, 103]]);
+        Excel::assertDownloaded('/^hasil_validasi_\d{8}_\d{6}\.xlsx$/', function (\App\Exports\HasilValidasiExport $export) use ($expectedOrder) {
+            $actualOrder = $export->view()->getData()['data']->pluck('no_online')->all();
+            $this->assertSame($expectedOrder, $actualOrder);
+            return true;
+        });
+    }
+
+    public function test_dikum_select_option_saves_to_dikum_column_and_exports_in_dikum_column(): void
+    {
+        $admin = $this->makeUser(['role' => 'admin', 'kodim' => 'KODIM 0814']);
+        $this->actingAs($admin);
+
+        $this->createPokok([
+            'id' => 201,
+            'no_animo' => 'BA-201',
+            'nama' => 'Calon Dikum',
+            'kodim' => 'KODIM 0814',
+            'jenis_pendaftaran' => 'CABA',
+        ]);
+        Calon::create(['id' => 201, 'nama' => 'Calon Dikum']);
+
+        $formRes = $this->get(route('calon.verify.show', 201));
+        $formRes->assertOk();
+        $formRes->assertSee('name="pendidikan[dikum]"', false);
+        $formRes->assertDontSee('name="pendidikan[sma]"', false);
+        foreach (\App\Models\Pendidikan::DIKUM_OPTIONS as $option) {
+            $formRes->assertSee('value="' . $option . '"', false);
+        }
+
+        $payload = ['pokok_id' => 201, 'calon' => [], 'pendidikan' => [], 'wali' => []];
+        foreach ((new CalonRequest)->rules() as $field => $rule) {
+            if (str_contains($rule, 'required')) {
+                data_set($payload, $field, '-');
+            }
+        }
+        $payload['calon']['nama'] = 'Calon Dikum';
+        $payload['calon']['ktp'] = '1122334455667788';
+        $payload['calon']['tgl_lahir'] = '2005-05-05';
+        $payload['pendidikan']['dikum'] = 'PAKET C';
+
+        $this->from(route('calon.verify.show', 201))
+            ->post(route('calon.verify.submit', 201), $payload)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('calon.verify.show', 201));
+
+        $pendidikan = \App\Models\Pendidikan::where('calon_id', 201)->first();
+        $this->assertNotNull($pendidikan);
+        $this->assertSame('PAKET C', $pendidikan->getRawOriginal('dikum'));
+
+        $export = new \App\Exports\HasilValidasiExport([201]);
+        $html = $export->view()->render();
+        $this->assertStringContainsString('<td>PAKET C</td>', $html);
     }
 }

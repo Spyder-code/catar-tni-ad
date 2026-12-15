@@ -87,10 +87,13 @@
 
                 $tglLahir = \App\Support\BirthDate::formatDisplay($item->tgl_lahir ?: $item->pokok?->tgl_lahir);
 
-                $dikum = \App\Models\Pendidikan::extractDikum(
-                    $item->pendidikan?->sma ?? ($item->pendidikan?->nama_sma ?: null),
-                    $item->pokok?->jenis_sekolah
-                );
+                $rawDikum = trim((string) ($item->pendidikan?->getRawOriginal('dikum') ?? ''));
+                $dikum = $rawDikum !== ''
+                    ? strtoupper($rawDikum)
+                    : \App\Models\Pendidikan::extractDikum(
+                        $item->pendidikan?->sma ?? ($item->pendidikan?->nama_sma ?: null),
+                        $item->pokok?->jenis_sekolah
+                    );
 
                 $tmtDik = $setting?->dik ?: $item->dik;
                 $tmtDikFormatted = $tmtDik ? date('d-m-Y', strtotime($tmtDik)) : '-';

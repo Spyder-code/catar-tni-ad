@@ -30,6 +30,7 @@ class CrossKodimValidationConflictTest extends TestCase
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         (new \CreateWalisTable)->up();
         require_once database_path('migrations/update/2022_07_01_045919_update_wali_table.php');
         (new \UpdateWaliTable)->up();
@@ -192,6 +193,7 @@ class CrossKodimValidationConflictTest extends TestCase
 
         $payload['calon']['ktp'] = '1234567890123456';
         $payload['calon']['tgl_lahir'] = '2005-01-01';
+        $payload['pendidikan']['dikum'] = 'SMA';
 
         return $payload;
     }

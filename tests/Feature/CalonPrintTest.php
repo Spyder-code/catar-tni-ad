@@ -37,6 +37,7 @@ class CalonPrintTest extends TestCase
         require_once database_path('migrations/2021_06_27_170009_create_settings_table.php');
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         (new \CreateWalisTable)->up();
         (new \WaliAddColumn)->up();
         (new \CreateT2020STable)->up();
@@ -427,6 +428,7 @@ class CalonPrintTest extends TestCase
         }
         $payload['calon']['ktp'] = $calon->ktp;
         $payload['calon']['tgl_lahir'] = $calon->tgl_lahir;
+        $payload['pendidikan']['dikum'] = 'SMK';
 
         $response = $this->put(route('calon.verify.update', 1), $payload);
         $response->assertSessionHasNoErrors();

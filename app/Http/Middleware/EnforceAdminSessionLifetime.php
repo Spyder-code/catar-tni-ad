@@ -15,7 +15,7 @@ class EnforceAdminSessionLifetime
     public const CALON_SESSION_KEY = 'calon_auth_started_at';
 
     /**
-     * Enforce a maximum 1-hour authentication lifetime for admin, superadmin, and calon users.
+     * Enforce a 1-hour inactivity (idle) timeout for admin, superadmin, and calon users.
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  \Closure  $next
@@ -57,6 +57,7 @@ class EnforceAdminSessionLifetime
             }
 
             if ((now()->timestamp - (int) $startedAt) < self::MAX_LIFETIME_SECONDS) {
+                $request->session()->put($config['sessionKey'], now()->timestamp);
                 continue;
             }
 
@@ -66,7 +67,7 @@ class EnforceAdminSessionLifetime
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Sesi login Anda telah berakhir (maksimal 1 jam). Silakan login kembali.',
+                    'message' => 'Sesi login Anda telah berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.',
                 ], 401);
             }
 
@@ -75,7 +76,7 @@ class EnforceAdminSessionLifetime
             }
 
             return redirect()->route($config['loginRoute'])
-                ->with('danger', 'Sesi login Anda telah berakhir (maksimal 1 jam). Silakan login kembali.');
+                ->with('danger', 'Sesi login Anda telah berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.');
         }
 
         return $next($request);

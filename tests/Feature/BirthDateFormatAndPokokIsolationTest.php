@@ -45,6 +45,7 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         require_once database_path('migrations/2026_11_27_000000_add_tahun_lulus_sma_to_settings_table.php');
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         (new \CreateWalisTable)->up();
         (new \WaliAddColumn)->up();
         (new \CreateT2020STable)->up();
@@ -459,6 +460,7 @@ class BirthDateFormatAndPokokIsolationTest extends TestCase
         $payload['calon']['ktp'] = str_pad((string) $pokokId, 16, '0', STR_PAD_LEFT);
         $payload['calon']['tgl_lahir'] = '01-01-2005';
         $payload['pendidikan']['l_sma'] = '2024';
+        $payload['pendidikan']['dikum'] = 'SMA';
 
         return $payload;
     }

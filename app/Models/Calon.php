@@ -85,6 +85,11 @@ class Calon extends Model
 
     public function getDikumAttribute(): string
     {
+        $rawDikum = trim((string) ($this->pendidikan?->getRawOriginal('dikum') ?? ''));
+        if ($rawDikum !== '') {
+            return strtoupper($rawDikum);
+        }
+
         return Pendidikan::extractDikum(
             $this->pendidikan?->sma ?? $this->pendidikan?->nama_sma,
             $this->pokok?->jenis_sekolah

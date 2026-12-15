@@ -73,15 +73,21 @@ class AdminSessionAndPageExpiredTest extends TestCase
         $this->assertTrue(Auth::guard('web')->check());
         $this->assertNotNull(session(EnforceAdminSessionLifetime::SESSION_KEY));
 
-        // 59 minutes later: still authenticated even after activity
+        // 59 minutes later: still authenticated and activity resets the 1-hour idle timer
         $this->travel(59)->minutes();
         $okResponse = $this->get(route('pokok'));
         $okResponse->assertOk();
         $okResponse->assertSee('id="admin-auto-logout-form"', false);
         $this->assertTrue(Auth::guard('web')->check());
 
-        // 2 more minutes (61 minutes total >= 1 hour max): auto logged out & redirected to admin login
+        // 2 more minutes (61 minutes total from login, but only 2 minutes since last activity): still authenticated
         $this->travel(2)->minutes();
+        $stillActiveResponse = $this->get(route('pokok'));
+        $stillActiveResponse->assertOk();
+        $this->assertTrue(Auth::guard('web')->check());
+
+        // 60 minutes without activity: auto logged out & redirected to admin login
+        $this->travel(60)->minutes();
         $expiredResponse = $this->get(route('pokok'));
         $expiredResponse->assertRedirect(route('login.admin'));
         $expiredResponse->assertSessionHas('danger');
@@ -113,7 +119,12 @@ class AdminSessionAndPageExpiredTest extends TestCase
         $this->get(route('home'))->assertOk();
         $this->assertTrue(Auth::guard('web')->check());
 
-        $this->travel(1)->minutes();
+        // 2 more minutes (61 minutes from login, 2 minutes idle): still authenticated
+        $this->travel(2)->minutes();
+        $this->get(route('home'))->assertOk();
+        $this->assertTrue(Auth::guard('web')->check());
+
+        $this->travel(60)->minutes();
         $this->get(route('home'))
             ->assertRedirect(route('login.admin'))
             ->assertSessionHas('danger');
@@ -136,7 +147,7 @@ class AdminSessionAndPageExpiredTest extends TestCase
         $this->assertTrue(Auth::guard('calon')->check());
         $this->assertNotNull(session(EnforceAdminSessionLifetime::CALON_SESSION_KEY));
 
-        // 59 minutes later: still authenticated even after activity
+        // 59 minutes later: still authenticated and activity resets the 1-hour idle timer
         $this->travel(59)->minutes();
         $okResponse = $this->get(route('calon.form'));
         $okResponse->assertOk();
@@ -144,8 +155,13 @@ class AdminSessionAndPageExpiredTest extends TestCase
         $okResponse->assertDontSee('id="admin-auto-logout-form"', false);
         $this->assertTrue(Auth::guard('calon')->check());
 
-        // 2 more minutes (61 minutes total >= 1 hour max): auto logged out & redirected to calon login
+        // 2 more minutes (61 minutes total from login, 2 minutes idle): still authenticated
         $this->travel(2)->minutes();
+        $this->get(route('calon.form'))->assertOk();
+        $this->assertTrue(Auth::guard('calon')->check());
+
+        // 60 minutes without activity: auto logged out & redirected to calon login
+        $this->travel(60)->minutes();
         $expiredResponse = $this->get(route('calon.form'));
         $expiredResponse->assertRedirect(route('login'));
         $expiredResponse->assertSessionHas('danger');

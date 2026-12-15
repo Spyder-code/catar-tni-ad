@@ -120,16 +120,23 @@
             placeholder="0053456789">
     </div>
     <div class="col-sm-12 col-12 mt-2 col-md-6">
-        <label>SMA</label>
-        @error('pendidikan.sma')
+        <label>Dikum</label>
+        @error('pendidikan.dikum')
             <div>
-                <strong class="text-danger small">SMA tidak boleh kosong</strong>
+                <strong class="text-danger small">Dikum tidak boleh kosong</strong>
             </div>
         @enderror
-        <input type="text" style="text-transform: uppercase" @error('pendidikan.sma') autofocus @enderror
-            name="pendidikan[sma]" class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->sma : $pokok->nama_sekolah }}"
-            placeholder="SMAN 1 MOJOKERTO">
+        @php
+            $dikumOptions = \App\Models\Pendidikan::DIKUM_OPTIONS;
+            $rawDikum = $pendidikan ? ($pendidikan->getRawOriginal('dikum') ?? '') : '';
+            $selectedDikum = strtoupper(trim((string) old('pendidikan.dikum', $rawDikum)));
+        @endphp
+        <select name="pendidikan[dikum]" class="form-select" @error('pendidikan.dikum') autofocus @enderror required>
+            <option value="">Pilih Dikum</option>
+            @foreach ($dikumOptions as $option)
+                <option value="{{ $option }}" {{ $selectedDikum === $option ? 'selected' : '' }}>{{ $option }}</option>
+            @endforeach
+        </select>
     </div>
     <div class="col-sm-12 col-12 mt-2 col-md-6">
         <label>Jurusan</label>
@@ -144,7 +151,7 @@
             placeholder="IPA">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
-        <label>Kab/Kota Lulus SMA</label>
+        <label>Kab/Kota Lulus</label>
         @error('pendidikan.kab_sma')
             <div>
                 <strong class="text-danger small">Kab/Kota tidak boleh kosong</strong>

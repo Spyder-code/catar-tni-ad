@@ -9,6 +9,20 @@ class Pendidikan extends Model
 {
     use HasFactory;
 
+    public const DIKUM_OPTIONS = [
+        'SMP',
+        'SMA',
+        'SMK',
+        'MA',
+        'PAKET B',
+        'PAKET C',
+        'D1',
+        'D2',
+        'D3',
+        'D4',
+        'S1',
+    ];
+
     protected $table = 'pendidikan';
 
     protected $fillable = [
@@ -20,6 +34,7 @@ class Pendidikan extends Model
         'l_smp',
         'kab_smp',
         'sma',
+        'dikum',
         'almt_sma',
         'nama_sma',
         'l_sma',
@@ -77,8 +92,13 @@ class Pendidikan extends Model
         return substr($upper, 0, 3) ?: ($fallback ? strtoupper(trim($fallback)) : 'SMA');
     }
 
-    public function getDikumAttribute(): string
+    public function getDikumAttribute(?string $value = null): string
     {
+        $raw = trim((string) ($value ?? ($this->attributes['dikum'] ?? '')));
+        if ($raw !== '') {
+            return strtoupper($raw);
+        }
+
         return self::extractDikum($this->sma ?? $this->nama_sma);
     }
 }

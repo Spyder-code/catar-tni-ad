@@ -219,7 +219,7 @@
             <div class="d-flex align-items-center gap-2">
                 <label for="calon-per-page" class="mb-0 text-muted" style="font-size: .82rem; font-weight: 600; white-space: nowrap;">Tampilkan:</label>
                 <select id="calon-per-page" class="form-control form-control-sm" style="width: auto; min-width: 95px;" onchange="window.location.href=this.value">
-                    @foreach ([10, 25, 50, 100] as $limit)
+                    @foreach ([10, 25, 50, 100, 500, 1000] as $limit)
                         <option value="{{ request()->fullUrlWithQuery(['per_page' => $limit, 'page' => 1]) }}" @selected($perPage == $limit)>{{ $limit }} baris</option>
                     @endforeach
                 </select>

@@ -33,6 +33,7 @@ class UniqueValidationNumberTest extends TestCase
         (require database_path('migrations/2026_11_14_000001_add_admin_roles_to_users.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         (new \CreateWalisTable)->up();
         (new \UpdateWaliTable)->up();
         (new \CreateT2020STable)->up();
@@ -131,6 +132,7 @@ class UniqueValidationNumberTest extends TestCase
         $payload['calon']['ktp'] = str_pad((string) $pokokId, 16, '0', STR_PAD_LEFT);
         $payload['calon']['tgl_lahir'] = '2005-01-01';
         $payload['pendidikan']['l_sma'] = '2024';
+        $payload['pendidikan']['dikum'] = 'SMA';
 
         return $payload;
     }

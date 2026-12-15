@@ -62,7 +62,7 @@ class HomeController extends Controller
     public function calon(Request $request)
     {
         $perPage = (int) $request->input('per_page', 50);
-        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+        if (!in_array($perPage, [10, 25, 50, 100, 500, 1000], true)) {
             $perPage = 50;
         }
 
@@ -241,7 +241,7 @@ class HomeController extends Controller
     public function hasilValidasi(Request $request)
     {
         $perPage = (int) $request->input('per_page', 50);
-        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+        if (!in_array($perPage, [10, 25, 50, 100, 500, 1000], true)) {
             $perPage = 50;
         }
 
@@ -591,7 +591,7 @@ class HomeController extends Controller
         $filters = $this->pokokFilters($request);
         $query = Pokok::query();
         $perPage = (int) $request->input('per_page', 50);
-        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+        if (!in_array($perPage, [10, 25, 50, 100, 500, 1000], true)) {
             $perPage = 50;
         }
 

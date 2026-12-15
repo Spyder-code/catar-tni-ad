@@ -375,9 +375,12 @@
         </form>
         <script>
             (function () {
+                var idleLimitMs = {{ $sessionMaxSeconds * 1000 }};
                 var remainingMs = {{ $remainingMs }};
                 var expiresAt = Date.now() + remainingMs;
                 var loggedOut = false;
+                var logoutTimer = null;
+                var lastResetAt = Date.now();
 
                 function triggerAutoLogout() {
                     if (loggedOut) {
@@ -392,12 +395,36 @@
                     }
                 }
 
+                function scheduleLogout(delayMs) {
+                    if (logoutTimer) {
+                        clearTimeout(logoutTimer);
+                    }
+                    logoutTimer = setTimeout(triggerAutoLogout, Math.max(0, delayMs));
+                }
+
+                function resetIdleTimer() {
+                    if (loggedOut) {
+                        return;
+                    }
+                    var now = Date.now();
+                    if (now - lastResetAt < 1000) {
+                        return;
+                    }
+                    lastResetAt = now;
+                    expiresAt = now + idleLimitMs;
+                    scheduleLogout(idleLimitMs);
+                }
+
                 if (remainingMs <= 0) {
                     triggerAutoLogout();
                     return;
                 }
 
-                setTimeout(triggerAutoLogout, remainingMs);
+                scheduleLogout(remainingMs);
+
+                ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (eventName) {
+                    document.addEventListener(eventName, resetIdleTimer, { passive: true });
+                });
 
                 document.addEventListener('visibilitychange', function () {
                     if (!document.hidden && Date.now() >= expiresAt) {

@@ -34,6 +34,7 @@ class CalonQuotationTest extends TestCase
         }
         require_once database_path('migrations/update/2022_07_01_045919_update_wali_table.php');
         (new \UpdateWaliTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         DB::table('settings')->insert(['id' => 1, 'dik' => '2026-01-01',
             'tertua' => '2000-01-01', 'termuda' => '2010-01-01']);
 
@@ -56,6 +57,7 @@ class CalonQuotationTest extends TestCase
         $payload['pendidikan']['l_sd'] = 2017;
         $payload['pendidikan']['l_smp'] = 2020;
         $payload['pendidikan']['l_sma'] = 2023;
+        $payload['pendidikan']['dikum'] = 'SMA';
         $payload['wali']['status_wali'] = 1;
 
         $this->post('/calon/administrasi', $payload)->assertSessionHasNoErrors()->assertSessionHas('success');

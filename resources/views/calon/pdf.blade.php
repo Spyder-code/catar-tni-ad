@@ -278,10 +278,13 @@
         $tglLahirFormatted = \App\Support\BirthDate::formatDisplay($calon->tgl_lahir ?: $pokok?->tgl_lahir);
 
         // 3. Dik Umum, Jurusan, Tahun Lulus
-        $dikUmum = \App\Models\Pendidikan::extractDikum(
-            $pendidikan?->sma ?? ($pendidikan?->nama_sma ?: null),
-            $pokok?->jenis_sekolah
-        );
+        $rawDikum = trim((string) ($pendidikan?->getRawOriginal('dikum') ?? ''));
+        $dikUmum = $rawDikum !== ''
+            ? strtoupper($rawDikum)
+            : \App\Models\Pendidikan::extractDikum(
+                $pendidikan?->sma ?? ($pendidikan?->nama_sma ?: null),
+                $pokok?->jenis_sekolah
+            );
         $jurusan = $pendidikan?->jur ?? ($pokok?->jur ?? '-');
         $tahunLulus = $pendidikan->l_sma ?? ($pokok->th_lulus ?? '-');
 
@@ -297,24 +300,29 @@
         $pekerjaan = $titleCase($pekerjaan);
 
         // 6. Alamat
-        $alamat = $calon->alamat;
-        if (!$alamat) {
-            $parts = [];
-            if ($calon->ds) {
-                $parts[] = 'Ds ' . $calon->ds;
-            }
-            if ($calon->kec) {
-                $parts[] = 'Kec ' . $calon->kec;
-            }
-            if ($calon->kab) {
-                $parts[] = 'Kab/kota ' . $calon->kab;
-            }
-            $alamat = implode(' ', $parts);
+        $partsCalon = [];
+        if ($calon->dsn) {
+            $partsCalon[] = 'DSN ' . $calon->dsn;
+        } elseif ($calon->alamat) {
+            $partsCalon[] = $calon->alamat;
         }
-        if (!$alamat && $pokok) {
+        if ($calon->rt || $calon->rw) {
+            $partsCalon[] = 'RT/RW ' . ($calon->rt ?: '00') . '/' . ($calon->rw ?: '00');
+        }
+        if ($calon->ds) {
+            $partsCalon[] = 'DS ' . $calon->ds;
+        }
+        if ($calon->kec) {
+            $partsCalon[] = 'KEC ' . $calon->kec;
+        }
+        if ($calon->kab) {
+            $partsCalon[] = $calon->kab;
+        }
+        $alamat = implode(' ', array_filter($partsCalon));
+        if (!$alamat && $pokok?->alamat_c) {
             $alamat = $pokok->alamat_c;
         }
-        $alamat = $alamat ?: '-';
+        $alamat = strtoupper($alamat ?: ($calon->alamat ?: '-'));
         $alamat = $titleCase($alamat);
 
         // 7. Orang Tua / Wali

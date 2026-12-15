@@ -30,6 +30,7 @@ class CalonValidationCancellationTest extends TestCase
         (require database_path('migrations/2026_12_03_000000_add_bisa_batal_validasi_to_users_table.php'))->up();
         (new \CreateCalonsTable)->up();
         (new \CreatePendidikansTable)->up();
+        (require database_path('migrations/2026_12_15_000000_add_dikum_to_pendidikan_table.php'))->up();
         (new \CreateWalisTable)->up();
         require_once database_path('migrations/update/2022_07_01_045919_update_wali_table.php');
         (new \UpdateWaliTable)->up();
@@ -68,6 +69,7 @@ class CalonValidationCancellationTest extends TestCase
         }
         $payload['calon']['ktp'] = '1234567890123456';
         $payload['calon']['tgl_lahir'] = '2005-01-01';
+        $payload['pendidikan']['dikum'] = 'SMA';
         $response = $this->from(route('calon.verify.show', 2))->post(route('calon.verify.submit', 2), $payload);
         $response->assertSessionHasNoErrors()->assertRedirect(route('calon.verify.show', 2));
         $response->assertSessionHas('validated_popup');

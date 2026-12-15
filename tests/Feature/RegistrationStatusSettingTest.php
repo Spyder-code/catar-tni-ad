@@ -107,6 +107,7 @@ class RegistrationStatusSettingTest extends TestCase
         $payload['calon']['tgl_lahir'] = '01-01-2005';
         $payload['calon']['kab'] = 'Kabupaten Jombang';
         $payload['pendidikan']['l_sma'] = '2024';
+        $payload['pendidikan']['dikum'] = 'SMA';
 
         return $payload;
     }
