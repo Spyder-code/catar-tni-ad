@@ -280,6 +280,16 @@ class StandaloneMonitoringPortalTest extends TestCase
         ]);
 
         $pdfPath = UploadedFile::fake()->create('berkas.pdf', 100, 'application/pdf')->store('melengkapi-administrasi');
+        BelumEkgSubmission::create([
+            'pokok_id' => $pokok->id,
+            'no_online' => '082.00020/BA',
+            'nama' => 'Calon Export',
+            'tem_lahir' => 'Surabaya',
+            'tgl_lahir' => '05-05-2005',
+            'tanggal_ekg_awal' => '2026-12-01',
+            'tanggal_ekg_akhir' => '2026-12-03',
+            'keterangan' => 'Belum sempat hadir',
+        ]);
         $adm = MelengkapiAdministrasiSubmission::create([
             'pokok_id' => $pokok->id,
             'no_online' => '082.00020/BA',
@@ -307,10 +317,29 @@ class StandaloneMonitoringPortalTest extends TestCase
         $superadmin = User::factory()->create(['role' => 'superadmin']);
 
         $this->actingAs($admin);
+        $this->get(route('monitoring.belum-ekg.export'))->assertForbidden();
         $this->get(route('monitoring.melengkapi-administrasi.export'))->assertForbidden();
         $this->get(route('monitoring.sudah-ekg-belum-panpus.export'))->assertForbidden();
 
         $this->actingAs($superadmin);
+
+        $this->get(route('monitoring.belum-ekg.export'));
+        Excel::assertDownloaded('/^belum_ekg_.*\.xlsx$/', function (\App\Exports\BelumEkgExport $export) {
+            $html = $export->view()->render();
+            $this->assertStringContainsString('<th>NO</th>', $html);
+            $this->assertStringContainsString('<th>NO DAFTAR</th>', $html);
+            $this->assertStringContainsString('<th>NAMA</th>', $html);
+            $this->assertStringContainsString('<th>TEMPAT TANGGAL LAHIR</th>', $html);
+            $this->assertStringContainsString('<th>TGL EKG AWAL</th>', $html);
+            $this->assertStringContainsString('<th>TGL EKG AKHIR</th>', $html);
+            $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
+            $this->assertStringContainsString('082.00020/BA', $html);
+            $this->assertStringContainsString('Surabaya, 05-05-2005', $html);
+            $this->assertStringContainsString('01-12-2026', $html);
+            $this->assertStringContainsString('03-12-2026', $html);
+            $this->assertStringContainsString('Belum sempat hadir', $html);
+            return true;
+        });
 
         $this->get(route('monitoring.melengkapi-administrasi.export'));
         Excel::assertDownloaded('/^melengkapi_administrasi_.*\.xlsx$/', function (\App\Exports\MelengkapiAdministrasiExport $export) use ($adm) {

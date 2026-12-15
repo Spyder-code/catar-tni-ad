@@ -94,6 +94,7 @@ Route::middleware(['auth:web', 'superadmin'])->group(function () {
         ->parameters(['admin-management' => 'admin']);
     Route::resource('landing-page', LandingPageController::class)->only(['edit', 'update']);
     Route::get('/monitoring/belum-ekg', [MonitoringController::class, 'belumEkg'])->name('monitoring.belum-ekg');
+    Route::match(['get', 'post'], '/monitoring/belum-ekg/export', [MonitoringController::class, 'exportBelumEkg'])->name('monitoring.belum-ekg.export');
     Route::get('/monitoring/melengkapi-administrasi', [MonitoringController::class, 'melengkapiAdministrasi'])->name('monitoring.melengkapi-administrasi');
     Route::match(['get', 'post'], '/monitoring/melengkapi-administrasi/export', [MonitoringController::class, 'exportMelengkapiAdministrasi'])->name('monitoring.melengkapi-administrasi.export');
     Route::get('/monitoring/melengkapi-administrasi/{submission}/file', [MonitoringController::class, 'downloadFileKekurangan'])->name('monitoring.melengkapi-administrasi.file');

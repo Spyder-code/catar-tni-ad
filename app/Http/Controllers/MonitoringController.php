@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\BelumEkgExport;
 use App\Exports\MelengkapiAdministrasiExport;
 use App\Exports\SudahEkgBelumPanpusExport;
 use App\Models\BelumEkgSubmission;
@@ -21,6 +22,16 @@ class MonitoringController extends Controller
             ->withQueryString();
 
         return view('admin.monitoring.belum_ekg', compact('data'));
+    }
+
+    public function exportBelumEkg(Request $request)
+    {
+        $data = $this->applySearch(BelumEkgSubmission::query()->latest(), $request)->get();
+
+        return Excel::download(
+            new BelumEkgExport($data),
+            'belum_ekg_' . date('Ymd_His') . '.xlsx'
+        );
     }
 
     public function melengkapiAdministrasi(Request $request)

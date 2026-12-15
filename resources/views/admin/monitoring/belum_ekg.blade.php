@@ -12,13 +12,18 @@
                 <h3 class="box-title mb-0" style="font-size: 1.25rem !important;">Monitoring Belum EKG</h3>
                 <small class="text-muted">Daftar calon yang mengisi form konfirmasi belum EKG.</small>
             </div>
-            <form method="get" action="{{ route('monitoring.belum-ekg') }}" class="d-flex gap-2">
-                <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama / no pendaftaran">
-                <button type="submit" class="btn btn-sm btn-primary">Cari</button>
-                @if (request()->filled('q'))
-                    <a href="{{ route('monitoring.belum-ekg') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-                @endif
-            </form>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a href="{{ route('monitoring.belum-ekg.export', ['q' => request('q')]) }}" class="btn btn-sm btn-success text-white">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </a>
+                <form method="get" action="{{ route('monitoring.belum-ekg') }}" class="d-flex gap-2">
+                    <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama / no pendaftaran">
+                    <button type="submit" class="btn btn-sm btn-primary">Cari</button>
+                    @if (request()->filled('q'))
+                        <a href="{{ route('monitoring.belum-ekg') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    @endif
+                </form>
+            </div>
         </div>
 
         <div class="table-responsive">
