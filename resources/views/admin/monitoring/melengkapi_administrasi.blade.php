@@ -34,6 +34,8 @@
                         <th>No Pendaftaran</th>
                         <th>Nama</th>
                         <th>Tempat, Tgl Lahir</th>
+                        <th>Sudah EKG</th>
+                        <th>Sudah Masuk Pusat</th>
                         <th>Tgl Masuk Pusat</th>
                         <th>Keterangan</th>
                         <th>File Kekurangan</th>
@@ -51,6 +53,8 @@
                             <td><span class="fw-bold text-primary">{{ $item->no_online }}</span></td>
                             <td>{{ $item->nama }}</td>
                             <td>{{ $item->tem_lahir ? $item->tem_lahir . ', ' : '' }}{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}</td>
+                            <td>{{ $item->sudah_ekg ?: '-' }}</td>
+                            <td>{{ $item->sudah_masuk_pusat ?: '-' }}</td>
                             <td>{{ $item->tanggal_masuk_pusat?->format('d-m-Y') ?? '-' }}</td>
                             <td>{{ \Illuminate\Support\Str::limit($item->keterangan, 60) }}</td>
                             <td>
@@ -65,6 +69,8 @@
                                     data-no="{{ $item->no_online }}"
                                     data-nama="{{ $item->nama }}"
                                     data-ttl="{{ ($item->tem_lahir ? $item->tem_lahir . ', ' : '') . \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}"
+                                    data-ekg="{{ $item->sudah_ekg ?: '-' }}"
+                                    data-pusat="{{ $item->sudah_masuk_pusat ?: '-' }}"
                                     data-tgl="{{ $item->tanggal_masuk_pusat?->format('d-m-Y') ?? '-' }}"
                                     data-ket="{{ $item->keterangan }}"
                                     data-filename="{{ $item->file_kekurangan_original_name ?: 'file.pdf' }}"
@@ -76,7 +82,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">Belum ada data masuk.</td>
+                            <td colspan="11" class="text-center py-4 text-muted">Belum ada data masuk.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -98,6 +104,8 @@
                     <tr><th style="width: 220px;">No Pendaftaran</th><td id="adm-no"></td></tr>
                     <tr><th>Nama</th><td id="adm-nama"></td></tr>
                     <tr><th>Tempat, Tanggal Lahir</th><td id="adm-ttl"></td></tr>
+                    <tr><th>Apakah Sudah EKG</th><td id="adm-ekg"></td></tr>
+                    <tr><th>Apakah Sudah Masuk Pusat</th><td id="adm-pusat"></td></tr>
                     <tr><th>Tanggal Masuk Pusat</th><td id="adm-tgl"></td></tr>
                     <tr><th>Keterangan Kekurangan</th><td id="adm-ket" style="white-space: pre-wrap;"></td></tr>
                     <tr><th>File Kekurangan</th><td><a id="adm-file" href="#" target="_blank" class="btn btn-sm btn-danger text-white"><i class="fas fa-file-pdf"></i> <span id="adm-filename"></span></a></td></tr>
@@ -118,6 +126,8 @@
         document.getElementById('adm-no').textContent = btn.dataset.no;
         document.getElementById('adm-nama').textContent = btn.dataset.nama;
         document.getElementById('adm-ttl').textContent = btn.dataset.ttl;
+        document.getElementById('adm-ekg').textContent = btn.dataset.ekg;
+        document.getElementById('adm-pusat').textContent = btn.dataset.pusat;
         document.getElementById('adm-tgl').textContent = btn.dataset.tgl;
         document.getElementById('adm-ket').textContent = btn.dataset.ket;
         document.getElementById('adm-filename').textContent = btn.dataset.filename;

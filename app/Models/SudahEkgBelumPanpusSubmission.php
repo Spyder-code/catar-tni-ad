@@ -14,6 +14,8 @@ class SudahEkgBelumPanpusSubmission extends Model
         'nama',
         'tem_lahir',
         'tgl_lahir',
+        'sudah_ekg',
+        'sudah_masuk_pusat',
         'tanggal_ekg_awal',
         'tanggal_ekg_pelaksanaan',
         'keterangan_ekg',

@@ -34,6 +34,8 @@
                         <th>No Pendaftaran</th>
                         <th>Nama</th>
                         <th>Tempat, Tgl Lahir</th>
+                        <th>Sudah EKG</th>
+                        <th>Sudah Masuk Pusat</th>
                         <th>Tgl EKG Awal</th>
                         <th>Tgl EKG Pelaksanaan</th>
                         <th>Tgl Masuk Panpus</th>
@@ -48,6 +50,8 @@
                             <td><span class="fw-bold text-primary">{{ $item->no_online }}</span></td>
                             <td>{{ $item->nama }}</td>
                             <td>{{ $item->tem_lahir ? $item->tem_lahir . ', ' : '' }}{{ \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}</td>
+                            <td>{{ $item->sudah_ekg ?: '-' }}</td>
+                            <td>{{ $item->sudah_masuk_pusat ?: '-' }}</td>
                             <td>{{ $item->tanggal_ekg_awal?->format('d-m-Y') ?? '-' }}</td>
                             <td>{{ $item->tanggal_ekg_pelaksanaan?->format('d-m-Y') ?? '-' }}</td>
                             <td>{{ $item->tanggal_masuk_panpus?->format('d-m-Y') ?? '-' }}</td>
@@ -58,6 +62,8 @@
                                     data-no="{{ $item->no_online }}"
                                     data-nama="{{ $item->nama }}"
                                     data-ttl="{{ ($item->tem_lahir ? $item->tem_lahir . ', ' : '') . \App\Support\BirthDate::formatDisplay($item->tgl_lahir) }}"
+                                    data-ekg="{{ $item->sudah_ekg ?: '-' }}"
+                                    data-pusat="{{ $item->sudah_masuk_pusat ?: '-' }}"
                                     data-awal="{{ $item->tanggal_ekg_awal?->format('d-m-Y') ?? '-' }}"
                                     data-pelaksanaan="{{ $item->tanggal_ekg_pelaksanaan?->format('d-m-Y') ?? '-' }}"
                                     data-ketekg="{{ $item->keterangan_ekg }}"
@@ -70,7 +76,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">Belum ada data masuk.</td>
+                            <td colspan="11" class="text-center py-4 text-muted">Belum ada data masuk.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -92,6 +98,8 @@
                     <tr><th style="width: 260px;">No Pendaftaran</th><td id="panpus-no"></td></tr>
                     <tr><th>Nama</th><td id="panpus-nama"></td></tr>
                     <tr><th>Tempat, Tanggal Lahir</th><td id="panpus-ttl"></td></tr>
+                    <tr><th>Apakah Sudah EKG</th><td id="panpus-ekg"></td></tr>
+                    <tr><th>Apakah Sudah Masuk Pusat</th><td id="panpus-pusat"></td></tr>
                     <tr><th>Tanggal EKG Awal</th><td id="panpus-awal"></td></tr>
                     <tr><th>Tanggal EKG Pelaksanaan</th><td id="panpus-pelaksanaan"></td></tr>
                     <tr><th>Keterangan EKG</th><td id="panpus-ketekg" style="white-space: pre-wrap;"></td></tr>
@@ -114,6 +122,8 @@
         document.getElementById('panpus-no').textContent = btn.dataset.no;
         document.getElementById('panpus-nama').textContent = btn.dataset.nama;
         document.getElementById('panpus-ttl').textContent = btn.dataset.ttl;
+        document.getElementById('panpus-ekg').textContent = btn.dataset.ekg;
+        document.getElementById('panpus-pusat').textContent = btn.dataset.pusat;
         document.getElementById('panpus-awal').textContent = btn.dataset.awal;
         document.getElementById('panpus-pelaksanaan').textContent = btn.dataset.pelaksanaan;
         document.getElementById('panpus-ketekg').textContent = btn.dataset.ketekg;

@@ -15,6 +15,8 @@
             'pokok' => $pokok,
             'loginAction' => route('portal.melengkapi-administrasi.login'),
             'showQuestionCard' => false,
+            'defaultSudahEkg' => 'Sudah',
+            'defaultSudahMasukPusat' => 'Sudah',
         ])
 
         @if ($pokok)
@@ -28,6 +30,8 @@
 
             <form method="post" action="{{ route('portal.melengkapi-administrasi.store') }}" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" id="input_sudah_ekg" name="sudah_ekg" value="{{ old('sudah_ekg', $latestSubmission?->sudah_ekg ?? 'Sudah') }}">
+                <input type="hidden" id="input_sudah_masuk_pusat" name="sudah_masuk_pusat" value="{{ old('sudah_masuk_pusat', $latestSubmission?->sudah_masuk_pusat ?? 'Sudah') }}">
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
                         <label for="tanggal_masuk_pusat" class="form-label">Tanggal Masuk Pusat <span class="text-danger">*</span></label>

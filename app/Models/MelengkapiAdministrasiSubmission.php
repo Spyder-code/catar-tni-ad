@@ -14,6 +14,8 @@ class MelengkapiAdministrasiSubmission extends Model
         'nama',
         'tem_lahir',
         'tgl_lahir',
+        'sudah_ekg',
+        'sudah_masuk_pusat',
         'tanggal_masuk_pusat',
         'keterangan',
         'file_kekurangan',

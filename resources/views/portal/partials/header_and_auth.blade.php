@@ -85,31 +85,76 @@
         </div>
     </div>
 
-    @if (!empty($showQuestionCard))
-        <div class="standalone-question-card mb-4">
-            <div class="d-flex align-items-center gap-2 fw-bold text-warning mb-3" style="font-size: 1rem;">
-                <i class="fas fa-question-circle"></i>
-                <span>Konfirmasi Status Peserta</span>
-            </div>
-            <div class="mb-3">
-                <div class="fw-bold text-white mb-2" style="font-size: 0.98rem;">1. Apakah Sudah EKG?</div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('portal.belum-ekg') }}" class="btn btn-sm px-3 py-2 fw-bold {{ request()->routeIs('portal.belum-ekg') ? 'btn-warning text-dark' : 'btn-outline-warning' }}">
-                        <i class="fas fa-times-circle me-1"></i> Belum &rarr; Form Belum EKG
+    @php
+        $currentSudahEkg = old('sudah_ekg', $latestSubmission?->sudah_ekg ?? ($defaultSudahEkg ?? 'Belum'));
+        $currentSudahMasukPusat = old('sudah_masuk_pusat', $latestSubmission?->sudah_masuk_pusat ?? ($defaultSudahMasukPusat ?? 'Belum'));
+    @endphp
+
+    <div class="standalone-question-card mb-4">
+        <div class="d-flex align-items-center gap-2 fw-bold text-warning mb-3" style="font-size: 1rem;">
+            <i class="fas fa-question-circle"></i>
+            <span>Konfirmasi Status Peserta</span>
+        </div>
+        <div class="mb-3">
+            <div class="fw-bold text-white mb-2" style="font-size: 0.98rem;">1. Apakah Sudah EKG?</div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="button"
+                    class="btn btn-sm px-3 py-2 fw-bold status-choice-btn {{ $currentSudahEkg === 'Belum' ? 'btn-warning text-dark' : 'btn-outline-warning' }}"
+                    data-target="input_sudah_ekg" data-value="Belum" data-active-class="btn-warning text-dark" data-inactive-class="btn-outline-warning">
+                    <i class="fas fa-times-circle me-1"></i> Belum
+                </button>
+                <button type="button"
+                    class="btn btn-sm px-3 py-2 fw-bold status-choice-btn {{ $currentSudahEkg === 'Sudah' ? 'btn-success text-white' : 'btn-outline-light' }}"
+                    data-target="input_sudah_ekg" data-value="Sudah" data-active-class="btn-success text-white" data-inactive-class="btn-outline-light">
+                    <i class="fas fa-check-circle me-1"></i> Sudah
+                </button>
+                @if (!empty($showQuestionCard) && !request()->routeIs('portal.belum-ekg'))
+                    <a href="{{ route('portal.belum-ekg') }}" class="btn btn-sm btn-link text-warning text-decoration-underline fw-semibold">
+                        Buka Form Belum EKG &rarr;
                     </a>
-                    <button type="button" class="btn btn-sm px-3 py-2 fw-bold btn-outline-light" onclick="document.getElementById('question-pusat-box').classList.remove('d-none')">
-                        <i class="fas fa-check-circle me-1 text-success"></i> Sudah EKG
-                    </button>
-                </div>
-            </div>
-            <div id="question-pusat-box" class="pt-2 border-top border-secondary {{ request()->routeIs('portal.sudah-ekg-belum-panpus') ? '' : 'd-none' }}">
-                <div class="fw-bold text-white mb-2" style="font-size: 0.98rem;">2. Apakah Sudah Pusat?</div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('portal.sudah-ekg-belum-panpus') }}" class="btn btn-sm px-3 py-2 fw-bold {{ request()->routeIs('portal.sudah-ekg-belum-panpus') ? 'btn-success text-white' : 'btn-outline-success' }}">
-                        <i class="fas fa-arrow-right me-1"></i> Belum &rarr; Form Sudah EKG Belum Panpus
-                    </a>
-                </div>
+                @endif
             </div>
         </div>
-    @endif
+        <div class="pt-2 border-top border-secondary">
+            <div class="fw-bold text-white mb-2" style="font-size: 0.98rem;">2. Apakah Sudah Masuk Pusat?</div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="button"
+                    class="btn btn-sm px-3 py-2 fw-bold status-choice-btn {{ $currentSudahMasukPusat === 'Belum' ? 'btn-warning text-dark' : 'btn-outline-warning' }}"
+                    data-target="input_sudah_masuk_pusat" data-value="Belum" data-active-class="btn-warning text-dark" data-inactive-class="btn-outline-warning">
+                    <i class="fas fa-times-circle me-1"></i> Belum
+                </button>
+                <button type="button"
+                    class="btn btn-sm px-3 py-2 fw-bold status-choice-btn {{ $currentSudahMasukPusat === 'Sudah' ? 'btn-success text-white' : 'btn-outline-light' }}"
+                    data-target="input_sudah_masuk_pusat" data-value="Sudah" data-active-class="btn-success text-white" data-inactive-class="btn-outline-light">
+                    <i class="fas fa-check-circle me-1"></i> Sudah
+                </button>
+                @if (!empty($showQuestionCard) && !request()->routeIs('portal.sudah-ekg-belum-panpus'))
+                    <a href="{{ route('portal.sudah-ekg-belum-panpus') }}" class="btn btn-sm btn-link text-warning text-decoration-underline fw-semibold">
+                        Buka Form Sudah EKG Belum Panpus &rarr;
+                    </a>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.status-choice-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var targetId = btn.dataset.target;
+                    var value = btn.dataset.value;
+                    var hiddenInput = document.getElementById(targetId);
+                    if (hiddenInput) {
+                        hiddenInput.value = value;
+                    }
+                    document.querySelectorAll('.status-choice-btn[data-target="' + targetId + '"]').forEach(function (sib) {
+                        sib.classList.remove.apply(sib.classList, sib.dataset.activeClass.split(' '));
+                        sib.classList.add.apply(sib.classList, sib.dataset.inactiveClass.split(' '));
+                    });
+                    btn.classList.remove.apply(btn.classList, btn.dataset.inactiveClass.split(' '));
+                    btn.classList.add.apply(btn.classList, btn.dataset.activeClass.split(' '));
+                });
+            });
+        });
+    </script>
 @endif

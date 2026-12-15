@@ -15,6 +15,8 @@
             'pokok' => $pokok,
             'loginAction' => route('portal.sudah-ekg-belum-panpus.login'),
             'showQuestionCard' => true,
+            'defaultSudahEkg' => 'Sudah',
+            'defaultSudahMasukPusat' => 'Belum',
         ])
 
         @if ($pokok)
@@ -28,6 +30,8 @@
 
             <form method="post" action="{{ route('portal.sudah-ekg-belum-panpus.store') }}">
                 @csrf
+                <input type="hidden" id="input_sudah_ekg" name="sudah_ekg" value="{{ old('sudah_ekg', $latestSubmission?->sudah_ekg ?? 'Sudah') }}">
+                <input type="hidden" id="input_sudah_masuk_pusat" name="sudah_masuk_pusat" value="{{ old('sudah_masuk_pusat', $latestSubmission?->sudah_masuk_pusat ?? 'Belum') }}">
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
                         <label for="tanggal_ekg_awal" class="form-label">Tanggal EKG Awal <span class="text-danger">*</span></label>

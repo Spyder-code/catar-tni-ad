@@ -37,6 +37,8 @@ class StandaloneCalonController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
+            'sudah_ekg' => 'nullable|in:Sudah,Belum',
+            'sudah_masuk_pusat' => 'nullable|in:Sudah,Belum',
             'tanggal_ekg_awal' => 'required|string',
             'tanggal_ekg_akhir' => 'required|string',
             'keterangan' => 'required|string',
@@ -69,6 +71,8 @@ class StandaloneCalonController extends Controller
             'nama' => $pokok->nama,
             'tem_lahir' => $pokok->tem_lahir,
             'tgl_lahir' => BirthDate::formatOrNull($pokok->tgl_lahir),
+            'sudah_ekg' => $request->input('sudah_ekg', 'Belum'),
+            'sudah_masuk_pusat' => $request->input('sudah_masuk_pusat', 'Belum'),
             'tanggal_ekg_awal' => $tglAwal->format('Y-m-d'),
             'tanggal_ekg_akhir' => $tglAkhir->format('Y-m-d'),
             'keterangan' => trim((string) $request->input('keterangan')),
@@ -101,6 +105,8 @@ class StandaloneCalonController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
+            'sudah_ekg' => 'nullable|in:Sudah,Belum',
+            'sudah_masuk_pusat' => 'nullable|in:Sudah,Belum',
             'tanggal_masuk_pusat' => 'required|string',
             'keterangan' => 'required|string',
             'file_kekurangan' => 'required|file|mimes:pdf|max:10240',
@@ -133,6 +139,8 @@ class StandaloneCalonController extends Controller
             'nama' => $pokok->nama,
             'tem_lahir' => $pokok->tem_lahir,
             'tgl_lahir' => BirthDate::formatOrNull($pokok->tgl_lahir),
+            'sudah_ekg' => $request->input('sudah_ekg', 'Sudah'),
+            'sudah_masuk_pusat' => $request->input('sudah_masuk_pusat', 'Sudah'),
             'tanggal_masuk_pusat' => $tglMasukPusat->format('Y-m-d'),
             'keterangan' => trim((string) $request->input('keterangan')),
             'file_kekurangan' => $storedPath,
@@ -166,6 +174,8 @@ class StandaloneCalonController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
+            'sudah_ekg' => 'nullable|in:Sudah,Belum',
+            'sudah_masuk_pusat' => 'nullable|in:Sudah,Belum',
             'tanggal_ekg_awal' => 'required|string',
             'tanggal_ekg_pelaksanaan' => 'required|string',
             'keterangan_ekg' => 'required|string',
@@ -210,6 +220,8 @@ class StandaloneCalonController extends Controller
             'nama' => $pokok->nama,
             'tem_lahir' => $pokok->tem_lahir,
             'tgl_lahir' => BirthDate::formatOrNull($pokok->tgl_lahir),
+            'sudah_ekg' => $request->input('sudah_ekg', 'Sudah'),
+            'sudah_masuk_pusat' => $request->input('sudah_masuk_pusat', 'Belum'),
             'tanggal_ekg_awal' => $tglEkgAwal->format('Y-m-d'),
             'tanggal_ekg_pelaksanaan' => $tglEkgPelaksanaan->format('Y-m-d'),
             'keterangan_ekg' => trim((string) $request->input('keterangan_ekg')),

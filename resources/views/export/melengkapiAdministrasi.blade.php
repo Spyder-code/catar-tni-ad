@@ -5,6 +5,8 @@
             <th>NO DAFTAR</th>
             <th>NAMA</th>
             <th>TEMPAT TANGGAL LAHIR</th>
+            <th>SUDAH EKG</th>
+            <th>SUDAH MASUK PUSAT</th>
             <th>TGL MASUK PUSAT</th>
             <th>LINK PDF</th>
             <th>KETERANGAN</th>
@@ -21,6 +23,8 @@
                 <td style="mso-number-format:'\@';">{{ $item->no_online }}</td>
                 <td>{{ $item->nama }}</td>
                 <td>{{ $ttl }}</td>
+                <td>{{ $item->sudah_ekg ?: '-' }}</td>
+                <td>{{ $item->sudah_masuk_pusat ?: '-' }}</td>
                 <td>{{ $item->tanggal_masuk_pusat?->format('d-m-Y') ?? '-' }}</td>
                 <td><a href="{{ $pdfUrl }}">{{ $pdfUrl }}</a></td>
                 <td>{{ $item->keterangan }}</td>

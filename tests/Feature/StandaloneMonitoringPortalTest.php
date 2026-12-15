@@ -33,6 +33,7 @@ class StandaloneMonitoringPortalTest extends TestCase
         (new \CreateSettingsTable)->up();
         (new \CreateLandingPagesTable)->up();
         (require database_path('migrations/2026_12_15_000001_create_calon_monitoring_tables.php'))->up();
+        (require database_path('migrations/2026_12_15_000002_add_status_konfirmasi_to_monitoring_tables.php'))->up();
 
         DB::table('settings')->insert(['id' => 1]);
     }
@@ -75,15 +76,17 @@ class StandaloneMonitoringPortalTest extends TestCase
         $page->assertSee('082.00001/BA');
         $page->assertSee('Surabaya, 17-08-2005');
         $page->assertSee('Apakah Sudah EKG?');
-        $page->assertSee('Apakah Sudah Pusat?');
+        $page->assertSee('Apakah Sudah Masuk Pusat?');
         $page->assertSee(route('portal.sudah-ekg-belum-panpus'), false);
 
         // Required fields enforced
         $this->post(route('portal.belum-ekg.store'), [])
             ->assertSessionHasErrors(['tanggal_ekg_awal', 'tanggal_ekg_akhir', 'keterangan']);
 
-        // Valid submission saved
+        // Valid submission saved with status konfirmasi
         $this->post(route('portal.belum-ekg.store'), [
+            'sudah_ekg' => 'Belum',
+            'sudah_masuk_pusat' => 'Belum',
             'tanggal_ekg_awal' => '10-12-2026',
             'tanggal_ekg_akhir' => '12-12-2026',
             'keterangan' => 'Demam tinggi saat jadwal pertama',
@@ -93,6 +96,8 @@ class StandaloneMonitoringPortalTest extends TestCase
         $submission = BelumEkgSubmission::first();
         $this->assertNotNull($submission);
         $this->assertSame($pokok->id, $submission->pokok_id);
+        $this->assertSame('Belum', $submission->sudah_ekg);
+        $this->assertSame('Belum', $submission->sudah_masuk_pusat);
         $this->assertSame('2026-12-10', $submission->tanggal_ekg_awal->format('Y-m-d'));
         $this->assertSame('2026-12-12', $submission->tanggal_ekg_akhir->format('Y-m-d'));
         $this->assertSame('Demam tinggi saat jadwal pertama', $submission->keterangan);
@@ -120,7 +125,8 @@ class StandaloneMonitoringPortalTest extends TestCase
         $page->assertSee('Siti Aminah');
         $page->assertSee('082.00002/BA');
         $page->assertSee('Malang, 10-05-2006');
-        $page->assertDontSee('Apakah Sudah EKG?');
+        $page->assertSee('Apakah Sudah EKG?');
+        $page->assertSee('Apakah Sudah Masuk Pusat?');
 
         // Non-PDF rejected
         $this->post(route('portal.melengkapi-administrasi.store'), [
@@ -162,7 +168,7 @@ class StandaloneMonitoringPortalTest extends TestCase
         $page->assertOk();
         $page->assertSee('Andi Wijaya');
         $page->assertSee('Apakah Sudah EKG?');
-        $page->assertSee('Apakah Sudah Pusat?');
+        $page->assertSee('Apakah Sudah Masuk Pusat?');
         $page->assertSee(route('portal.belum-ekg'), false);
 
         // Submit without optional tanggal_masuk_panpus and keterangan_panpus
@@ -286,6 +292,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             'nama' => 'Calon Export',
             'tem_lahir' => 'Surabaya',
             'tgl_lahir' => '05-05-2005',
+            'sudah_ekg' => 'Belum',
+            'sudah_masuk_pusat' => 'Belum',
             'tanggal_ekg_awal' => '2026-12-01',
             'tanggal_ekg_akhir' => '2026-12-03',
             'keterangan' => 'Belum sempat hadir',
@@ -296,6 +304,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             'nama' => 'Calon Export',
             'tem_lahir' => 'Surabaya',
             'tgl_lahir' => '05-05-2005',
+            'sudah_ekg' => 'Sudah',
+            'sudah_masuk_pusat' => 'Sudah',
             'tanggal_masuk_pusat' => '2026-12-14',
             'keterangan' => 'Kurang SKCK & Ijazah',
             'file_kekurangan' => $pdfPath,
@@ -308,6 +318,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             'nama' => 'Calon Export',
             'tem_lahir' => 'Surabaya',
             'tgl_lahir' => '05-05-2005',
+            'sudah_ekg' => 'Sudah',
+            'sudah_masuk_pusat' => 'Belum',
             'tanggal_ekg_awal' => '2026-12-05',
             'tanggal_ekg_pelaksanaan' => '2026-12-08',
             'keterangan_ekg' => 'Bentrok ujian sekolah',
@@ -330,6 +342,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>NO DAFTAR</th>', $html);
             $this->assertStringContainsString('<th>NAMA</th>', $html);
             $this->assertStringContainsString('<th>TEMPAT TANGGAL LAHIR</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH EKG</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH MASUK PUSAT</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG AWAL</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG AKHIR</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
@@ -348,6 +362,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>NO DAFTAR</th>', $html);
             $this->assertStringContainsString('<th>NAMA</th>', $html);
             $this->assertStringContainsString('<th>TEMPAT TANGGAL LAHIR</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH EKG</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH MASUK PUSAT</th>', $html);
             $this->assertStringContainsString('<th>TGL MASUK PUSAT</th>', $html);
             $this->assertStringContainsString('<th>LINK PDF</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
@@ -366,6 +382,8 @@ class StandaloneMonitoringPortalTest extends TestCase
             $this->assertStringContainsString('<th>NO DAFTAR</th>', $html);
             $this->assertStringContainsString('<th>NAMA</th>', $html);
             $this->assertStringContainsString('<th>TEMPAT TANGGAL LAHIR</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH EKG</th>', $html);
+            $this->assertStringContainsString('<th>SUDAH MASUK PUSAT</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG AWAL</th>', $html);
             $this->assertStringContainsString('<th>TGL EKG PELAKSANAAN</th>', $html);
             $this->assertStringContainsString('<th>KETERANGAN</th>', $html);
