@@ -45,8 +45,9 @@
             </div>
         @enderror
         @php
+            $calonKtpDigits = preg_replace('/\D+/', '', (string) ($calon?->ktp ?? ''));
             $pokokNikDigits = preg_replace('/\D+/', '', (string) ($pokok?->nik ?? ''));
-            $defaultKtp = $calon?->ktp ?: substr($pokokNikDigits, 0, 16);
+            $defaultKtp = $calonKtpDigits !== '' ? substr($calonKtpDigits, 0, 16) : substr($pokokNikDigits, 0, 16);
         @endphp
         <input @error('calon.ktp') autofocus @enderror type="number" name="calon[ktp]" class="form-control ktp"
             onkeypress="return this.value.length < 16;"
