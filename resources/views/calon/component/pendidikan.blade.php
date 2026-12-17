@@ -129,7 +129,8 @@
         @php
             $dikumOptions = \App\Models\Pendidikan::DIKUM_OPTIONS;
             $rawDikum = $pendidikan ? ($pendidikan->getRawOriginal('dikum') ?? '') : '';
-            $selectedDikum = strtoupper(trim((string) old('pendidikan.dikum', $rawDikum)));
+            $fallbackDikum = \App\Models\Pendidikan::matchDikumOption($pokok?->jenis_sekolah, $pokok?->nama_sekolah);
+            $selectedDikum = strtoupper(trim((string) old('pendidikan.dikum', $rawDikum !== '' ? $rawDikum : $fallbackDikum)));
         @endphp
         <select name="pendidikan[dikum]" class="form-select" @error('pendidikan.dikum') autofocus @enderror required>
             <option value="">Pilih Dikum</option>
@@ -147,7 +148,7 @@
         @enderror
         <input type="text" style="text-transform: uppercase" name="pendidikan[jur]"
             class="form-control validate-symbol"
-            value="{{ $pendidikan != null ? $pendidikan->jur : $pokok->jur }}"
+            value="{{ old('pendidikan.jur', $pendidikan?->jur ?: ($pokok?->jur ?? '')) }}"
             placeholder="IPA">
     </div>
     <div class="col-lg-4 col-12 mt-2 col-md-6">
@@ -190,7 +191,10 @@
                     $minTahun = $maxTahun;
                     $maxTahun = $tmp;
                 }
-                $currentSelected = old('pendidikan.l_sma', $pendidikan ? $pendidikan->l_sma : 0);
+                $pokokThLulusDigits = preg_replace('/\D+/', '', (string) ($pokok?->th_lulus ?? ''));
+                $pokokThLulus = strlen($pokokThLulusDigits) === 4 ? (int) $pokokThLulusDigits : 0;
+                $fallbackThLulus = ($pokokThLulus >= $minTahun && $pokokThLulus <= $maxTahun) ? $pokokThLulus : 0;
+                $currentSelected = old('pendidikan.l_sma', ($pendidikan && (int) $pendidikan->l_sma > 0) ? $pendidikan->l_sma : $fallbackThLulus);
             @endphp
             <option value="0" {{ (string)$currentSelected === '0' ? 'selected' : '' }}>Pilih Tahun Lulus SMA</option>
             @for ($th = $minTahun; $th <= $maxTahun; $th++)

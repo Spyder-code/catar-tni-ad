@@ -260,39 +260,57 @@
             syncKabLainya();
         });
 
-        // flatpickr init
-        flatpickr('#lhr', {
-            dateFormat: 'd-m-Y',
-            defaultDate: @json(\App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir))),
-            maxDate: 'today',
-            allowInput: true,
-            onChange: function(selectedDates, dateStr, instance) {
-                var lhr = selectedDates[0];
-                if (!lhr) {
-                    return;
-                }
-                var dik = {!! json_encode($setting->dik) !!};
-                var result = ageCalculator(lhr, dik);
-                if (!result[1]) {
-                    return;
-                }
-                $('#umr').val(result[0]);
-                var date = result[1];
-                var termuda = {!! json_encode($setting->termuda) !!};
-                var tertua = {!! json_encode($setting->tertua) !!};
-                const now = new Date(lhr.getFullYear(), lhr.getMonth(), lhr.getDate()).getTime();
-                const min = tertua ? new Date(tertua + 'T00:00:00').getTime() : null;
-                const max = termuda ? new Date(termuda + 'T00:00:00').getTime() : null;
-                if ((min === null || now >= min) && (max === null || now <= max)) {
-                    var a = 'Umur memenuhi persyaratan';
-                } else {
-                    var a = 'Umur tidak memenuhi persyaratan';
-                }
-                $('#ket-umr').val(a);
-                $('#u_thn').val(date.years);
-                $('#u_bln').val(date.months);
-                $('#u_hri').val(date.days);
+        function syncUmurFromBirthDate(lhrInput) {
+            var lhr = parseDateValue(lhrInput);
+            if (!lhr) {
+                return;
             }
+            var dik = {!! json_encode($setting->dik) !!};
+            var result = ageCalculator(lhr, dik);
+            if (!result[1]) {
+                return;
+            }
+            $('#umr').val(result[0]);
+            var date = result[1];
+            var termuda = {!! json_encode($setting->termuda) !!};
+            var tertua = {!! json_encode($setting->tertua) !!};
+            const now = new Date(lhr.getFullYear(), lhr.getMonth(), lhr.getDate()).getTime();
+            const min = tertua ? new Date(tertua + 'T00:00:00').getTime() : null;
+            const max = termuda ? new Date(termuda + 'T00:00:00').getTime() : null;
+            if ((min === null || now >= min) && (max === null || now <= max)) {
+                var a = 'Umur memenuhi persyaratan';
+            } else {
+                var a = 'Umur tidak memenuhi persyaratan';
+            }
+            $('#ket-umr').val(a);
+            $('#u_thn').val(date.years);
+            $('#u_bln').val(date.months);
+            $('#u_hri').val(date.days);
+        }
+
+        // flatpickr init
+        if (typeof flatpickr !== 'undefined') {
+            flatpickr('#lhr', {
+                dateFormat: 'd-m-Y',
+                defaultDate: @json(\App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir ?: $pokok?->tgl_lahir))),
+                maxDate: 'today',
+                allowInput: true,
+                onReady: function(selectedDates, dateStr) {
+                    syncUmurFromBirthDate(selectedDates[0] || dateStr || $('#lhr').val());
+                },
+                onChange: function(selectedDates, dateStr) {
+                    syncUmurFromBirthDate(selectedDates[0] || dateStr);
+                }
+            });
+        }
+
+        $('#lhr').on('change', function() {
+            syncUmurFromBirthDate($(this).val());
+        });
+
+        $(document).ready(function() {
+            syncUmurFromBirthDate($('#lhr').val());
+            syncNilaiSections();
         });
 
         $('input').focusout(function() {

@@ -44,10 +44,14 @@
                 <strong class="text-danger small">{{ $message }}</strong>
             </div>
         @enderror
+        @php
+            $pokokNikDigits = preg_replace('/\D+/', '', (string) ($pokok?->nik ?? ''));
+            $defaultKtp = $calon?->ktp ?: substr($pokokNikDigits, 0, 16);
+        @endphp
         <input @error('calon.ktp') autofocus @enderror type="number" name="calon[ktp]" class="form-control ktp"
             onkeypress="return this.value.length < 16;"
             oninput="if(this.value.length>=16) { this.value = this.value.slice(0,16); }"
-            value="{{ old('calon.ktp', $calon?->ktp ?? '') }}"
+            value="{{ old('calon.ktp', $defaultKtp) }}"
             placeholder="3516010101010001">
     </div>
 </div>
@@ -70,9 +74,19 @@
                 <strong class="text-danger small">Tanggal lahir tidak boleh kosong</strong>
             </div>
         @enderror
+        @php
+            $resolvedTglLahir = \App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir ?: $pokok?->tgl_lahir));
+            $parsedResolvedTglLahir = \App\Support\BirthDate::parse($resolvedTglLahir);
+            $computedAge = $parsedResolvedTglLahir ? \App\Support\Age::between($parsedResolvedTglLahir, $dik) : null;
+            $initialUmr = old('calon.umr', $calon?->umr ?: ($computedAge ? \App\Support\Age::label($computedAge) : ''));
+            $initialUHri = old('calon.u_hri', $calon?->u_hri ?? ($computedAge ? (string) $computedAge['days'] : ''));
+            $initialUBln = old('calon.u_bln', $calon?->u_bln ?? ($computedAge ? (string) $computedAge['months'] : ''));
+            $initialUThn = old('calon.u_thn', $calon?->u_thn ?? ($computedAge ? (string) $computedAge['years'] : ''));
+            $initialKetUmr = old('calon.ket_umr', $calon?->ket_umr ?: ($parsedResolvedTglLahir ? \App\Support\Age::requirementLabel($parsedResolvedTglLahir, $setting) : ''));
+        @endphp
         <input @error('calon.tgl_lahir') autofocus @enderror type="text" id="lhr" name="calon[tgl_lahir]"
             class="form-control"
-            value="{{ \App\Support\BirthDate::formatOrNull(old('calon.tgl_lahir', $calon?->tgl_lahir)) }}"
+            value="{{ $resolvedTglLahir }}"
             placeholder="17-08-2005">
     </div>
     <div class="col-sm">
@@ -87,50 +101,50 @@
         <div class="col-sm">
             <label>Umur</label>
             <input type="text" style="text-transform: uppercase"
-                value="{{ $calon != null ? $calon->umr : old('calon.umr') }}" id="umr" name="calon[umr]" readonly
+                value="{{ $initialUmr }}" id="umr" name="calon[umr]" readonly
                 class="form-control" placeholder="19 TAHUN">
         </div>
         <div class="col-4">
             <label>Hari</label>
             <input type="text" style="text-transform: uppercase" readonly
-                value="{{ $calon != null ? $calon->u_hri : old('calon.u_hri') }}" id="u_hri" name="calon[u_hri]"
+                value="{{ $initialUHri }}" id="u_hri" name="calon[u_hri]"
                 class="form-control" placeholder="15">
         </div>
         <div class="col-4">
             <label>Bulan</label>
             <input type="text" style="text-transform: uppercase" readonly
-                value="{{ $calon != null ? $calon->u_bln : old('calon.u_bln') }}" id="u_bln" name="calon[u_bln]"
+                value="{{ $initialUBln }}" id="u_bln" name="calon[u_bln]"
                 class="form-control" placeholder="6">
         </div>
         <div class="col-4">
             <label>Tahun</label>
             <input type="text" style="text-transform: uppercase" readonly
-                value="{{ $calon != null ? $calon->u_thn : old('calon.u_thn') }}" id="u_thn" name="calon[u_thn]"
+                value="{{ $initialUThn }}" id="u_thn" name="calon[u_thn]"
                 class="form-control" placeholder="19">
         </div>
         <div class="col-sm">
             <label>Keterangan Umur</label>
             <input type="text" style="text-transform: uppercase"
-                value="{{ $calon != null ? $calon->ket_umr : old('calon.ket_umr') }}" id="ket-umr" name="calon[ket_umr]"
+                value="{{ $initialKetUmr }}" id="ket-umr" name="calon[ket_umr]"
                 readonly class="form-control" >
         </div>
     </div>
 @else
     <div class="form-group row">
         <input type="hidden" style="text-transform: uppercase"
-            value="{{ $calon != null ? $calon->umr : old('calon.umr') }}" id="umr" name="calon[umr]" readonly
+            value="{{ $initialUmr }}" id="umr" name="calon[umr]" readonly
             class="form-control">
         <input type="hidden" style="text-transform: uppercase" readonly
-            value="{{ $calon != null ? $calon->u_hri : old('calon.u_hri') }}" id="u_hri" name="calon[u_hri]"
+            value="{{ $initialUHri }}" id="u_hri" name="calon[u_hri]"
             class="form-control">
         <input type="hidden" style="text-transform: uppercase" readonly
-            value="{{ $calon != null ? $calon->u_thn : old('calon.u_thn') }}" id="u_thn" name="calon[u_thn]"
+            value="{{ $initialUThn }}" id="u_thn" name="calon[u_thn]"
             class="form-control">
         <input type="hidden" style="text-transform: uppercase"
-            value="{{ $calon != null ? $calon->ket_umr : old('calon.ket_umr') }}" id="ket-umr" name="calon[ket_umr]"
+            value="{{ $initialKetUmr }}" id="ket-umr" name="calon[ket_umr]"
             readonly class="form-control">
         <input type="hidden" style="text-transform: uppercase" readonly
-            value="{{ $calon != null ? $calon->u_bln : old('calon.u_bln') }}" id="u_bln" name="calon[u_bln]"
+            value="{{ $initialUBln }}" id="u_bln" name="calon[u_bln]"
             class="form-control">
     </div>
 @endif
@@ -224,7 +238,7 @@
         @enderror
         <input @error('calon.alamat') autofocus @enderror type="text" style="text-transform: uppercase"
             name="calon[alamat]" class="form-control validate-symbol"
-            value="{{ $calon != null ? $calon->alamat : old('calon.alamat') }}"
+            value="{{ old('calon.alamat', $calon?->alamat ?: ($pokok?->alamat_c ?? '')) }}"
             placeholder="JL. GAJAH MADA NO. 45">
     </div>
     <div class="col">
@@ -371,9 +385,16 @@
                 <strong class="text-danger small">No telephone tidak boleh kosong</strong>
             </div>
         @enderror
+        @php
+            $pokokTelpDigits = preg_replace('/\D+/', '', (string) ($pokok?->no_telp_wa ?? ''));
+            if (str_starts_with($pokokTelpDigits, '628')) {
+                $pokokTelpDigits = '0' . substr($pokokTelpDigits, 2);
+            }
+            $defaultCalonTelp = $calon?->telp ?: substr($pokokTelpDigits, 0, 15);
+        @endphp
         <input type="number" onkeypress="return this.value.length < 15;"
             oninput="if(this.value.length>=15) { this.value = this.value.slice(0,15); }" name="calon[telp]"
-            class="form-control" value="{{ $calon != null ? $calon->telp : old('calon.telp') }}"
+            class="form-control" value="{{ old('calon.telp', $defaultCalonTelp) }}"
             placeholder="081234567890">
     </div>
     <div class="col-sm">
@@ -432,7 +453,7 @@
     <div class="col-12 col-md-3">
         <label>Email</label>
         <input type="text" name="calon[email]" class="form-control"
-            value="{{ $calon != null ? $calon->email : old('calon.email') }}"
+            value="{{ old('calon.email', $calon?->email ?: ($pokok?->email ?? '')) }}"
             placeholder="ahmadyani@gmail.com">
     </div>
     <div class="col-12 col-md-3">

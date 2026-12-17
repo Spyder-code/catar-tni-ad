@@ -92,6 +92,47 @@ class Pendidikan extends Model
         return substr($upper, 0, 3) ?: ($fallback ? strtoupper(trim($fallback)) : 'SMA');
     }
 
+    /**
+     * Memetakan nilai jenis_sekolah / nama_sekolah dari Data Pokok ke salah satu opsi valid DIKUM_OPTIONS.
+     */
+    public static function matchDikumOption(?string $jenisSekolah, ?string $namaSekolah = null): string
+    {
+        foreach ([$jenisSekolah, $namaSekolah] as $candidate) {
+            $upper = strtoupper(trim((string) $candidate));
+            if ($upper === '' || $upper === '-') {
+                continue;
+            }
+
+            if (in_array($upper, self::DIKUM_OPTIONS, true)) {
+                return $upper;
+            }
+
+            if (str_contains($upper, 'PAKET C')) {
+                return 'PAKET C';
+            }
+            if (str_contains($upper, 'PAKET B')) {
+                return 'PAKET B';
+            }
+            if (str_contains($upper, 'SMK') || str_contains($upper, 'STM')) {
+                return 'SMK';
+            }
+            if (str_contains($upper, 'SMA')) {
+                return 'SMA';
+            }
+            if (preg_match('/\b(MAN|MAS|MA)\b/', $upper) || str_contains($upper, 'MADRASAH ALIYAH')) {
+                return 'MA';
+            }
+            if (str_contains($upper, 'SMP') || preg_match('/\bMTS\b/', $upper)) {
+                return 'SMP';
+            }
+            if (preg_match('/\b(D1|D2|D3|D4|S1)\b/', $upper, $matches)) {
+                return $matches[1];
+            }
+        }
+
+        return '';
+    }
+
     public function getDikumAttribute(?string $value = null): string
     {
         $raw = trim((string) ($value ?? ($this->attributes['dikum'] ?? '')));

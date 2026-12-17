@@ -7,7 +7,7 @@
             <strong class="text-danger small">Nama Ayah tidak boleh kosong</strong>
         </div>
         @enderror
-        <input type="text" style="text-transform: uppercase" name="wali[ayah]" class="form-control validate-symbol" value="{{ $wali!=null?$wali->ayah : $pokok->ortu1 }}" placeholder="BAMBANG SUTRISNO">
+        <input type="text" style="text-transform: uppercase" name="wali[ayah]" class="form-control validate-symbol" value="{{ old('wali.ayah', $wali?->ayah ?: ($pokok?->ortu1 ?? '')) }}" placeholder="BAMBANG SUTRISNO">
     </div>
     <div class="col-lg-6 col-md-6 col-12">
         <label>Nama Kakek dari Ayah</label>
@@ -72,7 +72,7 @@
             <strong class="text-danger small">Kerja Ayah tidak boleh kosong</strong>
         </div>
         @enderror
-        <input type="text" style="text-transform: uppercase" name="wali[a_kerja]" class="form-control validate-symbol" value="{{ $wali!=null?$wali->a_kerja :  $pokok->kerja }}" placeholder="WIRASWASTA">
+        <input type="text" style="text-transform: uppercase" name="wali[a_kerja]" class="form-control validate-symbol" value="{{ old('wali.a_kerja', $wali?->a_kerja ?: ($pokok?->kerja ?? '')) }}" placeholder="WIRASWASTA">
     </div>
     <div class="col-lg-6 col-md-6 col-12">
         <label>Ayah seorang TNI AD</label><br>
@@ -205,7 +205,14 @@
             <strong class="text-danger small">Telphone tidak boleh kosong</strong>
         </div>
         @enderror
-        <input type="number" onkeypress="return this.value.length < 15;" oninput="if(this.value.length>=15) { this.value = this.value.slice(0,15); }" name="wali[o_telp]" class="form-control" value="{{ $wali!=null?$wali->o_telp : old('wali.o_telp') }}" placeholder="081298765432">
+        @php
+            $pokokOrtuTelpDigits = preg_replace('/\D+/', '', (string) ($pokok?->no_hp_ortu ?? ''));
+            if (str_starts_with($pokokOrtuTelpDigits, '628')) {
+                $pokokOrtuTelpDigits = '0' . substr($pokokOrtuTelpDigits, 2);
+            }
+            $defaultOrtuTelp = $wali?->o_telp ?: substr($pokokOrtuTelpDigits, 0, 15);
+        @endphp
+        <input type="number" onkeypress="return this.value.length < 15;" oninput="if(this.value.length>=15) { this.value = this.value.slice(0,15); }" name="wali[o_telp]" class="form-control" value="{{ old('wali.o_telp', $defaultOrtuTelp) }}" placeholder="081298765432">
     </div>
     <div class="col-sm">
         <label>Alamat orang tua</label>
@@ -214,7 +221,7 @@
             <strong class="text-danger small">Alamat tidak boleh kosong</strong>
         </div>
         @enderror
-        <input type="text" style="text-transform: uppercase" name="wali[o_alamat]" class="form-control validate-symbol" value="{{ $wali!=null?$wali->o_alamat : $pokok->alamat_o }}" placeholder="JL. GAJAH MADA NO. 45, MOJOKERTO">
+        <input type="text" style="text-transform: uppercase" name="wali[o_alamat]" class="form-control validate-symbol" value="{{ old('wali.o_alamat', $wali?->o_alamat ?: ($pokok?->alamat_o ?: ($pokok?->alamat_c ?? ''))) }}" placeholder="JL. GAJAH MADA NO. 45, MOJOKERTO">
     </div>
 </div>
 <h2>Tiri/wali/Perwalian/Numpang Alamat</h2>
